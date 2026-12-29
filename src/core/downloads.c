@@ -325,19 +325,108 @@ void dl_open_folder(void) {
 #endif
 }
 
+static int file_exists_utf8(const char *path) {
+  if (!path || !*path) return 0;
+#ifdef _WIN32
+  wchar_t wp[1024] = {0};
+  if (MultiByteToWideChar(CP_UTF8, 0, path, -1, wp, 1024) <= 0) return 0;
+  DWORD attr = GetFileAttributesW(wp);
+  return attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY);
+#else
+  struct stat st;
+  return stat(path, &st) == 0;
+#endif
+}
+
+static int dir_exists_utf8(const char *path) {
+  if (!path || !*path) return 0;
+#ifdef _WIN32
+  wchar_t wp[1024] = {0};
+  if (MultiByteToWideChar(CP_UTF8, 0, path, -1, wp, 1024) <= 0) return 0;
+  DWORD attr = GetFileAttributesW(wp);
+  return attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY);
+#else
+  struct stat st;
+  return stat(path, &st) == 0;
+#endif
+}
+
+static const char *path_basename(const char *p) {
+  if (!p) return "";
+  const char *a = strrchr(p, '\\');
+  const char *b = strrchr(p, '/');
+  const char *s = (a && b) ? (a > b ? a : b) : (a ? a : b);
+  return s ? s + 1 : p;
+}
+
+static void path_parent(const char *p, char *out, size_t cap) {
+  snprintf(out, cap, "%s", p ? p : "");
+  char *a = strrchr(out, '\\');
+  char *b = strrchr(out, '/');
+  char *s = (a && b) ? (a > b ? a : b) : (a ? a : b);
+  if (s) {
+    if (s == out + 2 && out[1] == ':') s[1] = 0; /* keep "C:\" */
+    else *s = 0;
+  } else {
+    out[0] = 0;
+  }
+}
+
+static void save(void);
+static void load(void);
+
+/* Locate a downloaded file reliably:
+   1. Check its exact saved path d->file (survives changing dlDir later!).
+   2. Check <current dl_dir>\<basename> in case the user moved the file there. */
+static int resolve_local_file(Dl *d, char *out, size_t cap) {
+  if (!d) return 0;
+  if (d->file[0] && file_exists_utf8(d->file)) {
+    snprintf(out, cap, "%s", d->file);
+    return 1;
+  }
+  const char *base = path_basename(d->file);
+  if (base && *base) {
+    char curDir[600], alt[700];
+    dl_dir(curDir, sizeof curDir);
+    snprintf(alt, sizeof alt, "%s\\%s", curDir, base);
+    if (file_exists_utf8(alt)) {
+      snprintf(d->file, sizeof d->file, "%s", alt);
+      snprintf(out, cap, "%s", alt);
+      save();
+      return 1;
+    }
+  }
+  out[0] = 0;
+  return 0;
+}
+
 void dl_reveal_file(int i) {
+  load();
   if (i < 0 || i >= nd || !D[i].file[0]) {
     dl_open_folder();
     return;
   }
 #ifdef _WIN32
-  struct stat st;
-  if (stat(D[i].file, &st) == 0) {
-    char args[700];
-    snprintf(args, sizeof args, "/select,\"%s\"", D[i].file);
-    ShellExecuteA(NULL, "open", "explorer.exe", args, NULL, SW_SHOWNORMAL);
+  char resolved[700];
+  if (resolve_local_file(&D[i], resolved, sizeof resolved)) {
+    char args[800];
+    snprintf(args, sizeof args, "/select,\"%s\"", resolved);
+    wchar_t wargs[800] = {0};
+    MultiByteToWideChar(CP_UTF8, 0, args, -1, wargs, 800);
+    ShellExecuteW(NULL, L"open", L"explorer.exe", wargs, NULL, SW_SHOWNORMAL);
     return;
   }
+  /* File missing at saved path: open its own saved parent folder instead of a newly changed dlDir */
+  char parent[700];
+  path_parent(D[i].file, parent, sizeof parent);
+  if (parent[0] && dir_exists_utf8(parent)) {
+    wchar_t wp[700] = {0};
+    MultiByteToWideChar(CP_UTF8, 0, parent, -1, wp, 700);
+    ShellExecuteW(NULL, L"explore", wp, NULL, NULL, SW_SHOWNORMAL);
+    toast("File not found \xe2\x80\x94 opened its saved folder", 2800, NULL);
+    return;
+  }
+  toast("Downloaded file not found on disk", 2800, NULL);
 #endif
   dl_open_folder();
 }
@@ -1401,10 +1490,14 @@ static void make_file_url(const char *path, char *out, size_t cap) {
 int dl_local_stream(const char *id, const char *vid, Stream *out) {
   int i = dl_find(id, vid);
   if (i < 0 || D[i].state != DL_DONE || !D[i].file[0]) return 0;
-  struct stat st;
-  if (stat(D[i].file, &st) != 0) return 0;
+  char resolved[700];
+  if (!resolve_local_file(&D[i], resolved, sizeof resolved)) return 0;
   memset(out, 0, sizeof *out);
-  make_file_url(D[i].file, out->url, sizeof out->url);
+#ifdef _WIN32
+  snprintf(out->url, sizeof out->url, "%s", resolved);
+#else
+  make_file_url(resolved, out->url, sizeof out->url);
+#endif
   snprintf(out->name, sizeof out->name, "%s", "Downloaded");
   snprintf(out->title, sizeof out->title, "%s", D[i].ep[0] ? D[i].ep : D[i].name);
   snprintf(out->addon, sizeof out->addon, "%s", "On this PC");
@@ -1417,17 +1510,27 @@ void dl_play(int i) {
   Dl *d = &D[i];
   Stream st;
   memset(&st, 0, sizeof st);
-  if (d->state == DL_DONE && d->file[0]) {
-    struct stat stbuf;
-    if (stat(d->file, &stbuf) == 0) {
-      make_file_url(d->file, st.url, sizeof st.url);
-      snprintf(st.name, sizeof st.name, "%s", "Downloaded");
-      snprintf(st.title, sizeof st.title, "%s", d->ep[0] ? d->ep : d->name);
-      snprintf(st.addon, sizeof st.addon, "%s", "On this PC");
-      toast("Playing from disk", 1800, NULL);
-      app_play(&st, d->type, d->id, d->vid, 0);
-      return;
-    }
+  char resolved[700];
+  if (d->file[0] && resolve_local_file(d, resolved, sizeof resolved) &&
+      (d->state == DL_DONE || d->got > 0)) {
+#ifdef _WIN32
+    /* Pass raw UTF-8 Windows path directly to libmpv (avoids file:/// URI encoding issues) */
+    snprintf(st.url, sizeof st.url, "%s", resolved);
+#else
+    make_file_url(resolved, st.url, sizeof st.url);
+#endif
+    snprintf(st.name, sizeof st.name, "%s", "Downloaded");
+    snprintf(st.title, sizeof st.title, "%s", d->ep[0] ? d->ep : d->name);
+    snprintf(st.addon, sizeof st.addon, "%s", "On this PC");
+    fprintf(stderr, "[dl] playing local file: %s\n", resolved);
+    toast("Playing from disk", 1800, NULL);
+    app_play(&st, d->type, d->id, d->vid, 0);
+    return;
+  }
+  if (d->state == DL_DONE) {
+    /* Never silently stream online when user clicks Play on a finished download */
+    toast("Downloaded file not found \xe2\x80\x94 check its folder", 3000, NULL);
+    return;
   }
   if (d->url[0]) {
     snprintf(st.url, sizeof st.url, "%s", d->url);

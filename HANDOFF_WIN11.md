@@ -6,7 +6,7 @@ This document summarizes everything done to port `stremio-origin/webos` (C / SDL
 
 ## 1. Directories & Upstream Reference
 
-- **Active Windows Port Workspace**: `<repo-root>` (`stremio-origin-win11`, current version `v2.0.0 — Battleworld`)
+- **Active Windows Port Workspace**: `<repo-root>` (`stremio-origin-win11`, current version `v2.1.0`)
 - **Upstream Reference**: `stremio-origin/webos` (`v1.2.1`, commit `e1e99aa`)
 - **Ported Community Features**: `slvjtr1/webos2` (Clean/Super Clean sources, `I use debrid`, `submarks` + Arabic diacritics/cue normalization, drop shadow, outline off, buffering & input reset fixes)
 - **Reference Windows 11 Port** (same `win32/` + MSYS2 UCRT64 + ANGLE + `libmpv` pattern + circular pointer): `nuvio-native-win11` (`ponteiro.c`)
@@ -87,7 +87,7 @@ python win32\make_installer.py release\installer.exe
 - `src\core\srcfilter.c` & `src\core\srcfilter.h` — Clean/Super Clean source filtering (`slvjtr1/webos2`): harmful file rejection (`.exe`, scripts, archives, shortcuts), season/episode & absolute episode matching, title/year/TMDB verification, CAM filtering.
 - `src\core\submarks.c` & `src\core\submarks.h` — Subtitle mark cleaning (`(...)`, quotation marks), Arabic diacritics (`tashkeel`) removal, and embedded Arabic cue normalization.
 - `src\platform\win\mem_win.c` — `GlobalMemoryStatusEx` + `GetProcessMemoryInfo`.
-- `src\platform\win\video_win.c` — Internal `libmpv` player (`vo=libmpv`, `hwdec=d3d11va-copy,dxva2-copy,auto-copy` with `winHwdec` setting / `SB_HWDEC`, `hwdec-codecs=h264,hevc,vp9,av1`, `opengl-pbo=no`, `vd-lavc-dr=no`, `target-prim=bt.709`, `target-trc=srgb`, `tone-mapping=auto`, `GL_RGBA8` FBO on ES 3.0, `video-sync=audio`, `scale/cscale/dscale=bilinear`, `demuxer-readahead-secs=20`, ES3 `GL_PIXEL_UNPACK_BUFFER`/`GL_UNPACK_ROW_LENGTH` resets, FBO completeness & `mpv_render_context_render()` error checks, codec/hwdec load logging).
+- `src\platform\win\video_win.c` — Internal `libmpv` player (`vo=libmpv`, `hwdec=d3d11va-copy,dxva2-copy,auto-copy` with `winHwdec` setting / `SB_HWDEC`, `hwdec-codecs=h264,hevc,vp9,av1`, `opengl-pbo=no`, `vd-lavc-dr=no`, `target-prim=bt.709`, `target-trc=srgb`, `tone-mapping=bt.2446a`, `target-peak=auto`, dynamic GL FBO `640x360..3840x2160`, `video_win_sub_style()`, `GL_RGBA8` FBO on ES 3.0, `video-sync=audio`, `scale/cscale/dscale=bilinear`, `demuxer-readahead-secs=20`, ES3 `GL_PIXEL_UNPACK_BUFFER`/`GL_UNPACK_ROW_LENGTH` resets, FBO completeness & `mpv_render_context_render()` error checks, codec/hwdec load logging).
 
 ### Modified Upstream Files
 - `src\main.c` — `SB_WIN` guards for signals/profiler, `video_win_underlay()`, `Ctrl+V`/`Shift+Insert` clipboard paste, `F11` fullscreen toggle, `winControlsEvent()`/`winControlsDraw()` (yellow minimize + red close dots in top-right that auto-hide during active playback after 2.5s idle), and `app_pointer_draw()` before `gfx_end()`.

@@ -87,7 +87,11 @@ static Font *font_get(int fam, int weight) {
   }
   f->fam = fam; f->weight = weight; f->px = 0; f->ftpx = 0; f->bitmap = 0;
   f->hb = hb_ft_font_create_referenced(f->face);
+#ifdef SB_WIN
+  hb_ft_font_set_load_flags(f->hb, FT_LOAD_DEFAULT | FT_LOAD_TARGET_LIGHT);
+#else
   hb_ft_font_set_load_flags(f->hb, FT_LOAD_DEFAULT | FT_LOAD_NO_HINTING);
+#endif
   nfonts++;
   return f;
 }
@@ -581,7 +585,11 @@ static unsigned char *raster_bitmap(Shaped *s, int px, int *ow, int *oh, int *oa
     Glyph *g = &s->g[i]; int gpx = g->gpx ? g->gpx : px;
     if (g->font->bitmap == 1) { blit_png(bmp, w, hgt, g->font, g->gid, gpx, g->x + 2, asc + g->y); continue; }
     FT_Face fc = ft_sized(g->font, gpx); if (!fc) continue;
+#ifdef SB_WIN
+    if (FT_Load_Glyph(fc, g->gid, FT_LOAD_DEFAULT | FT_LOAD_TARGET_LIGHT | (g->font->fam >= FAM_FB ? FT_LOAD_NO_BITMAP : 0) | (g->bold ? 0 : FT_LOAD_RENDER))) continue;
+#else
     if (FT_Load_Glyph(fc, g->gid, FT_LOAD_DEFAULT | FT_LOAD_NO_HINTING | (g->font->fam >= FAM_FB ? FT_LOAD_NO_BITMAP : 0) | (g->bold ? 0 : FT_LOAD_RENDER))) continue;
+#endif
     if (g->bold) { if (fc->glyph->format == FT_GLYPH_FORMAT_OUTLINE) FT_Outline_Embolden(&fc->glyph->outline, gpx * 64 / 26); if (FT_Render_Glyph(fc->glyph, FT_RENDER_MODE_NORMAL)) continue; }
     FT_Bitmap *b = &fc->glyph->bitmap;
     int gx = (int)floorf(g->x + 0.5f) + fc->glyph->bitmap_left + 2, gy = asc - fc->glyph->bitmap_top + (int)g->y;
@@ -635,23 +643,31 @@ static int fit_ellipsis(uint32_t *cps, int n, int px, int weight, float tracking
    text work) is still made at once, so a small change shows in the same frame. */
 #define TEXT_SYNC_MS 2.5
 #define TQ 256
-typedef struct { char *key; unsigned hash; char *utf8; int px, weight, rtl; float tracking, maxW; } TReq;
-typedef struct { char *key; unsigned hash; unsigned char *bmp; int w, h, asc, top, cut; float width; FlagAt fl[SB_LINE_FLAGS]; int nfl; } TRes;
+typedef struct { char *key; unsigned hash; char *utf8; int px, weight, rtl; float tracking, maxW, sc; } TReq;
+typedef struct { char *key; unsigned hash; unsigned char *bmp; int w, h, asc, top, cut; float width, sc; FlagAt fl[SB_LINE_FLAGS]; int nfl; } TRes;
 static TReq tq[TQ]; static int tqh, tqn; static TRes tr[TQ]; static int trn;
 static pthread_mutex_t tmu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t tcv = PTHREAD_COND_INITIALIZER;
 static struct { char *key; unsigned hash; } pend[TQ]; static int npend;   /* asked of the thread, not back yet (drawing thread only) */
 static int pend_has(const char *k, unsigned h) { for (int i = 0; i < npend; i++) if (pend[i].hash == h && !strcmp(pend[i].key, k)) return 1; return 0; }
 static void pend_del(const char *k, unsigned h) { for (int i = 0; i < npend; i++) if (pend[i].hash == h && !strcmp(pend[i].key, k)) { free(pend[i].key); pend[i] = pend[--npend]; return; } }
+void text_set_scale(float sc) {
+  if (sc <= 0.1f) sc = 1.0f;
+  if (fabsf(sc - sscale) < 0.01f) return;
+  sscale = sc;
+  for (int i = 0; i < CACHE_N; i++) if (cache[i].used) cache_drop(i);
+  for (int i = 0; i < npend; i++) free(pend[i].key);
+  npend = 0;
+}
 static int fit_ellipsis(uint32_t *cps, int n, int px, int weight, float tracking, float maxW, Shaped *s);
 static void *text_worker(void *a) { plat_thread_background(4); (void)a;
   static FontSet ws; FS = &ws; if (FT_Init_FreeType(&ws.lib)) return NULL; ws.inter = font_get(FAM_LATIN, 400);
   for (;;) {
     pthread_mutex_lock(&tmu); while (!tqn) pthread_cond_wait(&tcv, &tmu); TReq q = tq[tqh]; tqh = (tqh + 1) % TQ; tqn--; pthread_mutex_unlock(&tmu);
     shapeRtl = q.rtl;
-    int n; uint32_t *cps = to_cps(q.utf8, &n, 1); int spx = (int)(q.px * sscale + 0.5f); float str = q.tracking * sscale;
+    int n; uint32_t *cps = to_cps(q.utf8, &n, 1); float sc = q.sc > 0 ? q.sc : 1.0f; int spx = (int)(q.px * sc + 0.5f); float str = q.tracking * sc;
     Shaped sh = { 0 }; shape_line(&sh, cps, n, spx, q.weight, str); int cut = 0;
-    if (q.maxW > 0 && sh.width > q.maxW * sscale) { fit_ellipsis(cps, n, spx, q.weight, str, q.maxW * sscale, &sh); cut = 1; }
-    TRes r; memset(&r, 0, sizeof r); r.key = q.key; r.hash = q.hash; r.cut = cut; r.width = sh.width; r.bmp = raster_bitmap(&sh, spx, &r.w, &r.h, &r.asc, &r.top); memcpy(r.fl, sh.fl, sizeof r.fl); r.nfl = sh.nfl;
+    if (q.maxW > 0 && sh.width > q.maxW * sc) { fit_ellipsis(cps, n, spx, q.weight, str, q.maxW * sc, &sh); cut = 1; }
+    TRes r; memset(&r, 0, sizeof r); r.key = q.key; r.hash = q.hash; r.cut = cut; r.width = sh.width; r.sc = sc; r.bmp = raster_bitmap(&sh, spx, &r.w, &r.h, &r.asc, &r.top); memcpy(r.fl, sh.fl, sizeof r.fl); r.nfl = sh.nfl;
     shaped_free(&sh); free(cps); free(q.utf8);
     pthread_mutex_lock(&tmu); if (trn < TQ) tr[trn++] = r; else { free(r.key); free(r.bmp); } pthread_mutex_unlock(&tmu);
   }
@@ -660,7 +676,7 @@ static void *text_worker(void *a) { plat_thread_background(4); (void)a;
 static int text_ask(const char *key, unsigned h, const char *utf8, int px, int weight, float tracking, float maxW) {
   if (npend >= TQ) return 0;
   pthread_mutex_lock(&tmu); if (tqn >= TQ) { pthread_mutex_unlock(&tmu); return 0; }
-  TReq *q = &tq[(tqh + tqn) % TQ]; q->key = strdup(key); q->hash = h; q->utf8 = strdup(utf8); q->px = px; q->weight = weight; q->rtl = uiRtl; q->tracking = tracking; q->maxW = maxW; tqn++;
+  TReq *q = &tq[(tqh + tqn) % TQ]; q->key = strdup(key); q->hash = h; q->utf8 = strdup(utf8); q->px = px; q->weight = weight; q->rtl = uiRtl; q->tracking = tracking; q->maxW = maxW; q->sc = sscale; tqn++;
   pthread_cond_signal(&tcv); pthread_mutex_unlock(&tmu);
   pend[npend].key = strdup(key); pend[npend].hash = h; npend++;
   return 1;
@@ -668,6 +684,7 @@ static int text_ask(const char *key, unsigned h, const char *utf8, int px, int w
 static void text_take(void) { /* the thread's finished lines into the cache (uploads are a few KB each) */
   TRes got[TQ]; int n; pthread_mutex_lock(&tmu); n = trn; memcpy(got, tr, n * sizeof *got); trn = 0; pthread_mutex_unlock(&tmu);
   for (int i = 0; i < n; i++) { TRes *r = &got[i]; pend_del(r->key, r->hash); int slot;
+    if (fabsf(r->sc - sscale) > 0.01f) { free(r->key); free(r->bmp); continue; }
     if (!cache_find(r->key, r->hash, &slot) && !(cacheCount >= CACHE_N - 8 || slot < 0 ? (cache_evict(), cache_find(r->key, r->hash, &slot), slot < 0) : 0)) {
       SbLine line = { 0 }; AtlasSlot aslot; upload_line(r->bmp, r->w, r->h, r->asc, r->top, &line, &aslot);
       line.width = r->width / sscale; line.w = (int)ceilf(line.w / sscale); line.h = (int)ceilf(line.h / sscale); line.baseline = (int)(line.baseline / sscale + 0.5f); line.top /= sscale; line.ellipsis = r->cut; flags_to_line(r->fl, r->nfl, &line);
@@ -732,7 +749,7 @@ static int flagsOn = 1;
 void text_flags_on(int on) { flagsOn = on; }
 static void draw_flags(const SbLine *l, float X, float Y, uint32_t color, float x0, float room, int fl, int fr) {
   if (!flagsOn) return;
-  for (int i = 0; i < l->nflag; i++) { float s = l->flagS[i], asp = 0; int d = (int)(s * sscale + 0.5f); d = d <= 24 ? 24 : d <= 36 ? 36 : d <= 48 ? 48 : 72; /* (decoded near the size drawn: no shimmer on stripes in a list) */
+  for (int i = 0; i < l->nflag; i++) { float s = l->flagS[i], asp = 0; int d = (int)(s * sscale + 0.5f); d = d <= 24 ? 24 : d <= 36 ? 36 : d <= 48 ? 48 : d <= 72 ? 72 : d <= 96 ? 96 : 128; /* (decoded near the size drawn: no shimmer on stripes in a list) */
     char u[1200]; snprintf(u, sizeof u, "file://%s/flags/%s.png", assetBase, l->flagCc[i]);
     GLuint t = img_get_shaped(u, d, d, 0, 1); (void)asp; if (!t) continue; /* (one per size: a picture asked by its address alone keeps its first size) */
     float fx = gfx_mirrored() ? X + l->w - 2.0f / sscale - l->flagX[i] - s : X + 2.0f / sscale + l->flagX[i], fy = Y + l->baseline + l->flagY[i];

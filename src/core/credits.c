@@ -1,4 +1,5 @@
 #include "core/credits.h"
+#include "core/stremio.h"
 #include "core/tmdb.h"
 #include "core/store.h"
 #include "core/json.h"
@@ -18,7 +19,7 @@ static Title *slot(void) { Title *o = &titles[0]; for (int i = 0; i < KEEP; i++)
 static void put(Title *t, const char *name, const char *role, const char *path, int tid, int kind) {
   if (t->n >= MAXC || !name || !*name) return; for (int i = 0; i < t->n; i++) if (t->c[i].tid == tid && t->c[i].kind == kind) return;
   Credit *c = &t->c[t->n++]; memset(c, 0, sizeof *c); snprintf(c->name, sizeof c->name, "%s", name); snprintf(c->role, sizeof c->role, "%s", role ? role : "");
-  if (path && *path) snprintf(c->img, sizeof c->img, "https://image.tmdb.org/t/p/w185%s", path); c->tid = tid; c->kind = kind; }
+  if (path && *path) sb_img_person_url(path, c->img, sizeof c->img); c->tid = tid; c->kind = kind; }
 /* a credits answer (a film's credits, a series' aggregate credits) into the title: directors and writers first (a film's), then the cast */
 static void take(Title *t, const cJSON *j) {
   t->n = 0; const cJSON *x;

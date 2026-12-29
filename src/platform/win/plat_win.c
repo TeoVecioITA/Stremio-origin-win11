@@ -1,5 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <mmsystem.h>
 #include "platform/plat.h"
 #include "core/keys.h"
 #include "core/applog.h"
@@ -24,8 +25,32 @@ static void ensure_dir_recursive(const char *path) {
   CreateDirectoryA(tmp, NULL);
 }
 
+static int g_timer_hi;
+static void win_timer_end(void) {
+  if (g_timer_hi) { timeEndPeriod(1); g_timer_hi = 0; }
+}
+
 void plat_pre_init(const char *appId) {
   (void)appId;
+  /* 1 ms Windows timer resolution for smooth 60 FPS UI pacing during 24 FPS playback */
+  if (!g_timer_hi && timeBeginPeriod(1) == TIMERR_NOERROR) {
+    g_timer_hi = 1;
+    atexit(win_timer_end);
+  }
+  /* Enable true Per-Monitor DPI Awareness v2 so Windows 11 125%/150%/200% scaling
+     never stretches a blurry low-res framebuffer over text, icons, or posters. */
+  HMODULE u32 = GetModuleHandleA("user32.dll");
+  if (u32) {
+    typedef BOOL (WINAPI *SetDpiCtxFn)(HANDLE);
+    SetDpiCtxFn setCtx = (SetDpiCtxFn)GetProcAddress(u32, "SetProcessDpiAwarenessContext");
+    if (setCtx) setCtx((HANDLE)(INT_PTR)-4); /* DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 */
+    else {
+      typedef BOOL (WINAPI *SetDpiAwareFn)(void);
+      SetDpiAwareFn setAware = (SetDpiAwareFn)GetProcAddress(u32, "SetProcessDPIAware");
+      if (setAware) setAware();
+    }
+  }
+  SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
   SDL_SetHint(SDL_HINT_OPENGL_ES_DRIVER, "1");
   const char *a = getenv("SB_ASSETS");
   if (a && *a) {

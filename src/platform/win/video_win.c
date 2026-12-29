@@ -34,6 +34,74 @@ static Uint32 lastPumpMs = 0;
 static VidTrack g_audios[MAX_TRACKS], g_subs[MAX_TRACKS];
 static int g_n_audio, g_n_sub, g_audio_cur, g_sub_cur = -1;
 static int g_audio_ids[MAX_TRACKS], g_sub_ids[MAX_TRACKS];
+static double g_sub_delay;
+
+static int parse_rgb_hex(const char *s, int *r, int *g, int *b) {
+  if (!s || !*s) return 0;
+  if (*s == '#') s++;
+  unsigned v = 0;
+  if (sscanf(s, "%6x", &v) != 1) return 0;
+  *r = (int)((v >> 16) & 0xFF);
+  *g = (int)((v >> 8) & 0xFF);
+  *b = (int)(v & 0xFF);
+  return 1;
+}
+
+void video_win_sub_style(double delaySec) {
+  g_sub_delay = delaySec;
+  if (!g_mpv) return;
+  static const int SUB_SZ[] = { 72, 80, 100, 120, 140, 160, 180, 200, 225, 250, 300 };
+  int si = atoi(store_get("subtitleSize", "2"));
+  if (si < 0 || si > 10) si = 2;
+  double fsz = 42.0 * (double)SUB_SZ[si] / 100.0;
+  if (fsz < 20.0) fsz = 20.0;
+  if (fsz > 150.0) fsz = 150.0;
+  mpv_set_property_async(g_mpv, 0, "sub-font-size", MPV_FORMAT_DOUBLE, &fsz);
+
+  int bright = atoi(store_get("subsBright", "100"));
+  if (bright < 20) bright = 20;
+  if (bright > 100) bright = 100;
+  int r = 255, g = 255, b = 255;
+  parse_rgb_hex(store_get("subsColor", "#ffffff"), &r, &g, &b);
+  r = r * bright / 100; g = g * bright / 100; b = b * bright / 100;
+  char col[16];
+  snprintf(col, sizeof col, "#FF%02X%02X%02X", r, g, b);
+  mpv_set_property_string(g_mpv, "sub-color", col);
+
+  const char *bg = store_get("subsBgStyle", "0");
+  const char *backCol = !strcmp(bg, "1") ? "#FF000000" : !strcmp(bg, ".6") ? "#99000000" : "#00000000";
+  mpv_set_property_string(g_mpv, "sub-back-color", backCol);
+
+  const char *ol = store_get("subsOutlineColor", "#000000");
+  if (!strcmp(ol, "none")) {
+    double bz = 0.0;
+    mpv_set_property_async(g_mpv, 0, "sub-border-size", MPV_FORMAT_DOUBLE, &bz);
+  } else {
+    int or_ = 0, og = 0, ob = 0;
+    parse_rgb_hex(ol, &or_, &og, &ob);
+    or_ = or_ * bright / 100; og = og * bright / 100; ob = ob * bright / 100;
+    char bcol[16];
+    snprintf(bcol, sizeof bcol, "#FF%02X%02X%02X", or_, og, ob);
+    double bz = 2.5;
+    mpv_set_property_string(g_mpv, "sub-border-color", bcol);
+    mpv_set_property_async(g_mpv, 0, "sub-border-size", MPV_FORMAT_DOUBLE, &bz);
+  }
+
+  const char *sh = store_get("subsShadow", "medium");
+  double so = !strcmp(sh, "off") ? 0.0 : !strcmp(sh, "light") ? 1.0 : !strcmp(sh, "strong") ? 3.5 : 2.0;
+  mpv_set_property_async(g_mpv, 0, "sub-shadow-offset", MPV_FORMAT_DOUBLE, &so);
+
+  int pct = atoi(store_get("subsPosPct", "8"));
+  if (pct < 0) pct = 0;
+  if (pct > 50) pct = 50;
+  double pos = (double)(100 - pct);
+  mpv_set_property_async(g_mpv, 0, "sub-pos", MPV_FORMAT_DOUBLE, &pos);
+
+  mpv_set_property_async(g_mpv, 0, "sub-delay", MPV_FORMAT_DOUBLE, &g_sub_delay);
+
+  const char *bold = store_get("subsBold", "false");
+  mpv_set_property_string(g_mpv, "sub-bold", (!strcmp(bold, "true") || !strcmp(bold, "1")) ? "yes" : "no");
+}
 
 static void *mpv_gl_get_proc(void *ctx, const char *name) {
   (void)ctx;
@@ -151,7 +219,8 @@ int video_init(const char *appId) {
   mpv_set_option_string(g_mpv, "vd-lavc-dr", "no");
   mpv_set_option_string(g_mpv, "target-prim", "bt.709");
   mpv_set_option_string(g_mpv, "target-trc", "srgb");
-  mpv_set_option_string(g_mpv, "tone-mapping", "auto");
+  mpv_set_option_string(g_mpv, "tone-mapping", "bt.2446a");
+  mpv_set_option_string(g_mpv, "target-peak", "auto");
   mpv_set_option_string(g_mpv, "video-sync", "audio");
   mpv_set_option_string(g_mpv, "interpolation", "no");
   mpv_set_option_string(g_mpv, "scale", "bilinear");
@@ -187,6 +256,7 @@ int video_init(const char *appId) {
   mpv_observe_property(g_mpv, 10, "container-fps", MPV_FORMAT_DOUBLE);
   mpv_observe_property(g_mpv, 11, "seeking", MPV_FORMAT_FLAG);
   ensure_render_ctx();
+  video_win_sub_style(g_sub_delay);
   fprintf(stderr, "[video] libmpv initialized\n");
   return 1;
 }
@@ -370,6 +440,7 @@ void video_select_text(int idx) {
     g_sub_cur = idx;
     int64_t tid = g_sub_ids[idx];
     mpv_set_property_async(g_mpv, 0, "sid", MPV_FORMAT_INT64, &tid);
+    video_win_sub_style(g_sub_delay);
   }
 }
 
@@ -424,6 +495,7 @@ void video_pump(void) {
         g_has_media = 1;
         g_playing = 1;
         read_tracks();
+        video_win_sub_style(g_sub_delay);
         char *hw = mpv_get_property_string(g_mpv, "hwdec-current");
         char *vc = mpv_get_property_string(g_mpv, "video-codec");
         char *pf = mpv_get_property_string(g_mpv, "video-params/pixelformat");
@@ -490,8 +562,13 @@ static void prepare_gl_frame(void) {
     isEs3 = (ver && strstr(ver, "OpenGL ES 3.") != NULL) ? 1 : 0;
   }
 
-  int w = g_sw;
-  int h = g_sh;
+  int vw = video_width(), vh = video_height();
+  int w = (vw > 0 && vw < g_sw) ? vw : g_sw;
+  int h = (vh > 0 && vh < g_sh) ? vh : g_sh;
+  if (w < 640) w = 640;
+  if (w > 3840) w = 3840;
+  if (h < 360) h = 360;
+  if (h > 2160) h = 2160;
   if (!g_mpv_fbo) glGenFramebuffers(1, &g_mpv_fbo);
   if (!g_mpv_tex) {
     glGenTextures(1, &g_mpv_tex);

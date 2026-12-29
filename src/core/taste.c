@@ -411,7 +411,7 @@ void taste_moment(TasteMoment *M) {
 /* ---- the row ---- */
 static void fill_item(Item *it, const Pick *p) {
   cJSON *m = cJSON_CreateObject(); cJSON_AddStringToObject(m, "id", p->imdb); cJSON_AddStringToObject(m, "type", p->ty == 's' ? "series" : "movie"); cJSON_AddStringToObject(m, "name", p->name);
-  char u[160]; if (p->poster[0]) { snprintf(u, sizeof u, "https://image.tmdb.org/t/p/w342%s", p->poster); cJSON_AddStringToObject(m, "poster", u); }
+  char u[160]; if (p->poster[0]) { snprintf(u, sizeof u, "https://image.tmdb.org/t/p/w500%s", p->poster); cJSON_AddStringToObject(m, "poster", u); }
   if (p->back[0]) { snprintf(u, sizeof u, "https://image.tmdb.org/t/p/w1280%s", p->back); cJSON_AddStringToObject(m, "background", u); }
   if (p->ov) cJSON_AddStringToObject(m, "description", p->ov); if (p->year) cJSON_AddNumberToObject(m, "year", p->year);
   if (p->runtime) { char r[24]; snprintf(r, sizeof r, "%d min", p->runtime); cJSON_AddStringToObject(m, "runtime", r); } if (p->vote > 0) cJSON_AddNumberToObject(m, "imdbRating", roundf(p->vote * 10) / 10);

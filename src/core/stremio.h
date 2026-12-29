@@ -78,6 +78,12 @@ const char *sb_poster_of(const Item *it, char *buf, size_t cap);
 const char *sb_bg_small(const Item *it, char *buf, size_t cap);
 const char *sb_bg_mid(const Item *it, char *buf, size_t cap);
 const char *sb_logo_of(const Item *it, char *buf, size_t cap);
+/* Image quality (Settings > Appearance): 0 standard, 1 high (default on Windows), 2 original */
+int  sb_img_quality(void);
+void sb_img_quality_apply(void);
+const char *sb_img_poster_url(const char *src, char *buf, size_t cap);
+const char *sb_img_thumb_url(const char *src, char *buf, size_t cap);
+const char *sb_img_person_url(const char *path, char *buf, size_t cap);
 int  sb_is_imdb(const char *id);
 void sb_meta_line(const cJSON *m, char *out, size_t cap);
 int  sb_runtime_min(const char *s);

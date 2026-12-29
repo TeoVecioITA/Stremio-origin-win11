@@ -162,7 +162,12 @@ static Cached *icon_get(int def, int px, int rot) {
 void icon_draw_rot(const char *name, float x, float y, float size, uint32_t color, float deg) {
   int def = -1; for (int i = 0; i < ndefs; i++) if (!strcmp(defs[i].name, name)) { def = i; break; }
   if (def < 0) return;
+#ifdef SB_WIN
+  float isc = gfx_scale(); if (isc < 1.0f) isc = 1.0f;
+  int px = (int)(size * isc * 2.0f + 0.5f); if (px < 16) px = 16; if (px > 512) px = 512;
+#else
   int px = (int)(size * gfx_scale() + 0.5f); if (px < 4) px = 4; if (px > 512) px = 512;
+#endif
   /* one picture per size, turned by the GPU (a picture per 6-degree step was a rasterised icon every few frames of a turn) */
   /* a size on the move (a zoom, a press) would be a new picture every frame, each made on the CPU: while it moves, the
      nearest one made already is scaled by the GPU; once it settles (10 frames on one size), it is made sharp at that size */

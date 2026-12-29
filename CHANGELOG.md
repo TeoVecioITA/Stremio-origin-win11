@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.1.0
+- **High-Quality Posters, Backdrops, Thumbnails & `Image quality` Setting:**
+  - Added **Settings → Appearance → Image quality** (`Standard`, **`High`** [default], `Original`), keeping the **Appearance** page visible on Windows alongside **Home Studio**.
+  - **`High` (default):** Upgrades TMDB posters to `w780`, IMDb suggestions to `._V1_QL90_UX600_`, wide-card/Continue Watching backdrops to Metahub `/background/medium/` & TMDB `w780`, episode stills (Detail & Player tray) to `w780`, and cast photos to `w342`, with `1920×1080` full-screen backdrops.
+  - **`Original`:** Fetches Metahub `/poster/large/` and `/background/large/` (with automatic fallback to `/medium/` on 404/failure), TMDB `original` posters/backdrops/stills, IMDb `._V1_.`, and `h632` cast photos.
+  - Added automatic `episodes.metahub.space` `w780.jpg` → `w300.jpg` fallback, shaped-card supersampling (`1.5×` on `High`, `2.0×` on `Original`), expanded Windows budgets (`192 / 384 / 512 MB` texture RAM, `1000 MB` disk cache, `2 MB/frame` GPU upload budget), and `Q95 / Q98` thumbnail caching.
+- **High-Res DPI Scaling, Icons & Text:**
+  - Enabled **Per-Monitor DPI Awareness v2** (`SetProcessDpiAwarenessContext` + `SDL_WINDOWS_DPI_AWARENESS="permonitorv2"`) so Windows 11 125%/150%/200% scaling renders at native physical resolution instead of stretching a low-res framebuffer.
+  - Rasterizes SVG icons at `2×` supersampling on Windows, switches FreeType to `FT_LOAD_TARGET_LIGHT` hinting with live `text_set_scale()` re-rasterization on resize/`F11` toggles, raises inline flag resolution cap to `128 px`, and enlarges shared glyph/icon atlas pages to `2048×2048`.
+- **Playback Smoothness, Dynamic FBO, HDR Tone Mapping & Subtitle Styling** *(ported from `nuvio-native-win11`)*:
+  - Kept constant `SDL_GL_SetSwapInterval(1)` (VSync) on Windows during playback and enabled **`timeBeginPeriod(1)`** (`-lwinmm`) for 1 ms timer precision.
+  - Sized `libmpv`'s GL FBO dynamically to the smaller of video dimensions and drawable window size (clamped to `640×360..3840×2160`) instead of always allocating drawable resolution.
+  - Enabled **`tone-mapping=bt.2446a`** and **`target-peak=auto`** for cleaner HDR-to-SDR highlights.
+  - Wired `video_win_sub_style()` to `libmpv` subtitle properties (`sub-font-size`, `sub-color`, `sub-back-color`, `sub-border-size`, `sub-shadow-offset`, `sub-border-color`, `sub-pos`, `sub-delay`, `sub-bold`).
+- **Offline Downloads Unicode & Path Fixes (`src/core/downloads.c`):**
+  - Added Unicode-safe `GetFileAttributesW()` file/folder checks and path resolution (checking the saved path first, then the current download folder by basename).
+  - Fixed **Show in Explorer** to use `ShellExecuteW` (`explorer.exe /select`) with fallback to the download's own saved parent directory.
+  - Passed raw UTF-8 Windows paths directly to `libmpv` and stopped silently streaming online when clicking Play on a completed download whose local file is missing.
+
 ## v2.0.0 — Battleworld
 *Like Marvel's Battleworld, this release brings together the strongest pieces from across multiple open-source universes into one native Windows 11 app.*
 

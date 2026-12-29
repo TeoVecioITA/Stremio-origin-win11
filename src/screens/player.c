@@ -1852,8 +1852,11 @@ static void tray_data(void) {
       int up = 0; if (strlen(rel) >= 10) { struct tm tm; memset(&tm, 0, sizeof tm); if (sscanf(rel, "%d-%d-%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday) == 3) { tm.tm_year -= 1900; tm.tm_mon--; up = timegm(&tm) > nowT; } }
       if (up) snprintf(x->sub, 120, "%s", T1("Upcoming · {d}", "d", ds)); else snprintf(x->sub, 120, "%s", ds);
       snprintf(x->ov, 300, "%s", js_str(e, "overview", js_str(e, "description", "")));
-      const char *th = js_str(e, "thumbnail", NULL); if (th && *th) snprintf(x->th, 512, "%s", th); else if (!strncmp(P.id, "tt", 2) && cJSON_GetObjectItem(e, "episode")) snprintf(x->th, 512, "https://episodes.metahub.space/%s/%d/%d/w300.jpg", P.id, P.tray.season, en);
-      { char *p = strstr(x->th, "image.tmdb.org/t/p/"); if (p) { p += 19; char *q = strchr(p, '/'); if (q) { char rest[512]; snprintf(rest, sizeof rest, "%s", q); snprintf(p, 512 - (p - x->th), "w300%s", rest); } } }
+      const char *th = js_str(e, "thumbnail", NULL);
+      if (th && *th) sb_img_thumb_url(th, x->th, 512);
+      else if (!strncmp(P.id, "tt", 2) && cJSON_GetObjectItem(e, "episode")) {
+        snprintf(x->th, 512, "https://episodes.metahub.space/%s/%d/%d/%s.jpg", P.id, P.tray.season, en, sb_img_quality() >= 1 ? "w780" : "w300");
+      }
       x->on = !strcmp(js_str(e, "id", ""), P.vid);
       if (sp) { int k = 0, w = 0; const cJSON *q; cJSON_ArrayForEach(q, P.videos) { if (q == e) { w = k < WATCH_MAX && wf[k]; break; } k++; } x->hid = !x->on && (!ep_unaired(e) || (*js_str(e, "thumbnail", "") && spoil_blurable(x->th))) && spoil_hidden(P.id, js_str(e, "id", ""), w, P.next.has ? P.next.vid : NULL); } } /* (no still: nothing to blur, never a grey card) */
   } else if (t.kind == 2 || t.kind == 5) {
@@ -1997,7 +2000,11 @@ static void live_card_draw(void);
 #define DLY_STEP 0.25
 static void dly_open(void) { close_tray(); P.osd = 0; P.mode = 4; P.dlyF = 0; mo_set(&P.dlyR, 0); mo_to(&P.dlyA, 1, .28f, C_OUT, 0); }
 static void dly_close(void) { P.mode = 0; mo_to(&P.dlyA, 0, .2f, C_EASE, 0); }
-static void dly_change(double d) { double v = P.subDelay + d; v = floor(v / DLY_STEP + 0.5) * DLY_STEP; if (v > 120) v = 120; if (v < -120) v = -120; P.subDelay = fabs(v) < 1e-6 ? 0 : v; P.dlyAt = now_(); fprintf(stderr, "[subs] delay %+.2f s\n", P.subDelay); }
+static void dly_change(double d) { double v = P.subDelay + d; v = floor(v / DLY_STEP + 0.5) * DLY_STEP; if (v > 120) v = 120; if (v < -120) v = -120; P.subDelay = fabs(v) < 1e-6 ? 0 : v; P.dlyAt = now_();
+#ifdef SB_WIN
+  { extern void video_win_sub_style(double delaySec); video_win_sub_style(P.subDelay); }
+#endif
+  fprintf(stderr, "[subs] delay %+.2f s\n", P.subDelay); }
 static void dly_act(int i) { P.dlyF = i; mo_to(&P.dlyR, (float)i, .18f, C_OUT, 0);
   if (i == 0) dly_change(-DLY_STEP); else if (i == 1) dly_change(DLY_STEP); else if (i == 2) toggle(); else dly_close(); }
 static void dly_key(int k) {
@@ -2976,6 +2983,9 @@ static const SubStyle *sub_style(void) {
   st.ser = store_serial(); st.px = (int)(38 * SUB_SIZES[size_idx()] / 100.0f + 0.5f); st.col = hexcol(store_get("subsColor", "#ffffff")); st.ol = hexcol(store_get("subsOutlineColor", "#000000")); st.olOn = strcmp(store_get("subsOutlineColor", "#000000"), "none") != 0; if (!st.olOn) st.ol = 0xff000000u; st.bo = (float)atof(SUB_BGS[bg_idx()]);
   { float k = atoi(SUB_BRIGHT[bright_idx()]) / 100.0f; st.col = col_dim(st.col, k); st.ol = col_dim(st.ol, k); asssubs_brightness(k); } /* (the brightness: plain, embedded and styled lines alike) */
   { const char *v = store_get("subsShadow", "medium"); st.sh = !strcmp(v, "off") ? 0 : !strcmp(v, "light") ? 1 : !strcmp(v, "strong") ? 3 : 2; }
+#ifdef SB_WIN
+  { extern void video_win_sub_style(double delaySec); video_win_sub_style(P.subDelay); }
+#endif
   return &st;
 }
 /* the cue list's index, made once per list: whether it runs in start order, and the latest end so far at each cue */

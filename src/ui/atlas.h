@@ -6,8 +6,13 @@
 #define SB_ATLAS_H
 #include "ui/gl.h"
 typedef struct { int page; unsigned gen; int x, y, w, h; } AtlasSlot;   /* page -1 = no slot */
+#ifdef SB_WIN
+#define ATLAS_W 2048
+#define ATLAS_H 2048
+#else
 #define ATLAS_W 1024
 #define ATLAS_H 1024
+#endif
 void   atlas_frame(void);                                        /* once per frame */
 int    atlas_put(const unsigned char *alpha, int w, int h, int preferPage, int keep, AtlasSlot *out); /* 1 = placed; keep = counted as live until released */
 int    atlas_valid(const AtlasSlot *s);                          /* still there (its page was not wiped) */

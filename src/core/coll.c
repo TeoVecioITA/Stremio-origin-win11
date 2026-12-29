@@ -97,7 +97,7 @@ static int cmp_part(const void *a, const void *b) { const CollPart *x = a, *y = 
 /* all in: the titles in the order they came out, missing pictures from what is known; fewer than two is no collection */
 static void ce_finish(CEnt *e) {
   for (int i = 1; i < e->c.n; i++) for (int k = i; k > 0 && cmp_part(&e->c.part[k - 1], &e->c.part[k]) > 0; k--) { CollPart t = e->c.part[k]; e->c.part[k] = e->c.part[k - 1]; e->c.part[k - 1] = t; } /* (stable: same year, TMDB's own order) */
-  for (int i = 0; i < e->c.n; i++) { CollPart *p = &e->c.part[i]; if (!p->poster[0] && p->id[0]) snprintf(p->poster, sizeof p->poster, "https://images.metahub.space/poster/small/%s/img", p->id); }
+  for (int i = 0; i < e->c.n; i++) { CollPart *p = &e->c.part[i]; if (!p->poster[0] && p->id[0]) snprintf(p->poster, sizeof p->poster, "https://images.metahub.space/poster/medium/%s/img", p->id); }
   /* (a franchise has no poster of its own: the Library shows the title of it that is there, never its oldest) */
   if (e->c.n && !e->c.backdrop[0] && e->c.part[0].id[0]) snprintf(e->c.backdrop, sizeof e->c.backdrop, "https://images.metahub.space/background/medium/%s/img", e->c.part[0].id);
   if (!e->c.name[0]) for (int i = 0; i < nmap; i++) if (!strcmp(map[i].key, e->c.key) && map[i].name[0]) { snprintf(e->c.name, sizeof e->c.name, "%s", map[i].name); break; }
@@ -117,7 +117,7 @@ static void ce_tt_came(int tid) {
   const char *tt = tt_of(tid); if (!tt) return; int any = 0;
   for (int k = 0; k < NCOLL; k++) { CEnt *e = &ce[k]; if (e->state != 2 && e->state != 3) continue;
     for (int i = 0; i < e->c.n; i++) { CollPart *p = &e->c.part[i]; if (p->tmdb != tid || p->id[0]) continue; any = 1;
-      if (is_tt(tt)) { snprintf(p->id, sizeof p->id, "%s", tt); if (!p->poster[0]) snprintf(p->poster, sizeof p->poster, "https://images.metahub.space/poster/small/%s/img", tt); }
+      if (is_tt(tt)) { snprintf(p->id, sizeof p->id, "%s", tt); if (!p->poster[0]) snprintf(p->poster, sizeof p->poster, "https://images.metahub.space/poster/medium/%s/img", tt); }
       else { memmove(p, p + 1, sizeof(CollPart) * (size_t)(e->c.n - i - 1)); e->c.n--; i--; } }
     if (any) { if (e->c.n < 2) e->state = 3; ce_save(e); } }
   if (any) ver++;
@@ -186,11 +186,11 @@ static void on_tm(int st, const unsigned char *body, size_t len, void *ud) {
       if (!j) { e->state = 0; ver++; } /* (no answer: asked again the next time it is wanted) */
       else { const char *nm = js_str(j, "name", ""), *ov = js_str(j, "overview", ""), *po = js_str(j, "poster_path", ""), *bd = js_str(j, "backdrop_path", "");
         if (*nm) snprintf(e->c.name, sizeof e->c.name, "%s", nm); if (*ov) snprintf(e->c.overview, sizeof e->c.overview, "%s", ov);
-        if (*po) snprintf(e->c.poster, sizeof e->c.poster, "https://image.tmdb.org/t/p/w342%s", po); if (*bd) snprintf(e->c.backdrop, sizeof e->c.backdrop, "https://image.tmdb.org/t/p/w1280%s", bd);
+        if (*po) snprintf(e->c.poster, sizeof e->c.poster, "https://image.tmdb.org/t/p/w500%s", po); if (*bd) snprintf(e->c.backdrop, sizeof e->c.backdrop, "https://image.tmdb.org/t/p/w1280%s", bd);
         e->ntid = 0; e->extLeft = 0; const cJSON *p;
         cJSON_ArrayForEach(p, js_arr(j, "parts")) { if (e->ntid >= COLL_MAXPART) break; int id = (int)js_num(p, "id", 0); if (id <= 0) continue;
           int i = e->ntid++; e->tid[i] = id; CollPart *x = &e->c.part[i]; memset(x, 0, sizeof *x); snprintf(x->type, sizeof x->type, "movie"); snprintf(x->name, sizeof x->name, "%s", js_str(p, "title", "")); x->year = atoi(js_str(p, "release_date", ""));
-          const char *pp = js_str(p, "poster_path", ""); if (*pp) snprintf(x->poster, sizeof x->poster, "https://image.tmdb.org/t/p/w342%s", pp);
+          const char *pp = js_str(p, "poster_path", ""); if (*pp) snprintf(x->poster, sizeof x->poster, "https://image.tmdb.org/t/p/w500%s", pp);
           if (!tt_of(id)) { char ep[64]; snprintf(ep, sizeof ep, "/movie/%d/external_ids", id); tm_push(T_EXT, ep, e->c.key); } }
         ce_tm_done(e); } } } /* (ready now: the IMDb ids follow, ce_tt_came) */
   else if (r.kind == T_EXT) { int tid = atoi(r.path + 7); const char *tt = js_str(j, "imdb_id", ""); if (is_tt(tt)) tt_put(tid, tt); else if (j) tt_put(tid, "-");

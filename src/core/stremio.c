@@ -443,27 +443,106 @@ int sb_search_defs(const char *q, CatalogDef *out, int max) {
 }
 
 /* ---- pictures ------------------------------------------------------------------------------ */
+static int img_qual_cached = -1; static unsigned img_qual_ser = ~0u;
+int sb_img_quality(void) {
+  unsigned ser = store_serial();
+  if (img_qual_cached >= 0 && img_qual_ser == ser) return img_qual_cached;
+  img_qual_ser = ser;
+#ifdef SB_WIN
+  const char *v = store_get("imageQuality", "high");
+#else
+  const char *v = store_get("imageQuality", "standard");
+#endif
+  if (!strcmp(v, "original")) img_qual_cached = 2;
+  else if (!strcmp(v, "standard")) img_qual_cached = 0;
+  else img_qual_cached = 1;
+  return img_qual_cached;
+}
+void sb_img_quality_apply(void) {
+  img_qual_cached = -1;
+  int q = sb_img_quality();
+  extern void img_set_quality(int q);
+  img_set_quality(q);
+}
+static void tmdb_set_size(char *buf, size_t cap, const char *sz) {
+  static const char *const k[] = { "/t/p/w92/", "/t/p/w154/", "/t/p/w185/", "/t/p/w300/", "/t/p/w342/", "/t/p/w400/", "/t/p/w500/", "/t/p/w780/", "/t/p/w1280/", "/t/p/h632/", "/t/p/original/" };
+  char want[32]; snprintf(want, sizeof want, "/t/p/%s/", sz);
+  for (size_t i = 0; i < sizeof k / sizeof k[0]; i++) {
+    if (strcmp(k[i], want) && find_in(buf, k[i])) { replace_in(buf, cap, k[i], want); return; }
+  }
+}
+const char *sb_img_poster_url(const char *src, char *buf, size_t cap) {
+  if (!src || !*src) { if (cap) buf[0] = 0; return buf; }
+  copy_str(buf, cap, src);
+  int q = sb_img_quality();
+  if (find_in(buf, "images.metahub.space/poster/")) {
+    const char *want = q >= 2 ? "/poster/large/" : "/poster/medium/";
+    if (strcmp(want, "/poster/small/")) replace_in(buf, cap, "/poster/small/", want);
+    if (q >= 2) replace_in(buf, cap, "/poster/medium/", "/poster/large/");
+    else if (q == 0) replace_in(buf, cap, "/poster/large/", "/poster/medium/");
+  } else if (find_in(buf, "image.tmdb.org/t/p/")) {
+    if (q >= 2) tmdb_set_size(buf, cap, "original");
+    else if (q == 1) {
+      static const char *const small[] = { "/t/p/w92/", "/t/p/w154/", "/t/p/w185/", "/t/p/w300/", "/t/p/w342/", "/t/p/w400/", "/t/p/w500/" };
+      for (size_t i = 0; i < sizeof small / sizeof small[0]; i++) if (find_in(buf, small[i])) { replace_in(buf, cap, small[i], "/t/p/w780/"); break; }
+    } else {
+      static const char *const big[] = { "/t/p/w500/", "/t/p/w780/", "/t/p/w1280/", "/t/p/original/" };
+      for (size_t i = 0; i < sizeof big / sizeof big[0]; i++) if (find_in(buf, big[i])) { replace_in(buf, cap, big[i], "/t/p/w342/"); break; }
+    }
+  } else if (find_in(buf, "._V1_QL75_UX300_")) {
+    if (q >= 2) replace_in(buf, cap, "._V1_QL75_UX300_", "._V1_");
+    else if (q == 1) replace_in(buf, cap, "._V1_QL75_UX300_", "._V1_QL90_UX600_");
+  }
+  return buf;
+}
+const char *sb_img_thumb_url(const char *src, char *buf, size_t cap) {
+  if (!src || !*src) { if (cap) buf[0] = 0; return buf; }
+  copy_str(buf, cap, src);
+  int q = sb_img_quality();
+  if (find_in(buf, "image.tmdb.org/t/p/")) {
+    tmdb_set_size(buf, cap, q >= 2 ? "original" : q == 1 ? "w780" : "w400");
+  } else if (find_in(buf, "episodes.metahub.space/") && find_in(buf, "/w300.jpg") && q >= 1) {
+    replace_in(buf, cap, "/w300.jpg", "/w780.jpg");
+  }
+  return buf;
+}
+const char *sb_img_person_url(const char *path, char *buf, size_t cap) {
+  if (!path || !*path) { if (cap) buf[0] = 0; return buf; }
+  int q = sb_img_quality();
+  snprintf(buf, cap, "https://image.tmdb.org/t/p/%s%s", q >= 2 ? "h632" : q == 1 ? "w342" : "w185", path);
+  return buf;
+}
 const char *sb_poster_of(const Item *it, char *buf, size_t cap) { if (getenv("SB_POSTER_FAIL")) { snprintf(buf, cap, "https://invalid.invalid/poster/%s.jpg", it->id); return buf; } /* (development: every poster fails, to see the stand-ins) */
-  if (it->poster[0]) { copy_str(buf, cap, it->poster);
-    if (find_in(buf, "images.metahub.space/poster/")) { replace_in(buf, cap, "/poster/small/", "/poster/medium/"); replace_in(buf, cap, "/poster/large/", "/poster/medium/"); /* small is WebP; medium is JPEG */ }
-    else if (find_in(buf, "image.tmdb.org/t/p/")) { const char *k[] = { "/t/p/w500/", "/t/p/w780/", "/t/p/w1280/", "/t/p/original/" }; for (int i = 0; i < 4; i++) replace_in(buf, cap, k[i], "/t/p/w342/"); }
-    return buf; }
-  if (sb_is_imdb(it->id)) { snprintf(buf, cap, "https://images.metahub.space/poster/medium/%s/img", it->id); return buf; }
+  if (it->poster[0]) return sb_img_poster_url(it->poster, buf, cap);
+  if (sb_is_imdb(it->id)) { int q = sb_img_quality(); snprintf(buf, cap, "https://images.metahub.space/poster/%s/%s/img", q >= 2 ? "large" : "medium", it->id); return buf; }
   buf[0] = 0; return buf;
 }
 static const char *bg_of(const Item *it, char *buf, size_t cap) {
   if (it->background[0]) copy_str(buf, cap, it->background); else if (sb_is_imdb(it->id)) snprintf(buf, cap, "https://images.metahub.space/background/medium/%s/img", it->id); else copy_str(buf, cap, it->poster);
   return buf;
 }
-/* a wide card's backdrop (430 wide, 460 focused): a source at least that wide, never smaller (TMDB's w300 and
-   metahub's small were stretched 1.5 times and showed their blocks); the decode scales it to the card */
-const char *sb_bg_small(const Item *it, char *buf, size_t cap) { bg_of(it, buf, cap); /* a card's backdrop: Metahub's small one (480x270, ~12 KB, against ~600 KB for the 1920x1080 medium: the reference app's choice for cards; the disk cache keeps fifty times more of them) */
-  if (find_in(buf, "images.metahub.space/background/")) { const char *k[] = { "/background/medium/", "/background/large/" }; for (int i = 0; i < 2; i++) replace_in(buf, cap, k[i], "/background/small/"); }
-  else if (find_in(buf, "image.tmdb.org/t/p/")) { const char *k[] = { "/t/p/w300/", "/t/p/w500/", "/t/p/w1280/", "/t/p/original/" }; for (int i = 0; i < 4; i++) replace_in(buf, cap, k[i], "/t/p/w780/"); }
+/* a wide card's backdrop (430 wide, 460 focused): Standard keeps small Metahub cards; High/Original use HD backdrops */
+const char *sb_bg_small(const Item *it, char *buf, size_t cap) { bg_of(it, buf, cap);
+  int q = sb_img_quality();
+  if (find_in(buf, "images.metahub.space/background/")) {
+    if (q == 0) { const char *k[] = { "/background/medium/", "/background/large/" }; for (int i = 0; i < 2; i++) replace_in(buf, cap, k[i], "/background/small/"); }
+    else if (q == 1) { replace_in(buf, cap, "/background/small/", "/background/medium/"); }
+    else { replace_in(buf, cap, "/background/small/", "/background/large/"); replace_in(buf, cap, "/background/medium/", "/background/large/"); }
+  } else if (find_in(buf, "image.tmdb.org/t/p/")) {
+    if (q >= 2) tmdb_set_size(buf, cap, "original");
+    else if (q == 1) { const char *k[] = { "/t/p/w300/", "/t/p/w500/" }; for (int i = 0; i < 2; i++) replace_in(buf, cap, k[i], "/t/p/w780/"); }
+    else { const char *k[] = { "/t/p/w300/", "/t/p/w500/", "/t/p/w1280/", "/t/p/original/" }; for (int i = 0; i < 4; i++) replace_in(buf, cap, k[i], "/t/p/w780/"); }
+  }
   return buf; }
 const char *sb_bg_mid(const Item *it, char *buf, size_t cap) { bg_of(it, buf, cap);
-  if (find_in(buf, "images.metahub.space/background/")) { const char *k[] = { "/background/small/", "/background/large/" }; for (int i = 0; i < 2; i++) replace_in(buf, cap, k[i], "/background/medium/"); }
-  else if (find_in(buf, "image.tmdb.org/t/p/")) replace_in(buf, cap, "/t/p/original/", "/t/p/w1280/");
+  int q = sb_img_quality();
+  if (find_in(buf, "images.metahub.space/background/")) {
+    if (q >= 2) { replace_in(buf, cap, "/background/small/", "/background/large/"); replace_in(buf, cap, "/background/medium/", "/background/large/"); }
+    else { const char *k[] = { "/background/small/", "/background/large/" }; for (int i = 0; i < 2; i++) replace_in(buf, cap, k[i], "/background/medium/"); }
+  } else if (find_in(buf, "image.tmdb.org/t/p/")) {
+    if (q >= 2) tmdb_set_size(buf, cap, "original");
+    else { const char *k[] = { "/t/p/w300/", "/t/p/w500/", "/t/p/w780/", "/t/p/original/" }; for (int i = 0; i < 4; i++) replace_in(buf, cap, k[i], "/t/p/w1280/"); }
+  }
   return buf; }
 const char *sb_logo_of(const Item *it, char *buf, size_t cap) { if (it->logo[0]) copy_str(buf, cap, it->logo); else if (sb_is_imdb(it->id)) snprintf(buf, cap, "https://images.metahub.space/logo/medium/%s/img", it->id); else buf[0] = 0; return buf; }
 /* "2h 10min", "130 min", "1 h 5 m" (a year or a year span is not a count of minutes) */

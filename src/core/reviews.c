@@ -1,4 +1,5 @@
 #include "core/reviews.h"
+#include "core/stremio.h"
 #include "core/trakt.h"
 #include "core/i18n.h"
 #include "core/tmdb.h"
@@ -70,7 +71,7 @@ static void trakt_comments(Reviews *r, const cJSON *j) {
 }
 static void tmdb_vote(Reviews *r, const cJSON *j) {
   { const char *ov = js_str(j, "overview", ""), *pp = js_str(j, "poster_path", ""); /* a season's own words and poster (its answer carries them) */
-    if (*ov) snprintf(r->overview, sizeof r->overview, "%s", ov); if (*pp == '/' && strlen(pp) < 100) snprintf(r->poster, sizeof r->poster, "https://image.tmdb.org/t/p/w342%s", pp); }
+    if (*ov) snprintf(r->overview, sizeof r->overview, "%s", ov); if (*pp == '/' && strlen(pp) < 100) { char raw[160]; snprintf(raw, sizeof raw, "https://image.tmdb.org/t/p/w500%s", pp); sb_img_poster_url(raw, r->poster, sizeof r->poster); } }
   float v = (float)js_num(j, "vote_average", 0); if (v <= 0) return; char s[12]; snprintf(s, sizeof s, "%.1f", v); tile(r, RK_TMDB, "TMDB", s); score(r, RK_TMDB, v, (int)js_num(j, "vote_count", 0), "TMDB");
 }
 static void tmdb_reviews(Reviews *r, const cJSON *j) {

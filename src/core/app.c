@@ -658,8 +658,8 @@ void topnav_draw(void) {
 void app_clock_top(void) { extern int welcome_covers(void); if (splash_signed_in() || welcome_covers()) { lglass_light(0); clock_draw(); } } /* (only while the guide really covers the page: a guide left open under a film drew Home's clock over the player's) */ /* over the start screen and the guide: the same clock, in its place */
 
 /* ---- the backdrop: two layers, the new one fades in over the old (never a dip to black) ---- */
-#define BGW 1280
-#define BGH 720
+static int bg_w(void) { return sb_img_quality() >= 1 ? 1920 : 1280; }
+static int bg_h(void) { return sb_img_quality() >= 1 ? 1080 : 720; }
 typedef struct { char url[512]; GLuint tex; float aspect; GfxTarget baked; char bakedUrl[512]; int mode, bakedMode, bakedRtl, bakedOk; } BgLayer; /* baked = the picture with its shading, made once per change */
 static BgLayer bgL[2]; static int bgTop;        /* bgL[bgTop] is above */
 static Timer1 bgFade; static int bgFadingIn, bgFadingOut;
@@ -703,14 +703,14 @@ void bg_tick(float dt) {
     else { bgL[!bgTop].url[0] = 0; bgL[!bgTop].tex = 0; } /* the old one is dropped once the fade really ended */
     bgFadingIn = bgFadingOut = 0; }
   if (bgWaiting) {
-    float aspect; img_urgent(bgWant, BGW, BGH); GLuint tex = img_get(bgWant, BGW, BGH, &aspect); /* decoded before anything asked after it */
+    int bw = bg_w(), bh = bg_h(); float aspect; img_urgent(bgWant, bw, bh); GLuint tex = img_get(bgWant, bw, bh, &aspect); /* decoded before anything asked after it */
     /* a crossfade running plays out first (cut short, its picture jumped in whole): the newest wanted follows it */
     if (tex) { if (NOW >= bgNotBefore && !(bgFade.on && bgFadingIn)) { bgWaiting = 0; bg_show(bgWant, tex, aspect); } }
     else if (img_failed(bgWant)) { if (bgAlt[0] && strcmp(bgAlt, bgWant)) { snprintf(bgWant, sizeof bgWant, "%s", bgAlt); bgAlt[0] = 0; } else { bgWaiting = 0; bgCur[0] = 0; bg_fade_away(); } }
   }
   /* the shown pictures stay asked for (kept from eviction): the player opens on the same picture at the same size, and
      a change of shading bakes from it again */
-  for (int i = 0; i < 2; i++) if (bgL[i].url[0]) { GLuint t = img_get(bgL[i].url, BGW, BGH, &bgL[i].aspect); bgL[i].tex = t; }
+  { int bw = bg_w(), bh = bg_h(); for (int i = 0; i < 2; i++) if (bgL[i].url[0]) { GLuint t = img_get(bgL[i].url, bw, bh, &bgL[i].aspect); bgL[i].tex = t; } }
   if (!bgL[0].url[0] && !bgL[1].url[0]) for (int i = 0; i < 2; i++) if (bgL[i].baked.fbo) { gfx_target_free(&bgL[i].baked); bgL[i].bakedOk = 0; bgL[i].bakedUrl[0] = 0; } /* nothing shown: the memory goes back */
 }
 /* the shading as the page draws it: made ONCE per kind (and side) as a small alpha picture in the page colour
@@ -776,7 +776,8 @@ static int bg_bake(BgLayer *l) {
   if (bgBakeBroken) return 0;
   if (bg_baked_current(l)) return 1;
   if (!l->tex) return l->bakedOk && !strcmp(l->bakedUrl, l->url); /* the picture is reloading: the last bake of it stays */
-  if (!l->baked.fbo && !gfx_target_create(&l->baked, BGW, BGH)) { bgBakeBroken = 1; return 0; }
+  { int bw = bg_w(), bh = bg_h(); if (l->baked.fbo && (l->baked.w != bw || l->baked.h != bh)) { gfx_target_free(&l->baked); l->bakedOk = 0; }
+    if (!l->baked.fbo && !gfx_target_create(&l->baked, bw, bh)) { bgBakeBroken = 1; return 0; } }
   gfx_target_begin(&l->baked, PAGE);
   bg_picture(l, 1); bg_shading(l->mode, 1);
   gfx_target_end();

@@ -29,6 +29,7 @@ void   img_pump(void);                   /* uploads finished decodes; call per f
 void   img_frame(void);                  /* marks the frame (for eviction) */
 void   img_release_unused(int keepMb);   /* evicts least recently drawn textures over the budget */
 void   img_set_budget_mb(int mb);
+void   img_set_quality(int q);          /* 0 standard, 1 high (default on Windows), 2 original */
 void   img_log_stats(void);          /* one [img] line: fetches and new connections, where decodes came from, thrash, the on-screen wait */
 void   img_set_draw_scale(float s);      /* surface pixels per layout unit when below 1: pictures are decoded at the size really drawn */
 int    img_used_mb(void);

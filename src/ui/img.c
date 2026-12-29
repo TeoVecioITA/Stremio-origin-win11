@@ -117,6 +117,7 @@ static char cacheDir[1024];
 /* what the pictures cost, logged every 30 s (img_log_stats): where each decode came from, what was let go and asked
    for again soon after (thrash), failures skipped, and how long a picture on screen waited from its first ask */
 static long stNet, stOrig, stThumb, stEvict, stRe, stNeg; static float waitMs[128]; static int waitN;
+static int imgQual = 0;
 #if defined(SB_TIZEN)
 #define WORKERS 3   /* one core: fewer threads, each connection used more (a new TLS handshake there is ~1 s) */
 #else
@@ -135,8 +136,9 @@ static void small_save(const Img *im, const unsigned char *px, int w, int h) {
   if (!strncmp(im->src, "file://", 7) || w * h > 1280 * 720) return;
   int opaque = 1; for (long i = 3, n = (long)w * h * 4; i < n; i += 4) if (px[i] != 255) { opaque = 0; break; }
   WBuf b = { 0 }; int ok;
+  int qual = imgQual;
   if (opaque) { unsigned char *rgb = malloc((size_t)w * h * 3); for (long i = 0, n = (long)w * h; i < n; i++) { rgb[i * 3] = px[i * 4]; rgb[i * 3 + 1] = px[i * 4 + 1]; rgb[i * 3 + 2] = px[i * 4 + 2]; }
-    ok = stbi_write_jpg_to_func(wbuf_put, &b, w, h, 3, rgb, 90); free(rgb); }
+    ok = stbi_write_jpg_to_func(wbuf_put, &b, w, h, 3, rgb, qual >= 2 ? 98 : qual == 1 ? 95 : 90); free(rgb); }
   else ok = stbi_write_png_to_func(wbuf_put, &b, w, h, 4, px, w * 4);
   if (ok && b.n) { char key[2400]; snprintf(key, sizeof key, "sm:%dx%d:%s", im->w, im->h, im->url); cache_write(key, b.b, b.n); }
   free(b.b);
@@ -170,6 +172,18 @@ static void load_(Img *im) {
   else if (!data) { char nk[2100]; snprintf(nk, sizeof nk, "neg:%s", im->src); char np[1200];
     if (cache_file(nk, 86400, np, sizeof np)) { __atomic_add_fetch(&stNeg, 1, __ATOMIC_RELAXED); im->gone = 1; im->fails++; im->failAt = mono_s(); im->state = 3; return; } /* missing yesterday: not asked again for a day */
     int st; data = net_fetch_sync(im->src, &len, &st, 20000); fromNet = 1;
+    if (!data && strstr(im->src, "images.metahub.space/") && (strstr(im->src, "/poster/large/") || strstr(im->src, "/background/large/"))) {
+      char alt[1024]; snprintf(alt, sizeof alt, "%s", im->src);
+      char *lp = strstr(alt, "/large/");
+      if (lp) { size_t tail = strlen(lp + 7); memmove(lp + 8, lp + 7, tail + 1); memcpy(lp, "/medium/", 8);
+        int s2; data = net_fetch_sync(alt, &len, &s2, 20000); if (data) { st = s2; fprintf(stderr, "[img] Metahub large missing, fell back to medium: %s\n", alt); } }
+    }
+    if (!data && strstr(im->src, "episodes.metahub.space/") && strstr(im->src, "/w780.jpg")) {
+      char alt[1024]; snprintf(alt, sizeof alt, "%s", im->src);
+      char *wp = strstr(alt, "/w780.jpg");
+      if (wp) { memcpy(wp, "/w300.jpg", 9);
+        int s2; data = net_fetch_sync(alt, &len, &s2, 20000); if (data) { st = s2; fprintf(stderr, "[img] Metahub w780 still missing, fell back to w300: %s\n", alt); } }
+    }
     if (!data && strstr(im->src, "images.metahub.space/")) { /* Metahub down, or without it: the same picture from TMDB, by the IMDb id in its address (kept under Metahub's) */
       const char *tt = strstr(im->src, "/tt"), *kind = strstr(im->src, "/background/") ? "backdrop_path" : strstr(im->src, "/poster/") ? "poster_path" : NULL;
       char id[16] = ""; if (tt) { size_t k = 1; while (k < 14 && tt[k] && tt[k] != '/') k++; snprintf(id, sizeof id, "%.*s", (int)(k - 1), tt + 1); }
@@ -177,7 +191,7 @@ static void load_(Img *im) {
       if (kind && id[0] && tmdb_call_any(path, url, sizeof url, hdr, sizeof hdr)) { size_t fl = 0; int fs = 0; unsigned char *fb = net_fetch_sync_hdr(url, hdr[0] ? hdr : NULL, &fl, &fs, 10000);
         cJSON *j = fb ? cJSON_Parse((const char *)fb) : NULL; free(fb); const char *pp = NULL;
         const char *arr[] = { "movie_results", "tv_results" }; for (int a = 0; a < 2 && !pp; a++) { const cJSON *r = cJSON_GetArrayItem(js_arr(j, arr[a]), 0); const char *v = js_str(r, kind, ""); if (*v) pp = v; }
-        if (pp) { char alt[400]; snprintf(alt, sizeof alt, "https://image.tmdb.org/t/p/%s%s", kind[0] == 'b' ? "w1280" : "w500", pp); int s2; data = net_fetch_sync(alt, &len, &s2, 20000); if (data) { st = 200; fprintf(stderr, "[img] Metahub had none: TMDB's %s for %s\n", kind[0] == 'b' ? "backdrop" : "poster", id); } }
+        if (pp) { char alt[400]; const char *sz = imgQual >= 2 ? "original" : kind[0] == 'b' ? "w1280" : (imgQual == 1 ? "w780" : "w500"); snprintf(alt, sizeof alt, "https://image.tmdb.org/t/p/%s%s", sz, pp); int s2; data = net_fetch_sync(alt, &len, &s2, 20000); if (data) { st = 200; fprintf(stderr, "[img] Metahub had none: TMDB's %s for %s\n", kind[0] == 'b' ? "backdrop" : "poster", id); } }
         cJSON_Delete(j); } }
     if (!data && (st == 404 || st == 410)) { cache_write(nk, (const unsigned char *)"1", 1); im->gone = 1; } } /* (the host has no such picture: remembered, never retried) */
   if (!data || len < 64) { fprintf(stderr, "[img] failed %s\n", im->src); free(data); im->fails++; im->failAt = mono_s(); im->state = 3; return; }
@@ -232,7 +246,12 @@ static void decode_part(Img *im, unsigned char *data, size_t len, int fromNet, c
 #endif
     px = stbi_load_from_memory(data, (int)len, &w, &h, &ch, 4); } /* (a JPEG at a half, quarter or eighth of its size when that still covers its box) */
   if (px && fromNet) { int shownBig = !(im->fit >= 0) && (long)im->w * im->h > 1280L * 720; /* (no small copy is kept for those) */
-    if (len <= 300 * 1024 || shownBig || !strncmp(im->src, "file://", 7)) cache_write(key, data, len); } /* a big original is not kept when its small copy is: a 783 KB backdrop pushed out dozens of posters */
+#ifdef SB_WIN
+    size_t maxOrig = 2 * 1024 * 1024;
+#else
+    size_t maxOrig = 300 * 1024;
+#endif
+    if (len <= maxOrig || shownBig || !strncmp(im->src, "file://", 7)) cache_write(key, data, len); } /* a big original is not kept when its small copy is: a 783 KB backdrop pushed out dozens of posters */
   free(data);
   if (!px) { fprintf(stderr, "[img] undecodable %s\n", im->src); im->fails++; im->failAt = mono_s(); im->state = 3; return; }
   if (im->wantPal && !im->palReady) { int st = 1; while ((w / st) * (h / st) > 40000) st++; palette_of(px, w, h, im->palAlpha, st, &im->pal); im->palReady = 1; }
@@ -279,8 +298,20 @@ int img_init(const char *dir) {
   return 1;
 }
 static float drawScale = 1.0f;
-void img_set_draw_scale(float sc) { drawScale = sc > 0 && sc < 1 ? sc : 1.0f; }
+void img_set_draw_scale(float sc) {
+#ifdef SB_WIN
+  drawScale = sc > 0 ? (sc > 2.0f ? 2.0f : sc) : 1.0f;
+#else
+  drawScale = sc > 0 && sc < 1 ? sc : 1.0f;
+#endif
+}
 void img_set_budget_mb(int mb) { budgetBytes = (long)mb * 1024 * 1024; }
+void img_set_quality(int q) {
+  imgQual = q < 0 ? 0 : q > 2 ? 2 : q;
+#ifdef SB_WIN
+  budgetBytes = (long)(imgQual >= 2 ? 512 : imgQual == 1 ? 384 : 192) * 1024 * 1024;
+#endif
+}
 int img_budget_mb(void) { return (int)(budgetBytes / (1024 * 1024)); }
 void img_queue_stats(int *queued, int *waiting) { pthread_mutex_lock(&mu); *queued = qn; *waiting = dn; pthread_mutex_unlock(&mu); }
 int img_used_mb(void) { return (int)(usedBytes / 1048576); }
@@ -306,7 +337,21 @@ static Img *request_as(const char *key, const char *src, int w, int h, int fit, 
     if (!im->wantTex) { im->wantTex = 1; if (im->state == 2 && !im->tex && !im->px) { if (im->evictAt > 0 && mono_s() - im->evictAt < 10) stRe++; im->askAt = mono_s(); im->state = 0; enqueue(im); } } /* it was loaded for its colours only (or let go): now load it to draw */
     return im; }
   if (pfMode && usedBytes > budgetBytes * 9 / 10) return NULL; /* a look-ahead never crowds out what is on screen */
-  if (drawScale < 1) { w = (int)(w * drawScale + 0.999f); h = (int)(h * drawScale + 0.999f); radius *= drawScale; }
+  float eff = drawScale;
+  if (imgQual >= 1) {
+    float base = eff > 1.0f ? eff : 1.0f;
+    if (fit >= 0 && w >= 60 && h >= 60) {
+      float ss = base * (imgQual >= 2 ? 2.0f : 1.5f);
+      float mx = (float)(w > h ? w : h);
+      float cap = imgQual >= 2 ? 1920.0f : 1280.0f;
+      if (mx * ss > cap) ss = cap / mx;
+      if (ss < base) ss = base;
+      eff = ss;
+    } else {
+      eff = base;
+    }
+  } else if (eff > 1.0f) eff = 1.0f;
+  if (eff != 1.0f) { w = (int)(w * eff + 0.999f); h = (int)(h * eff + 0.999f); radius *= eff; }
   im = calloc(1, sizeof *im); im->url = strdup(key); im->src = key == src ? im->url : strdup(src); im->hash = hs; im->w = w; im->h = h; im->fit = fit; im->radius = radius; im->lastUse = frameNo; im->askAt = mono_s();
   im->wantTex = 1; im->pfOnly = pfMode;
   im->next = table[hs % BUCKETS]; table[hs % BUCKETS] = im;
@@ -319,7 +364,7 @@ static Img *request(const char *url, int w, int h) { return request_as(url, url,
 static char *key_int(char *p, long v) { char t[24]; int n = 0; unsigned long u = v < 0 ? (unsigned long)(-v) : (unsigned long)v; do { t[n++] = (char)('0' + u % 10); u /= 10; } while (u); if (v < 0) *p++ = '-'; while (n) *p++ = t[--n]; return p; }
 static long key_round(float f) { return (long)(f >= 0 ? f + 0.5f : f - 0.5f); }
 static const char *shaped_key(char *b, size_t cap, const char *url, int w, int h, float radius, int fit) {
-  char *q = b; q = key_int(q, w); *q++ = 'x'; q = key_int(q, h); *q++ = ':'; q = key_int(q, fit); *q++ = ':'; q = key_int(q, key_round(radius * 10)); *q++ = '|';
+  char *q = b; if (imgQual > 0) { *q++ = 'q'; q = key_int(q, imgQual); *q++ = '|'; } q = key_int(q, w); *q++ = 'x'; q = key_int(q, h); *q++ = ':'; q = key_int(q, fit); *q++ = ':'; q = key_int(q, key_round(radius * 10)); *q++ = '|';
   size_t n = strlen(url), room = cap - (size_t)(q - b) - 1; if (n > room) n = room; memcpy(q, url, n); q[n] = 0; return b; }
 GLuint img_get_shaped(const char *url, int w, int h, float radius, int fit) {
   if (!url || !*url || w <= 0 || h <= 0) return 0;
@@ -375,12 +420,16 @@ int img_loaded(const char *url) { Img *im = find(url, fnv(url)); return im && im
 /* uploads take about 3/4 MB a frame: the TV's driver rearranges every texel on the CPU as it uploads (a 1280x720
    backdrop in one go was a 25-30 ms frame), so a large picture goes up in bands of rows over a few frames and is
    only shown once complete */
-#if defined(SB_TIZEN)
+#if defined(SB_WIN)
+#define UP_BUDGET (2048L * 1024)
+#define UP_URGENT (8192L * 1024)
+#elif defined(SB_TIZEN)
 #define UP_BUDGET (1024L * 1024) /* a Samsung's Mali takes ~170 KB a millisecond (measured on a Tizen 5.5 set): ~6 ms a frame */
+#define UP_URGENT (768L * 1024) /* a backdrop: in a few frames, as before (its fade waits for the whole picture) */
 #else
 #define UP_BUDGET (320L * 1024) /* this TV converts ~100 KB a millisecond for its GPU: ~3 ms a frame */
-#endif
 #define UP_URGENT (768L * 1024) /* a backdrop: in a few frames, as before (its fade waits for the whole picture) */
+#endif
 static int upLog = -1; /* SB_UPLOG: each upload's size and time (development) */
 static void up_log(const char *what, long bytes, Uint64 t0) { if (upLog < 0) upLog = getenv("SB_UPLOG") != NULL; if (!upLog) return; double ms = (double)(SDL_GetPerformanceCounter() - t0) * 1000.0 / SDL_GetPerformanceFrequency(); fprintf(stderr, "[up] %s %ld KB %.1f ms\n", what, bytes / 1024, ms); }
 static Img *upCur;

@@ -69,6 +69,7 @@ LDFLAGS = [
     "-lole32",
     "-luuid",
     "-ladvapi32",
+    "-lwinmm",
     "-lm",
     "-lpthread",
 ]
