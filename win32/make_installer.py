@@ -11,6 +11,8 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GCC = shutil.which("gcc") or r"C:\msys64\ucrt64\bin\gcc.exe"
 
 STUB_C = os.path.join(REPO_ROOT, "win32", "installer_stub.c")
+RS_DIR = os.path.join(REPO_ROOT, "tools", "installer_rs")
+RS_STUB_EXE = os.path.join(RS_DIR, "target", "release", "installer_stub.exe")
 STUB_EXE = os.path.join(REPO_ROOT, "build", "win", "installer_stub.exe")
 DIST_DIR = os.path.join(REPO_ROOT, "build", "win")
 CHANGELOG_MD = os.path.join(REPO_ROOT, "CHANGELOG.md")
@@ -76,33 +78,50 @@ def build_installer(out_exe: str) -> int:
         os.makedirs(os.path.dirname(res_obj), exist_ok=True)
         subprocess.run([windres, rc_path, "-O", "coff", "-o", res_obj], check=False)
 
-    cmd = [
-        GCC,
-        "-O2",
-        "-Wall",
-        "-Wextra",
-        "-DHAS_GENERATED_CHANGELOG",
-        f"-I{DIST_DIR}",
-        STUB_C,
-    ]
-    if os.path.exists(res_obj):
-        cmd.append(res_obj)
-    cmd += [
-        "-static",
-        "-mwindows",
-        "-lcomctl32",
-        "-lole32",
-        "-luuid",
-        "-lshell32",
-        "-ladvapi32",
-        "-o",
-        STUB_EXE,
-    ]
-    print("[installer] Compiling standalone stub...")
-    res = subprocess.run(cmd, capture_output=True, text=True)
-    if res.returncode != 0:
-        print(res.stdout + res.stderr, file=sys.stderr)
-        return res.returncode
+    use_legacy = os.environ.get("SB_LEGACY_INSTALLER") == "1"
+    if not use_legacy and os.path.exists(os.path.join(RS_DIR, "Cargo.toml")):
+        print("[installer] Building modern Rust Liquid-Glass installer stub...")
+        env = os.environ.copy()
+        env["PATH"] = r"C:\msys64\ucrt64\bin" + os.pathsep + env.get("PATH", "")
+        res = subprocess.run(
+            ["cargo", "+stable-x86_64-pc-windows-gnu", "build", "--release"],
+            cwd=RS_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0:
+            print(res.stdout + res.stderr, file=sys.stderr)
+            return res.returncode
+        shutil.copy2(RS_STUB_EXE, STUB_EXE)
+    else:
+        cmd = [
+            GCC,
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-DHAS_GENERATED_CHANGELOG",
+            f"-I{DIST_DIR}",
+            STUB_C,
+        ]
+        if os.path.exists(res_obj):
+            cmd.append(res_obj)
+        cmd += [
+            "-static",
+            "-mwindows",
+            "-lcomctl32",
+            "-lole32",
+            "-luuid",
+            "-lshell32",
+            "-ladvapi32",
+            "-o",
+            STUB_EXE,
+        ]
+        print("[installer] Compiling standalone C stub...")
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode != 0:
+            print(res.stdout + res.stderr, file=sys.stderr)
+            return res.returncode
 
     entries = []
     for dp, dirnames, filenames in os.walk(DIST_DIR, followlinks=True):

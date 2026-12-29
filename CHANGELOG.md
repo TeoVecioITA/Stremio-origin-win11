@@ -14,6 +14,8 @@
   - Sized `libmpv`'s GL FBO dynamically to the smaller of video dimensions and drawable window size (clamped to `640×360..3840×2160`) instead of always allocating drawable resolution.
   - Enabled **`tone-mapping=bt.2446a`** and **`target-peak=auto`** for cleaner HDR-to-SDR highlights.
   - Wired `video_win_sub_style()` to `libmpv` subtitle properties (`sub-font-size`, `sub-color`, `sub-back-color`, `sub-border-size`, `sub-shadow-offset`, `sub-border-color`, `sub-pos`, `sub-delay`, `sub-bold`).
+- **Modern Rust Liquid-Glass Installer (`tools/installer_rs`):**
+  - Replaced the legacy Win32 dialog installer with a standalone Rust **`eframe`/`egui` (`glow`)** Liquid-Glass installer & uninstaller (`840×658` 4:3 two-column layout, Windows 11 DWM Acrylic/Mica blur & rounded corners, Per-Monitor DPI v2, embedded **Inter** font & app icon, animated Gaussian aurora glow, high-contrast dark glass Destination folder box, native folder picker, glowing toggle switches, shimmering progress bar, and zero external DLL dependencies).
 - **Offline Downloads Unicode & Path Fixes (`src/core/downloads.c`):**
   - Added Unicode-safe `GetFileAttributesW()` file/folder checks and path resolution (checking the saved path first, then the current download folder by basename).
   - Fixed **Show in Explorer** to use `ShellExecuteW` (`explorer.exe /select`) with fallback to the download's own saved parent directory.
