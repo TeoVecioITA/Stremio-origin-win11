@@ -21,12 +21,22 @@ jobs:
         run: |
           SB_ASAN=1 tests/manysubs/run.sh
           for f in build/manysubs/*.log; do echo "--- $f"; tail -5 "$f" | cut -c1-3000; done
-      - name: Trailers
+  trailers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: which ffprobe || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg zlib1g-dev)
+      - run: SB_ASAN=1 bash tests/trailerlang/run.sh
+      - run: SB_ASAN=1 bash tests/trailerfind/run.sh
+      - run: bash tests/homeslots/run.sh && bash tests/profiles/run.sh
+      - name: The real pages, today (their answers are not ours to fail on)
+        continue-on-error: true
         run: |
-          SB_ASAN=1 bash tests/trailerlang/run.sh
-          SB_ASAN=1 bash tests/trailerfind/run.sh
-          bash tests/homeslots/run.sh
-          bash tests/profiles/run.sh
+          cc -O1 -g -fsanitize=address,undefined -Isrc tools/ci/live-trailer.c src/core/trlang.c -o live
+          for t in it/movie/umc.cmc.6loas01ow0w4lkatxxloz7a6e:it it/movie/umc.cmc.5k5xo2espahvd6kcswi2b5oe9:it it/show/umc.cmc.1srk2goyh2q2zdxcx605w8vtx:it fr/movie/umc.cmc.6loas01ow0w4lkatxxloz7a6e:fr; do
+            echo "=== $t"; curl -fsSL -m 15 -A "Mozilla/5.0 (Web0S; Linux) StremioOrigin" -o page.html "https://tv.apple.com/${t%:*}" && ./live page page.html > url.txt && cut -c1-140 url.txt \
+              && curl -fsSL -m 15 -A "Mozilla/5.0 (Web0S; Linux) StremioOrigin" -o master.m3u8 "$(cat url.txt)" && ./live playlist master.m3u8 "${t##*:}" | tee own.m3u8 | cut -c1-260 && ffprobe -v error -show_entries stream=codec_name,width,height,channels:stream_tags=language -of compact -protocol_whitelist file,http,https,tcp,tls,crypto own.m3u8 || echo "nothing"
+          done
   package:
     runs-on: ubuntu-24.04
     env:
