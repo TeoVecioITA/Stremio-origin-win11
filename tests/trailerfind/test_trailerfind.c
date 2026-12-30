@@ -30,17 +30,19 @@ unsigned net_post_hdr_t(const char *u, const char *b, const char *ct, const char
 #define VID(name, lang, f) "{\"node\":{\"name\":{\"value\":\"" name "\",\"language\":\"" lang "\"},\"runtime\":{\"value\":120},\"contentType\":{\"id\":\"amzn1.imdb.video.contenttype.trailer\"},\"timedTextTracks\":[],\"playbackURLs\":[" \
   "{\"url\":\"https://imdb/" f "1080.mp4\",\"mimeType\":\"video/mp4\",\"videoDefinition\":\"DEF_1080p\"},{\"url\":\"https://imdb/" f "480.mp4\",\"mimeType\":\"video/mp4\",\"videoDefinition\":\"DEF_480p\"},{\"url\":\"https://imdb/" f ".m3u8\",\"mimeType\":\"application/x-mpegurl\",\"videoDefinition\":\"DEF_AUTO\"}]}}"
 #define IMDB(v) "{\"data\":{\"title\":{\"primaryVideos\":{\"edges\":[" v "]}}}}"
-static const char *imdb, *wd, *film, *show, *page, *master; /* what each answers (NULL: a failure) */
-static int amAsks;
+static const char *imdb, *wd, *film, *show, *page, *master, *meta, *list, *page2; /* what each answers (NULL: a failure) */
+static int amAsks, nList;
 static const char *answer(const char *u) {
   if (strstr(u, "graphql.imdb")) return imdb;
   if (strstr(u, "list=search")) { amAsks++; CK(strstr(u, "P345=tt") != NULL); return wd; }
   if (strstr(u, "property=P9586")) { amAsks++; CK(strstr(u, "entity=Q42") != NULL); return film; }
   if (strstr(u, "property=P9751")) { amAsks++; return show; }
+  if (strstr(u, "trailer-pages/v1/")) { nList++; char f[8]; trl_list_file("odyssey", f); CK(strstr(u, f) != NULL); return list; }
+  if (strstr(u, "umc.cmc.no1")) { amAsks++; return page2; }
   if (strstr(u, "tv.apple.com")) { amAsks++; CK(strstr(u, "/it/movie/umc.cmc.ab1") || strstr(u, "/it/show/umc.cmc.ab2") || strstr(u, "/fr/movie/umc.cmc.ab1") || strstr(u, "/jp/movie/umc.cmc.ab1")); return page; }
   if (strstr(u, "itunes.apple.com")) { amAsks++; return master; }
   if (strstr(u, "imdb/")) return "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=1920x800\nbest/v.m3u8\n";
-  if (strstr(u, "cinemeta")) return "{\"meta\":{}}";
+  if (strstr(u, "cinemeta")) return strstr(u, "/movie/") ? meta : "{\"meta\":{}}";
   return NULL; }
 /* every request whose address has this in it, answered now; those they lead to wait */
 static int let(const char *part) { int k = 0, m = nq; Rq w[64]; memcpy(w, q, sizeof w); nq = 0; for (int i = 0; i < m; i++) if (!strstr(w[i].url, part)) q[nq++] = w[i];
@@ -48,9 +50,9 @@ static int let(const char *part) { int k = 0, m = nq; Rq w[64]; memcpy(w, q, siz
   return k; }
 static Trailer got; static int nGot; static char gotErr[32];
 static void cb(const Trailer *t, const char *err, void *ud) { (void)ud; nGot++; memset(&got, 0, sizeof got); gotErr[0] = 0; if (t) got = *t; else snprintf(gotErr, sizeof gotErr, "%s", err ? err : "?"); }
-static void drain(void) { for (int i = 0; i < 40 && (nq || jobs); i++) { let(""); trailer_tick(); } }
-static void fresh(void) { Memo *all[] = { imdbCache, imdbFail, ytCache, ytFail, ytCap, cineYt, trCache, amIds, amUrls }; for (size_t a = 0; a < sizeof all / sizeof *all; a++) for (int i = 0; i < MEMO_N; i++) { cJSON_Delete(all[a][i].v); all[a][i].v = NULL; }
-  nq = asked = amAsks = nGot = 0; memset(&got, 0, sizeof got); ui = "it"; l1 = "auto"; l2 = "eng"; l3 = "orig"; imdb = IMDB(VID("Official Trailer", "en", "en")); wd = "{\"query\":{\"search\":[{\"title\":\"Q42\"}]}}";
+static void drain(void) { for (int i = 0; i < 40 && (nq || jobs); i++) { let(""); clockNow += 0.3; trailer_tick(); } }
+static void fresh(void) { Memo *all[] = { imdbCache, imdbFail, ytCache, ytFail, ytCap, cineYt, trCache, amIds, amUrls, amMeta }; for (size_t a = 0; a < sizeof all / sizeof *all; a++) for (int i = 0; i < MEMO_N; i++) { cJSON_Delete(all[a][i].v); all[a][i].v = NULL; }
+  nq = asked = amAsks = nGot = nList = 0; meta = "{\"meta\":{}}"; list = NULL; page2 = NULL; memset(&got, 0, sizeof got); ui = "it"; l1 = "auto"; l2 = "eng"; l3 = "orig"; imdb = IMDB(VID("Official Trailer", "en", "en")); wd = "{\"query\":{\"search\":[{\"title\":\"Q42\"}]}}";
   film = "{\"claims\":{\"P9586\":[{\"mainsnak\":{\"datavalue\":{\"value\":\"umc.cmc.ab1\"}}}]}}"; show = "{\"claims\":{}}";
   page = "{\"id\":\"uts.col.Trailers.umc.cmc.ab1\",\"items\":[{\"hlsUrl\":\"https://play.itunes.apple.com/p.m3u8?cc=IT\"}]}";
   master = "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,LANGUAGE=\"it-IT\",GROUP-ID=\"a\",URI=\"https://v/it.m3u8\"\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,CODECS=\"avc1.640028,mp4a.40.2\",AUDIO=\"a\",RESOLUTION=1920x800\nhttps://v/p.m3u8\n"; }
@@ -82,8 +84,24 @@ int main(void) {
   fresh(); film = "{\"claims\":{}}"; show = "{\"claims\":{\"P9751\":[{\"mainsnak\":{\"datavalue\":{\"value\":\"umc.cmc.ab2\"}}}]}}"; GO(1); drain(); CK(IS(DUBBED));
   fresh(); film = "{\"claims\":{\"P9586\":[{\"mainsnak\":{\"datavalue\":{\"value\":\"../../x\"}}}]}}"; GO(1); drain(); CK(IS("https://imdb/en1080.mp4"));
   fresh(); wd = "<html>"; GO(1); drain(); CK(IS("https://imdb/en1080.mp4")); fresh(); page = NULL; GO(1); drain(); CK(IS("https://imdb/en1080.mp4")); fresh(); master = NULL; GO(1); drain(); CK(IS("https://imdb/en1080.mp4"));
-  /* its page too slow: IMDb's after 8 s, and the late answer changes nothing */
-  fresh(); GO(1); let("cinemeta"); let("cinemeta"); let("graphql"); clockNow += 7; trailer_tick(); CK(!nGot); clockNow += 2; trailer_tick(); let("imdb/"); trailer_tick(); CK(IS("https://imdb/en1080.mp4")); drain(); CK(nGot == 1 && !jobs);
+  /* its page too slow: IMDb's after 10 s, and the late answer changes nothing */
+  fresh(); GO(1); let("cinemeta"); let("cinemeta"); let("graphql"); clockNow += 9; trailer_tick(); CK(!nGot); clockNow += 2; trailer_tick(); let("imdb/"); trailer_tick(); CK(IS("https://imdb/en1080.mp4")); drain(); CK(nGot == 1 && !jobs);
+  /* no page on Wikidata: by its name in the list, the page of that year and director and not the other one's */
+#define YEAR(y, d) "\"datePublished\": \"" y "-07-17\", \"director\": [{\"name\": \"" d "\"}], "
+#define SHELF "\"id\":\"uts.col.Trailers.1\",\"items\":[{\"hlsUrl\":\"https://play.itunes.apple.com/p.m3u8?cc=IT\"}]"
+#define BYNAME() (fresh(), wd = "{\"query\":{\"search\":[]}}", meta = "{\"meta\":{\"name\":\"Odyssey\",\"releaseInfo\":\"2026\",\"director\":[\"Christopher Nolan\"]}}", list = "odyssey m no1 frit\nodyssey m ab1 deit\n", page2 = "{" YEAR("2016", "Someone Else") SHELF "}", page = "{" YEAR("2026", "Christopher Nolan") SHELF "}")
+  BYNAME(); GO(1); drain(); CK(IS(DUBBED) && nList == 1 && amAsks == 4); nGot = asked = 0; GO(1); drain(); CK(IS(DUBBED) && !asked); nGot = 0; nList = amAsks = 0; GO(0); drain(); CK(IS(DUBBED) && !nList && amAsks == 1); CK(!jobs);
+  BYNAME(); film = show = "{\"claims\":{}}"; wd = "{\"query\":{\"search\":[{\"title\":\"Q42\"}]}}"; GO(1); drain(); CK(IS(DUBBED) && nList == 1);  /* known there, without its page */
+  BYNAME(); page = page2; GO(1); drain(); CK(IS("https://imdb/en1080.mp4") && nList == 1); nGot = nList = 0; memo_del(trCache, "tt0000042|it,en,orig|1|"); GO(1); drain(); CK(IS("https://imdb/en1080.mp4") && !nList); /* none is it: kept */
+  BYNAME(); list = "odyssey m ab1 defr\n"; GO(1); drain(); CK(IS("https://imdb/en1080.mp4") && nList == 1);                                                   /* not in that country */
+  BYNAME(); list = NULL; GO(1); drain(); CK(IS("https://imdb/en1080.mp4")); nGot = 0; list = "odyssey m ab1 it\n"; GO(1); drain(); CK(IS(DUBBED));                /* the list did not come: asked again the next time */
+  BYNAME(); meta = "{\"meta\":{\"name\":\"\\u5343\",\"releaseInfo\":\"2026\"}}"; GO(1); drain(); CK(IS("https://imdb/en1080.mp4") && !nList && !jobs);
+  /* Wikidata too busy: asked once more; then by its name; and never kept as "none" */
+#define BUSY "{\"error\":{\"code\":\"cirrussearch-too-busy-error\"}}"
+  { fresh(); const char *ok = wd; wd = BUSY; GO(1); let("cinemeta"); let("cinemeta"); let("graphql"); let("wikidata"); trailer_tick(); CK(amAsks == 1 && !nGot); clockNow += 1.3; trailer_tick(); wd = ok; drain(); CK(IS(DUBBED) && !jobs); }
+  BYNAME(); wd = BUSY; GO(1); drain(); CK(IS(DUBBED) && nList == 1);
+  { fresh(); const char *ok = wd; wd = BUSY; GO(1); drain(); CK(IS("https://imdb/en1080.mp4") && !jobs); wd = ok; nGot = 0; GO(1); drain(); CK(IS(DUBBED)); }
+  { fresh(); wd = BUSY; unsigned k = GO(1); let(""); let(""); let(""); trailer_cancel(k); drain(); CK(!nGot && !jobs); }
   /* an English app: as it always was, nobody else asked */
   fresh(); ui = "en"; imdb = IMDB(VID("Official Trailer", "ja", "ja") "," VID("Trailer", "en", "en")); GO(1); drain(); CK(IS("https://imdb/ja1080.mp4") && !amAsks);
   /* let go half-way; nothing at all */

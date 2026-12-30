@@ -56,6 +56,50 @@ int trl_page_trailer(const char *html, char *out, size_t cap) {
   return 1;
 }
 
+/* ---- the list of pages ---- */
+/* what U+00C0..U+017F are without their marks, two letters each (tools/trailer-pages/build.mjs does the same) */
+static const char FOLD[] =
+  "a a a a a a aec e e e e i i i i d n o o o o o   o u u u u y thss"
+  "a a a a a a aec e e e e i i i i d n o o o o o   o u u u u y thy "
+  "a a a a a a c c c c c c c c d d d d e e e e e e e e e e g g g g "
+  "g g g g h h h h i i i i i i i i i i     j j k k   l l l l l l   "
+  "  l l n n n n n n       o o o o o o oeoer r r r r r s s s s s s "
+  "s s t t t t     u u u u u u u u u u u u w w y y y z z z z z z   ";
+void trl_key(const char *s, char *out, size_t cap) {
+  size_t o = 0, w = 0; if (cap > 81) cap = 81; /* w: where this word began */
+  for (const unsigned char *p = (const unsigned char *)(s ? s : ""); ; p++) {
+    unsigned c = *p; char a[3] = "";
+    if (c == '\\' && p[1] == 'u') { char h[5] = ""; size_t n = 0; while (n < 4 && p[2 + n]) { h[n] = (char)p[2 + n]; n++; } if (n == 4) { c = (unsigned)strtoul(h, NULL, 16); p += 5; } } /* (a page's JSON) */
+    else if (c >= 0xC0) { int n = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : 1; c &= 0x3Fu >> n; while (n-- && (p[1] & 0xC0) == 0x80) c = c << 6 | (*++p & 0x3F); }
+    if (c >= 'A' && c <= 'Z') c += 32;
+    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) a[0] = (char)c;
+    else if (c >= 0xC0 && c < 0x180) { memcpy(a, FOLD + (c - 0xC0) * 2, 2); if (a[1] == ' ') a[1] = 0; if (a[0] == ' ') a[0] = 0; }
+    else if (c >= 0x80 || c == '\'') continue; /* (another script, an apostrophe: nothing, and no new word) */
+    if (!a[0] && c < 0x80) { if (o - w == 3 && !memcmp(out + w, "and", 3)) o = w; w = o; if (!c) break; continue; }
+    for (int i = 0; a[i] && o + 1 < cap; i++) out[o++] = a[i]; }
+  out[o] = 0; }
+void trl_list_file(const char *key, char out[8]) { unsigned h = 0x811c9dc5u; for (const unsigned char *p = (const unsigned char *)key; *p; p++) h = (h ^ *p) * 0x01000193u; snprintf(out, 8, "%03x", h & 1023); }
+int trl_list_find(const char *list, const char *key, int show, const char *store, char out[][64], int max) {
+  size_t kl = strlen(key); int n = 0; if (!kl || strlen(store) != 2) return 0;
+  for (const char *p = list ? list : ""; *p && n < max; ) { const char *e = p + strcspn(p, "\r\n");
+    if (!strncmp(p, key, kl) && p[kl] == ' ' && p[kl + 1] == (show ? 's' : 'm') && p[kl + 2] == ' ') { const char *id = p + kl + 3; size_t il = strcspn(id, " \r\n");
+      if (il && il <= 40 && id[il] == ' ') for (const char *c = id + il + 1; c + 2 <= e; c += 2) if (!strncmp(c, store, 2)) { snprintf(out[n++], 64, "umc.cmc.%.*s", (int)il, id); break; } }
+    p = e + strspn(e, "\r\n"); }
+  return n; }
+/* one of the names in a page's "director" list (or in ours, by commas) */
+static int same_people(const char *p, const char *end, const char *want) {
+  static const char K[] = "\"name\""; char a[82], b[82], nm[256];
+  for (; (p = strstr(p, K)) && p < end; ) { p += sizeof K - 1; p += strspn(p, " \t\r\n:"); if (*p != '"') continue; const char *q = ++p; while (*q && *q != '"') q += *q == '\\' && q[1] ? 2 : 1;
+    snprintf(nm, sizeof nm, "%.*s", (int)(q - p), p); trl_key(nm, a, sizeof a); p = q;
+    for (const char *w = want; *w; ) { size_t l = strcspn(w, ","); snprintf(nm, sizeof nm, "%.*s", (int)l, w); trl_key(nm, b, sizeof b); if (*a && !strcmp(a, b)) return 1; w += l; w += *w == ','; } }
+  return 0; }
+int trl_page_is(const char *html, int year, const char *directors) {
+  static const char D[] = "\"datePublished\"", R[] = "\"director\""; const char *p = html ? strstr(html, D) : NULL; if (!p || !year) return 0;
+  p += sizeof D - 1; p += strspn(p, " \t\r\n:\""); int y = atoi(p), off = y > year ? y - year : year - y; if (y < 1870 || off > 2) return 0;
+  const char *d = directors && *directors ? strstr(html, R) : NULL, *e = d ? strpbrk(d, "[]") : NULL; if (e && *e == '[') e = strchr(e, ']');
+  if (d && e && e - d < 4000 && strstr(d, "\"name\"") && strstr(d, "\"name\"") < e) return same_people(d, e, directors); /* (a film's: they settle it) */
+  return off <= 1; }
+
 /* ---- the playlist ---- */
 /* one attribute of a tag's list (NAME=value or NAME="value"), commas inside quotes left alone; 0 when it isn't there */
 static int attr(const char *p, const char *end, const char *name, char *out, size_t cap) {

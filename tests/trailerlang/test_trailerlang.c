@@ -57,5 +57,21 @@ int main(void) {
   CK(trl_playlist("<html>", "it", 1920, 6e6, p, sizeof p) == 0 && trl_playlist(NULL, "it", 1920, 6e6, p, sizeof p) == 0 && trl_playlist("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH", "it", 1920, 6e6, p, sizeof p) == 0);
   /* every cut of it: nothing read past its end */
   { static char c[sizeof M]; for (size_t i = 0; i < sizeof M; i++) { memcpy(c, M, i); c[i] = 0; trl_playlist(c, "it", 1920, 6e6, p, sizeof p); } n++; }
+  /* the list of pages by name */
+  { char k[82], f[8], c[3][64]; static const char *const N[][2] = { { "The Odyssey", "theodyssey" }, { "Fast & Furious", "fastfurious" }, { "Law and Order", "laworder" }, { "Rosemary\xe2\x80\x99s Baby", "rosemarysbaby" }, { "Ocean's Eleven", "oceanseleven" },
+      { "L'Odyss\xc3\xa9" "e", "lodyssee" }, { "WALL\xc2\xb7" "E", "walle" }, { "Fu\xc3\x9f" "ball \xc5\x81\xc3\xb3" "d\xc5\xba", "fussballlodz" }, { "Andor", "andor" }, { "Command and", "command" }, { "\xe5\x8d\x83", "" }, { "", "" }, { "Am\\u00e9lie", "amelie" }, { "Mission: Impossible - Fallout", "missionimpossiblefallout" } };
+    for (size_t i = 0; i < sizeof N / sizeof *N; i++) { trl_key(N[i][0], k, sizeof k); if (strcmp(k, N[i][1])) printf("%s -> %s\n", N[i][0], k); CK(!strcmp(k, N[i][1])); }
+    { char big[400]; memset(big, 'a', 399); big[399] = 0; trl_key(big, k, sizeof k); CK(strlen(k) == 80); trl_key("abc", k, 3); CK(!strcmp(k, "ab")); trl_key("\xe5", k, sizeof k); trl_key("x\\u00", k, sizeof k); trl_key(NULL, k, sizeof k); CK(!k[0]); }
+    trl_list_file("theodyssey", f); printf("theodyssey in %s\n", f); CK(strlen(f) == 3); trl_list_file("", f); CK(!strcmp(f, "1c5"));
+    static const char LS[] = "theodysse m aaa1 itfr\ntheodyssey m bbb2 frit\ntheodyssey m ccc3 defr\ntheodyssey s ddd4 it\ntheodyssey m eee5 deititus\ntheodyssey2 m fff6 it\ntheodyssey m ggg7";
+    CK(trl_list_find(LS, "theodyssey", 0, "it", c, 3) == 2 && !strcmp(c[0], "umc.cmc.bbb2") && !strcmp(c[1], "umc.cmc.eee5")); CK(trl_list_find(LS, "theodyssey", 1, "it", c, 3) == 1 && !strcmp(c[0], "umc.cmc.ddd4"));
+    CK(trl_list_find(LS, "theodyssey", 0, "ti", c, 3) == 0 && trl_list_find(LS, "theodyssey", 0, "it", c, 1) == 1 && !trl_list_find(LS, "", 0, "it", c, 3) && !trl_list_find(NULL, "x", 0, "it", c, 3) && !trl_list_find(LS, "x", 0, "", c, 3)); }
+#define PG(y, d) "{\"@type\": \"Movie\", \"actor\": [{\"name\": \"Matt Damon\"}], \"datePublished\": \"" y "-07-17\", \"director\": [" d "], \"name\": \"Odissea\"}"
+#define NOLAN "{\"@type\": \"Person\", \"name\": \"Christopher Nolan\"}"
+  CK(trl_page_is(PG("2026", NOLAN), 2026, "Christopher Nolan") && trl_page_is(PG("2024", "{\"name\": \"X\"}, " NOLAN), 2026, "Y,Christopher Nolan"));
+  CK(!trl_page_is(PG("2026", NOLAN), 2026, "Matt Damon") && !trl_page_is(PG("2016", NOLAN), 2026, "Christopher Nolan"));
+  CK(trl_page_is(PG("2025", NOLAN), 2026, "") && !trl_page_is(PG("2024", NOLAN), 2026, "") && trl_page_is(PG("2026", ""), 2026, "Christopher Nolan"));
+  CK(!trl_page_is("<html>", 2026, "") && !trl_page_is(NULL, 2026, "") && !trl_page_is(PG("2026", NOLAN), 0, "") && !trl_page_is("\"datePublished\"", 2026, ""));
+  CK(trl_page_is("\"datePublished\":\"2026\",\"director\":[{\"name\":\"Al", 2026, "Al") && !trl_page_is("\"datePublished\":\"2026\",\"director\":[{\"name\":\"Al]", 2026, "Bo"));
   printf("trailerlang: %d checks, %d failed\n", n, bad); return bad != 0;
 }
