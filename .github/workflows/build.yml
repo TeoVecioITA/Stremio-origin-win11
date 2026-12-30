@@ -28,8 +28,12 @@ jobs:
       - run: which ffprobe || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg zlib1g-dev)
       - run: SB_ASAN=1 bash tests/trailerlang/run.sh
       - run: SB_ASAN=1 bash tests/trailerfind/run.sh
-      - run: bash tests/homeslots/run.sh && bash tests/profiles/run.sh
+      - name: The app's own tests of its settings (written for clang)
+        run: |
+          mkdir -p cl && ln -sf "$(command -v clang)" cl/cc && export PATH="$PWD/cl:$PATH"
+          bash tests/homeslots/run.sh && bash tests/profiles/run.sh
       - name: The real pages, today (their answers are not ours to fail on)
+        if: always()
         continue-on-error: true
         run: |
           cc -O1 -g -fsanitize=address,undefined -Isrc tools/ci/live-trailer.c src/core/trlang.c -o live
