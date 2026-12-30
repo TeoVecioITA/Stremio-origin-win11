@@ -1,0 +1,93 @@
+#include <time.h>
+static double clockNow = 1000;
+static int fake_clock(int id, struct timespec *t) { (void)id; t->tv_sec = (time_t)clockNow; t->tv_nsec = (long)((clockNow - (double)(time_t)clockNow) * 1e9); return 0; }
+#define clock_gettime fake_clock
+#include "core/trailer.c"
+#undef clock_gettime
+
+static int bad, n;
+#define CK(c) do { n++; if (!(c)) { bad++; printf("FAILED %s:%d %s\n", __FILE__, __LINE__, #c); } } while (0)
+
+/* the app around it */
+static const char *ui = "it", *l1 = "auto", *l2 = "eng", *l3 = "orig";
+const char *i18n_lang(void) { return ui; }
+const char *store_get(const char *k, const char *d) { return !strcmp(k, "trailerLang1") ? l1 : !strcmp(k, "trailerLang2") ? l2 : !strcmp(k, "trailerLang3") ? l3 : d; }
+double best_net_mbps(void) { return 50; }
+int subs_parse_any(const char *t, Cue **c) { (void)t; *c = NULL; return 0; }
+static char served[8192];
+int hproxy_text(const char *name, const char *text, char *out, size_t cap) { snprintf(served, sizeof served, "%s", text); snprintf(out, cap, "http://127.0.0.1:1/t/1/%s", name); return 1; }
+struct cJSON *net_json(const unsigned char *b) { return b ? cJSON_Parse((const char *)b) : NULL; }
+void net_json_free(struct cJSON *j) { cJSON_Delete(j); }
+
+/* the network: asked, then answered when the test says so */
+typedef struct { char url[2048]; NetCb cb; void *ud; } Rq;
+static Rq q[64]; static int nq, asked;
+static unsigned ask(const char *u, NetCb cb, void *ud) { snprintf(q[nq].url, sizeof q[nq].url, "%s", u); q[nq].cb = cb; q[nq++].ud = ud; asked++; return 1; }
+unsigned net_get_timeout(const char *u, int ms, NetCb cb, void *ud) { (void)ms; return ask(u, cb, ud); }
+unsigned net_get_hdr(const char *u, const char *h, NetCb cb, void *ud) { (void)h; return ask(u, cb, ud); }
+unsigned net_post_hdr_t(const char *u, const char *b, const char *ct, const char *h, int ms, NetCb cb, void *ud) { (void)b; (void)ct; (void)h; (void)ms; return ask(u, cb, ud); }
+
+#define VID(name, lang, f) "{\"node\":{\"name\":{\"value\":\"" name "\",\"language\":\"" lang "\"},\"runtime\":{\"value\":120},\"contentType\":{\"id\":\"amzn1.imdb.video.contenttype.trailer\"},\"timedTextTracks\":[],\"playbackURLs\":[" \
+  "{\"url\":\"https://imdb/" f "1080.mp4\",\"mimeType\":\"video/mp4\",\"videoDefinition\":\"DEF_1080p\"},{\"url\":\"https://imdb/" f "480.mp4\",\"mimeType\":\"video/mp4\",\"videoDefinition\":\"DEF_480p\"},{\"url\":\"https://imdb/" f ".m3u8\",\"mimeType\":\"application/x-mpegurl\",\"videoDefinition\":\"DEF_AUTO\"}]}}"
+#define IMDB(v) "{\"data\":{\"title\":{\"primaryVideos\":{\"edges\":[" v "]}}}}"
+static const char *imdb, *wd, *film, *show, *page, *master; /* what each answers (NULL: a failure) */
+static int amAsks;
+static const char *answer(const char *u) {
+  if (strstr(u, "graphql.imdb")) return imdb;
+  if (strstr(u, "list=search")) { amAsks++; CK(strstr(u, "P345=tt") != NULL); return wd; }
+  if (strstr(u, "property=P9586")) { amAsks++; CK(strstr(u, "entity=Q42") != NULL); return film; }
+  if (strstr(u, "property=P9751")) { amAsks++; return show; }
+  if (strstr(u, "tv.apple.com")) { amAsks++; CK(strstr(u, "/it/movie/umc.cmc.ab1") || strstr(u, "/it/show/umc.cmc.ab2") || strstr(u, "/fr/movie/umc.cmc.ab1")); return page; }
+  if (strstr(u, "itunes.apple.com")) { amAsks++; return master; }
+  if (strstr(u, "imdb/")) return "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=1920x800\nbest/v.m3u8\n";
+  if (strstr(u, "cinemeta")) return "{\"meta\":{}}";
+  return NULL; }
+/* every request whose address has this in it, answered now; those they lead to wait */
+static int let(const char *part) { int k = 0, m = nq; Rq w[64]; memcpy(w, q, sizeof w); nq = 0; for (int i = 0; i < m; i++) if (!strstr(w[i].url, part)) q[nq++] = w[i];
+  for (int i = 0; i < m; i++) if (strstr(w[i].url, part)) { const char *a = answer(w[i].url); w[i].cb(a ? 200 : 0, (const unsigned char *)(a ? a : ""), a ? strlen(a) : 0, w[i].ud); k++; }
+  return k; }
+static Trailer got; static int nGot; static char gotErr[32];
+static void cb(const Trailer *t, const char *err, void *ud) { (void)ud; nGot++; memset(&got, 0, sizeof got); gotErr[0] = 0; if (t) got = *t; else snprintf(gotErr, sizeof gotErr, "%s", err ? err : "?"); }
+static void drain(void) { for (int i = 0; i < 40 && (nq || jobs); i++) { let(""); trailer_tick(); } }
+static void fresh(void) { Memo *all[] = { imdbCache, imdbFail, ytCache, ytFail, ytCap, cineYt, trCache, amIds, amUrls }; for (size_t a = 0; a < sizeof all / sizeof *all; a++) for (int i = 0; i < MEMO_N; i++) { cJSON_Delete(all[a][i].v); all[a][i].v = NULL; }
+  nq = asked = amAsks = nGot = 0; memset(&got, 0, sizeof got); ui = "it"; l1 = "auto"; l2 = "eng"; l3 = "orig"; imdb = IMDB(VID("Official Trailer", "en", "en")); wd = "{\"query\":{\"search\":[{\"title\":\"Q42\"}]}}";
+  film = "{\"claims\":{\"P9586\":[{\"mainsnak\":{\"datavalue\":{\"value\":\"umc.cmc.ab1\"}}}]}}"; show = "{\"claims\":{}}";
+  page = "{\"id\":\"uts.col.Trailers.umc.cmc.ab1\",\"items\":[{\"hlsUrl\":\"https://play.itunes.apple.com/p.m3u8?cc=IT\"}]}";
+  master = "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,LANGUAGE=\"it-IT\",GROUP-ID=\"a\",URI=\"https://v/it.m3u8\"\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,CODECS=\"avc1.640028,mp4a.40.2\",AUDIO=\"a\",RESOLUTION=1920x800\nhttps://v/p.m3u8\n"; }
+#define IS(u) (nGot == 1 && !strcmp(got.url, u))
+#define DUBBED "http://127.0.0.1:1/t/1/trailer.m3u8"
+#define GO(lq) trailer_find("tt0000042", NULL, lq, cb, NULL)
+
+int main(void) {
+  /* dubbed: it plays, IMDb's kept under it */
+  fresh(); GO(1); drain(); CK(IS(DUBBED) && !strcmp(got.source, "apple") && strstr(served, "it.m3u8") && !strcmp(got.down[0], "https://imdb/en1080.mp4") && !strcmp(got.down[1], "https://imdb/en480.mp4") && !strcmp(got.alt, "https://imdb/best/v.m3u8")); CK(!jobs);
+  nGot = 0; asked = 0; GO(1); drain(); CK(IS(DUBBED) && !asked);                                   /* again: what is kept */
+  nGot = 0; GO(0); drain(); CK(IS(DUBBED) && !strcmp(got.alt, "https://imdb/best/v.m3u8") && !got.down[0][0] && !got.nsubs); /* the title page's */
+  nGot = 0; l1 = "eng"; asked = amAsks = 0; GO(1); drain(); CK(IS("https://imdb/en1080.mp4") && !amAsks); /* another choice: never the last one's answer */
+  /* the page first, IMDb after; and the other way round */
+  fresh(); GO(1); let("cinemeta"); let("cinemeta"); let("wikidata"); let("wikidata"); let("tv.apple"); let("itunes"); trailer_tick(); CK(!nGot); drain(); CK(IS(DUBBED));
+  fresh(); GO(1); let("cinemeta"); let("cinemeta"); let("graphql"); trailer_tick(); CK(!nGot); drain(); CK(IS(DUBBED)); CK(!jobs);
+  /* IMDb has nothing: still dubbed */
+  fresh(); imdb = "{\"data\":{\"title\":{}}}"; GO(1); drain(); CK(IS(DUBBED) && !got.down[0][0] && !got.alt[0]);
+  /* not dubbed there: English, though the original is IMDb's best */
+  fresh(); master = "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,LANGUAGE=\"en-US\",GROUP-ID=\"a\",URI=\"https://v/en.m3u8\"\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,CODECS=\"avc1.640028,mp4a.40.2\",AUDIO=\"a\",RESOLUTION=1920x800\nhttps://v/p.m3u8\n";
+  imdb = IMDB(VID("Official Trailer", "ja", "ja") "," VID("Trailer", "en", "en")); GO(1); drain(); CK(IS("https://imdb/en1080.mp4") && !strcmp(got.alt, "https://imdb/best/v.m3u8"));
+  l2 = "orig"; nGot = 0; GO(1); drain(); CK(IS("https://imdb/ja1080.mp4"));
+  l2 = "none"; l3 = "none"; nGot = 0; GO(1); drain(); CK(IS("https://imdb/ja1080.mp4"));           /* none of them: whatever there is */
+  l1 = "jpn"; nGot = 0; GO(1); drain(); CK(IS("https://imdb/ja1080.mp4"));
+  /* two pages one after the other */
+  fresh(); l2 = "fre"; master = "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,LANGUAGE=\"fr-FR\",GROUP-ID=\"a\",URI=\"https://v/fr.m3u8\"\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,CODECS=\"avc1.640028,mp4a.40.2\",AUDIO=\"a\",RESOLUTION=1920x800\nhttps://v/p.m3u8\n"; GO(1); drain(); CK(IS(DUBBED) && strstr(served, "fr.m3u8"));
+  /* no such title there, a series, a title without a page, a broken answer: IMDb's; a real "none" is kept */
+  fresh(); wd = "{\"query\":{\"search\":[]}}"; GO(1); drain(); CK(IS("https://imdb/en1080.mp4")); amAsks = nGot = 0; memo_del(trCache, "tt0000042|it,en,orig|1|"); GO(1); drain(); CK(IS("https://imdb/en1080.mp4") && !amAsks);
+  fresh(); film = "{\"claims\":{}}"; show = "{\"claims\":{\"P9751\":[{\"mainsnak\":{\"datavalue\":{\"value\":\"umc.cmc.ab2\"}}}]}}"; GO(1); drain(); CK(IS(DUBBED));
+  fresh(); film = "{\"claims\":{\"P9586\":[{\"mainsnak\":{\"datavalue\":{\"value\":\"../../x\"}}}]}}"; GO(1); drain(); CK(IS("https://imdb/en1080.mp4"));
+  fresh(); wd = "<html>"; GO(1); drain(); CK(IS("https://imdb/en1080.mp4")); fresh(); page = NULL; GO(1); drain(); CK(IS("https://imdb/en1080.mp4")); fresh(); master = NULL; GO(1); drain(); CK(IS("https://imdb/en1080.mp4"));
+  /* its page too slow: IMDb's after 8 s, and the late answer changes nothing */
+  fresh(); GO(1); let("cinemeta"); let("cinemeta"); let("graphql"); clockNow += 7; trailer_tick(); CK(!nGot); clockNow += 2; trailer_tick(); let("imdb/"); trailer_tick(); CK(IS("https://imdb/en1080.mp4")); drain(); CK(nGot == 1 && !jobs);
+  /* an English app: as it always was, nobody else asked */
+  fresh(); ui = "en"; imdb = IMDB(VID("Official Trailer", "ja", "ja") "," VID("Trailer", "en", "en")); GO(1); drain(); CK(IS("https://imdb/ja1080.mp4") && !amAsks);
+  /* let go half-way; nothing at all */
+  fresh(); { unsigned k = GO(1); let("cinemeta"); trailer_cancel(k); drain(); CK(!nGot && !jobs); }
+  fresh(); imdb = "{\"data\":{\"title\":{}}}"; wd = "{\"query\":{\"search\":[]}}"; GO(1); drain(); CK(nGot == 1 && gotErr[0]); CK(!jobs);
+  fresh(); printf("trailerfind: %d checks, %d failed\n", n, bad); return bad != 0;
+}
