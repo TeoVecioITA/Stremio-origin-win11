@@ -25,11 +25,15 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       ORIGIN_BUILD: /opt/origin-build
+      # an app of its own, beside the official one: another id, name and tile
+      PKG: OrigStrem1
+      NAME: Origin Stremio
+      APPID: OrigStrem1.OriginStremio
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq cmake ninja-build pkg-config
+          sudo apt-get update -q && sudo apt-get install -yq cmake ninja-build pkg-config imagemagick
           sudo mkdir -p "$ORIGIN_BUILD" && sudo chown "$USER" "$ORIGIN_BUILD"
           mkdir -p "$ORIGIN_BUILD"/{src,zig,sdk,tizen/tools}; cd "$ORIGIN_BUILD"
           get() { curl -fsSL --retry 3 -o "$2" "$1"; if [ -n "${3:-}" ]; then echo "$3  $2" | sha256sum -c -; else sha256sum "$2"; fi; }
@@ -53,7 +57,9 @@ jobs:
           mkdir -p dist; curl -fsSL --retry 3 -o official.tpk https://github.com/stremio-origin/tizen/releases/download/v1.2.0/stremio-origin-tizen-1.2.0.tpk
           echo "af993bb8bc790a1d27096499c5a528816461bc5373ceef775a5aaf46967d0cd6  official.tpk" | sha256sum -c -
           unzip -p official.tpk res/libstremioorigin.so > official.so; echo "the official library, by the same check:"; python3 tools/tizen-libcheck.py official.so || true
-          python3 tools/ci/swap-library.py official.tpk build/tizen/libstremioorigin.so.stripped dist/stremio-origin-tizen-1.2.0-subtitles.tpk
-          unzip -l dist/*.tpk | tail -40; (cd dist && sha256sum *.tpk | tee SHA256SUMS)
+          convert tizentv/launcher-icon.png -channel-fx "red<=>blue" tile.png
+          python3 tools/ci/swap-library.py official.tpk build/tizen/libstremioorigin.so.stripped tile.png "$PKG" "$NAME" dist/origin-stremio-tizen-1.2.0.tpk
+          unzip -p dist/*.tpk tizen-manifest.xml; unzip -p dist/*.tpk res/appinfo.json
+          unzip -l dist/*.tpk | tail -1; (cd dist && sha256sum *.tpk | tee SHA256SUMS)
       - uses: actions/upload-artifact@v4
-        with: { name: stremio-origin-tizen-1.2.0-subtitles, path: dist/ }
+        with: { name: origin-stremio-tizen-1.2.0, path: dist/ }
