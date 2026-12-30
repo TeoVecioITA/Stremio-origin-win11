@@ -41,6 +41,15 @@ jobs:
             echo "=== $t"; curl -fsSL -m 15 -A "Mozilla/5.0 (Web0S; Linux) StremioOrigin" -o page.html "https://tv.apple.com/${t%:*}" && ./live page page.html > url.txt && cut -c1-140 url.txt \
               && curl -fsSL -m 15 -A "Mozilla/5.0 (Web0S; Linux) StremioOrigin" -o master.m3u8 "$(cat url.txt)" && ./live playlist master.m3u8 "${t##*:}" | tee own.m3u8 | cut -c1-260 && ffprobe -v error -show_entries stream=codec_name,width,height,channels:stream_tags=language -of compact -protocol_whitelist file,http,https,tcp,tls,crypto own.m3u8 || echo "nothing"
           done
+      - name: By name, from the weekly list
+        if: always()
+        run: |
+          cc -O1 -g -fsanitize=address,undefined -Isrc tools/ci/live-trailer.c src/core/trlang.c -o live; UA="StremioOrigin/1.2.0 (Tizen; native)"; n=0
+          for t in "The Odyssey|2026|Christopher Nolan" "Obsession|2026|" "Heart of the Beast|2026|"; do IFS='|' read -r name year dir <<< "$t"; echo "=== $name"
+            curl -fsSL -m 20 -o list.txt "https://raw.githubusercontent.com/TeoVecioITA/tizen/trailer-pages/v1/$(./live file "$name").txt" || { echo "no list"; continue; }
+            for id in $(./live find list.txt "$name" it); do curl -sSL -m 20 -A "$UA" -o page.html "https://tv.apple.com/it/movie/$id"; ./live is page.html "$year" "$dir" || { echo "$id: not it"; continue; }
+              ./live page page.html > url.txt && curl -fsSL -m 20 -A "$UA" -o master.m3u8 "$(cat url.txt)" && ./live playlist master.m3u8 it > own.m3u8 && echo "$id: IN ITALIAN" && n=$((n+1)); break; done; done
+          echo "$n of 3"; [ "$n" -ge 1 ]
   package:
     runs-on: ubuntu-24.04
     env:
