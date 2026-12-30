@@ -1,0 +1,59 @@
+name: Test and build
+on:
+  push:
+    branches: ["build/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg mkvtoolnix zlib1g-dev
+      - name: Official 1.2.0 (must fail, or the test proves nothing)
+        run: |
+          git worktree add /tmp/official 7399ed5
+          if SB_SRC=/tmp/official/src tests/manysubs/run.sh; then echo "::error::the test passes on the official source"; exit 1; fi
+          for f in build/manysubs/*.log; do echo "--- $f"; tail -5 "$f" | cut -c1-600; done
+      - name: This branch
+        run: |
+          SB_ASAN=1 tests/manysubs/run.sh
+          for f in build/manysubs/*.log; do echo "--- $f"; tail -5 "$f" | cut -c1-3000; done
+  package:
+    runs-on: ubuntu-24.04
+    env:
+      ORIGIN_BUILD: /opt/origin-build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq cmake ninja-build pkg-config
+          sudo mkdir -p "$ORIGIN_BUILD" && sudo chown "$USER" "$ORIGIN_BUILD"
+          mkdir -p "$ORIGIN_BUILD"/{src,zig,sdk,tizen/tools}; cd "$ORIGIN_BUILD"
+          get() { curl -fsSL --retry 3 -o "$2" "$1"; if [ -n "${3:-}" ]; then echo "$3  $2" | sha256sum -c -; else sha256sum "$2"; fi; }
+          get https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz zig.tar.xz 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026
+          tar -xJf zig.tar.xz -C zig --strip-components 1
+          get https://github.com/openlgtv/buildroot-nc4/releases/download/2026.11-webos/arm-webos-linux-gnueabi_sdk-buildroot-x86_64.tar.gz sdk.tar.gz 6037927d651a0ee7721337af5ee23f015cde5cfac298cd457db9d5f3df6c56f6
+          tar -xzf sdk.tar.gz -C sdk --strip-components 1; rm sdk.tar.gz
+          get https://github.com/libsdl-org/SDL/releases/download/release-2.30.12/SDL2-2.30.12.tar.gz src/SDL2-2.30.12.tar.gz
+          get https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz src/zlib-1.3.1.tar.gz 9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23
+          # elfcheck.py isn't in the repository: tools/tizen-libcheck.py, which is, checks the library below
+          echo 'import sys' > tizen/tools/elfcheck.py
+          S="$ORIGIN_BUILD/sdk/arm-webos-linux-gnueabi/sysroot"; ls "$S/usr/lib/libGLESv2.so" "$S/usr/lib/pkgconfig" | grep -iE "gles|pulse"
+          { echo "ZIG=$ORIGIN_BUILD/zig/zig"; echo "SDK=$S"; } >> "$GITHUB_ENV"
+      - name: Library
+        run: |
+          SB_RELEASE=1 tools/build-tizen-tpk.sh
+          python3 tools/elfstrip.py build/tizen/libstremioorigin.so build/tizen/libstremioorigin.so.stripped
+          python3 tools/tizen-libcheck.py build/tizen/libstremioorigin.so.stripped
+      - name: Package
+        run: |
+          mkdir -p dist; curl -fsSL --retry 3 -o official.tpk https://github.com/stremio-origin/tizen/releases/download/v1.2.0/stremio-origin-tizen-1.2.0.tpk
+          echo "af993bb8bc790a1d27096499c5a528816461bc5373ceef775a5aaf46967d0cd6  official.tpk" | sha256sum -c -
+          unzip -p official.tpk res/libstremioorigin.so > official.so; echo "the official library, by the same check:"; python3 tools/tizen-libcheck.py official.so || true
+          python3 tools/ci/swap-library.py official.tpk build/tizen/libstremioorigin.so.stripped dist/stremio-origin-tizen-1.2.0-subtitles.tpk
+          unzip -l dist/*.tpk | tail -40; (cd dist && sha256sum *.tpk | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with: { name: stremio-origin-tizen-1.2.0-subtitles, path: dist/ }
