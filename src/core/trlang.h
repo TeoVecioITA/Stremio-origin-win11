@@ -13,6 +13,12 @@ int trl_choices(const char *uiLang, const char *a, const char *b, const char *c,
 int trl_match(const char *tag, const char *want);            /* "it-IT" for "it": 0 no, 1 the language, 2 the region's own too */
 /* the first trailer's playlist on a title's public Apple TV page (its Trailers shelf; never an extra or the header's clip) */
 int trl_page_trailer(const char *html, char *out, size_t cap);
+/* a title's page by its name, for one Wikidata doesn't know: a list of names (tools/trailer-pages, made every week), in 1024 files.
+   trl_key: a name as the list has it ("Fast & Furious" -> "fastfurious", "L'Odyssée" -> "lodyssee"); trl_list_file: which file it is in ("1a7") */
+void trl_key(const char *name, char *out, size_t cap);
+void trl_list_file(const char *key, char out[8]);
+int trl_list_find(const char *list, const char *key, int show, const char *store, char out[][64], int max); /* the pages of that name in that country, how many */
+int trl_page_is(const char *html, int year, const char *directors); /* many share a name: a page of that year (one off at most), and by one of them ("A,B") when both say who made it (then two off at most) */
 /* a playlist with one picture and its sound in that language, out of a master playlist: the sound is a list of its own there,
    and the TV starts on the first picture it is given, so it is given the one worth playing. maxW, maxBps: no larger picture, no
    heavier where there is a lighter one. 1 made; 0 no sound in that language (or nothing this app plays); -1 protected: left alone */
