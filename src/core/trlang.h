@@ -13,7 +13,7 @@ int trl_choices(const char *uiLang, const char *a, const char *b, const char *c,
 int trl_match(const char *tag, const char *want);            /* "it-IT" for "it": 0 no, 1 the language, 2 the region's own too */
 /* the first trailer's playlist on a title's public Apple TV page (its Trailers shelf; never an extra or the header's clip) */
 int trl_page_trailer(const char *html, char *out, size_t cap);
-/* a title's page by its name, for one Wikidata doesn't know: a list of names (tools/trailer-pages, made every week), in 1024 files.
+/* a title's page in a list made every week (tools/trailer-pages), in 1024 files: under its IMDb id when that is known, and under its names.
    trl_key: a name as the list has it ("Fast & Furious" -> "fastfurious", "L'Odyssée" -> "lodyssee"); trl_list_file: which file it is in ("1a7") */
 void trl_key(const char *name, char *out, size_t cap);
 void trl_list_file(const char *key, char out[8]);
