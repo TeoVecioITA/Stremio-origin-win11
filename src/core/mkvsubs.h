@@ -9,6 +9,7 @@
 #define SB_MKVSUBS_H
 #include <stdint.h>
 #include "core/net.h"
+#define MKV_TRACKS 128 /* the tracks read from one file, sound and pictures included (releases carry 40 subtitles and more) */
 typedef struct MkvSession MkvSession;
 enum { MKV_STARTING = 0, MKV_HARVESTING = 1, MKV_FALLBACK = -1 };
 typedef struct { int n; char lang[16], name[128], codec[32]; int def, forced, sdh, text; } MkvTrack;   /* n = order among the file's subtitle tracks */

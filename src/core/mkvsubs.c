@@ -113,7 +113,7 @@ typedef struct { double t, d; long long cl; long rel; int num; long len; } Point
 typedef struct { long long cl; double t; } ClusterT;
 typedef struct {
   long long segStart, segEnd, size, cuesPos, tracksPos, chapPos, firstCluster, attachPos, seek2Pos; double tscale, duration; /* seek2Pos: a second SeekHead (near the end) */
-  Track tr[64]; int ntr; int haveTracks;
+  Track tr[MKV_TRACKS]; int ntr; int haveTracks;
   MkvChapter ch[64]; int nch; int haveChapters;
   Point *pts; int npts; ClusterT *cls; int ncls;
   Point *vk; int nvk; /* the video track's keyframes from the Cues (time, its Cluster, the block in it), in time order */
@@ -128,7 +128,7 @@ struct MkvSession {
   int state; char err[32];
   double pos, posAt, buffered; double jumpAt; int moving;
   int sel, wantN, listed;
-  Info info; TState ts[64]; int nts;
+  Info info; TState ts[MKV_TRACKS]; int nts;
   Point *all; unsigned char *status, *tries; int nall; /* tries: reads of that point that came back without its line */
   NetRange *net;
   double backoffUntil, backoffMs; int fails;
@@ -216,7 +216,7 @@ static int each_track(void *c_, unsigned id, long d, long long sz, long at) { Ct
   }
   return 0; }
 static int each_tracks(void *c_, unsigned id, long d, long long sz, long at) { Ctx *c = c_; (void)at;
-  if (id != ID_TRACKENTRY || sz < 0 || c->info->ntr >= 64) return 0;
+  if (id != ID_TRACKENTRY || sz < 0 || c->info->ntr >= MKV_TRACKS) return 0;
   Track *t = &c->info->tr[c->info->ntr]; memset(t, 0, sizeof *t); strcpy(t->lang, "eng"); t->def = 1;
   Ctx k = *c; k.t = t; each(c->b, c->n, d, d + (long)sz, each_track, &k);
   if (t->bcp[0] && (!t->lang[0] || !strcmp(t->lang, "und"))) { char *dash = strchr(t->bcp, '-'); if (dash) *dash = 0; snprintf(t->lang, sizeof t->lang, "%s", t->bcp); }
@@ -288,7 +288,7 @@ static int parse_head(Info *i, cu8 *b, long n) {
 }
 
 /* ---- Cues ---- */
-typedef struct { Ctx c; long long time; struct { int trk; long long cl; long rel; long long dur; } p[8]; int np; Point *pts; int npts, cap; ClusterT *cls; int ncls, capc; const unsigned char *want; int vtrk; Point *vk; int nvk, vcap; } CueCtx;
+typedef struct { Ctx c; long long time; struct { int trk; long long cl; long rel; long long dur; } p[MKV_TRACKS]; int np; Point *pts; int npts, cap; ClusterT *cls; int ncls, capc; const unsigned char *want; int vtrk; Point *vk; int nvk, vcap; } CueCtx;
 static int each_ctp(void *c_, unsigned id, long d, long long sz, long at) { CueCtx *q = c_; (void)at; if (sz < 0) return 0;
   int k = q->np - 1;
   if (id == ID_CUETRACK) q->p[k].trk = (int)read_uint(q->c.b, d, sz); else if (id == ID_CUECLUSTER) q->p[k].cl = (long long)read_uint(q->c.b, d, sz);
@@ -296,7 +296,7 @@ static int each_ctp(void *c_, unsigned id, long d, long long sz, long at) { CueC
   return 0; }
 static int each_cp(void *c_, unsigned id, long d, long long sz, long at) { CueCtx *q = c_; (void)at; if (sz < 0) return 0;
   if (id == ID_CUETIME) q->time = (long long)read_uint(q->c.b, d, sz);
-  else if (id == ID_CUETRACKPOS && q->np < 8) { q->np++; q->p[q->np - 1].trk = 0; q->p[q->np - 1].cl = -1; q->p[q->np - 1].rel = -1; q->p[q->np - 1].dur = -1; each(q->c.b, q->c.n, d, d + (long)sz, each_ctp, q); }
+  else if (id == ID_CUETRACKPOS && q->np < MKV_TRACKS) { q->np++; q->p[q->np - 1].trk = 0; q->p[q->np - 1].cl = -1; q->p[q->np - 1].rel = -1; q->p[q->np - 1].dur = -1; each(q->c.b, q->c.n, d, d + (long)sz, each_ctp, q); }
   return 0; }
 static int each_cues(void *c_, unsigned id, long d, long long sz, long at) { CueCtx *q = c_; (void)at;
   if (id != ID_CUEPOINT || sz < 0) return 0;
@@ -859,7 +859,7 @@ static void *session_main(void *arg) { plat_thread_background(5);
   int any = 0;
   lock(s);
   int local = !strncmp(s->url, "file://", 7) || s->keysOnly; /* (keysOnly: another copy of the film, read for its keyframes alone) */ /* (a file on the phone, a download: its index and chapters only; its subtitles stay the player's own, as before) */
-  for (int k = 0; k < s->info.ntr; k++) { Track *t = &s->info.tr[k]; if (local || t->type != 17 || !t->kind || s->nts >= 64) continue; if (t->kind != 3 || mkvWantPics) any = 1; /* (picture tracks alone: read only where they may be drawn here; else as before, the TV's) */
+  for (int k = 0; k < s->info.ntr; k++) { Track *t = &s->info.tr[k]; if (local || t->type != 17 || !t->kind || s->nts >= MKV_TRACKS) continue; if (t->kind != 3 || mkvWantPics) any = 1; /* (picture tracks alone: read only where they may be drawn here; else as before, the TV's) */
     TState *x = &s->ts[s->nts++]; memset(x, 0, sizeof *x); x->tr = t; if (t->kind == 3) { x->rawOn = 1; raw_fit(x); } if (t->kind == 2) { x->hdr = malloc(sizeof *x->hdr); parse_ass_header(x->hdr, (const char *)t->priv); x->rawOn = keepRaw; } } /* (a SubStation track's events kept as they are from the first: Plain and Styled switch both ways without a line read again) */
   if (s->wantN >= 0) { TState *w = ts_by_n(s, s->wantN); s->sel = w ? w->tr->num : -1; }
   s->listed = 1; /* the tracks can be listed and chosen now: their lines follow once the index is read */
