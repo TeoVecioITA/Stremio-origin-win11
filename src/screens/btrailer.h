@@ -4,12 +4,19 @@
    fades back over it (0.45 s), the video goes and the picture eases back to its own framing. */
 #ifndef SB_BTRAILER_H
 #define SB_BTRAILER_H
+#include "core/trailer.h"
 void  btr_init(void);
 void  btr_tick(float dt);     /* once a frame, from the app */
 void  btr_handover(void);     /* play pressed: the player's art comes over the trailer, then it is let go */
 int   btr_handing(void);
 void  btr_key(int arrow);     /* any key or pointer action (arrow: a move to another title) */
 void  btr_release(void);      /* the player is about to load: the decoder is let go now */
+/* full screen (Play/Pause while one plays on Home): the player takes it as it plays, and Back gives it back the same way */
+const Trailer *btr_handoff(void);        /* what plays, for the player; NULL when none does. Nothing is loaded again */
+int   btr_handed(void);                  /* the player has it: the page over it fades off */
+int   btr_can_return(const char *id);    /* that title's trailer can go back behind Home as it plays */
+int   btr_take_back(const char *id);
+void  btr_hint_draw(void);               /* over the page: the key that opens it full screen, for its first seconds */
 int   btr_owns(void);         /* the decoder holds the trailer */
 int   btr_under(void);        /* the video shows through: the window is cleared transparent, the backdrop over it */
 int btr_playing(void);

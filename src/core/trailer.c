@@ -2,6 +2,10 @@
 #include "core/net.h"
 #include "core/json.h"
 #include "core/best.h"
+#include "core/hproxy.h"
+#include "core/i18n.h"
+#include "core/store.h"
+#include "core/trlang.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,8 +30,8 @@ static void cpy(char *d, size_t cap, const char *s) { snprintf(d, cap, "%s", s ?
 
 /* ---- small caches: a key, when, and a JSON value (owned) ------------------------------------- */
 #define MEMO_N 24
-typedef struct { char key[96]; double at; cJSON *v; } Memo;
-static Memo imdbCache[MEMO_N], imdbFail[MEMO_N], ytCache[MEMO_N], ytFail[MEMO_N], ytCap[MEMO_N], cineYt[MEMO_N], trCache[MEMO_N];
+typedef struct { char key[232]; double at; cJSON *v; } Memo;
+static Memo imdbCache[MEMO_N], imdbFail[MEMO_N], ytCache[MEMO_N], ytFail[MEMO_N], ytCap[MEMO_N], cineYt[MEMO_N], trCache[MEMO_N], amIds[MEMO_N], amUrls[MEMO_N];
 static cJSON *memo_get(Memo *m, const char *key, double maxAge) {
   double t = now_s();
   for (int i = 0; i < MEMO_N; i++) if (m[i].v && !strcmp(m[i].key, key)) return t - m[i].at < maxAge ? m[i].v : NULL;
@@ -87,7 +91,7 @@ static int is_yt_host(const char *url) {
 
 /* ---- jobs: one trailer_find each; they live while any request or timer still points at them ---- */
 typedef struct Job {
-  unsigned tok; int lq, cancelled, sent, refs; char imdb[24], key[200];
+  unsigned tok; int lq, cancelled, sent, refs; char imdb[24], key[232];
   char yt[8][20]; int nyt;
   TrailerCb cb; void *ud;
   double deadline;
@@ -96,24 +100,28 @@ typedef struct Job {
   int imdbTry; double imdbRetryAt;
   int capsLeft, capsFired; double capsCapAt;
   int cineTi;
+  char want[TRL_MAX][8]; int nwant, wi;             /* the languages chosen in Settings, in order (none: IMDb's best, as it is), and the one looked for now */
+  int amSt; unsigned amGen; double amBy; char *own; /* its Apple TV page in that language: AM_*, this ask, until when; the playlist made of it */
   struct Job *next;
 } Job;
 static Job *jobs; static unsigned nextTok = 1;
 static void job_unref(Job *j) {
   if (--j->refs > 0) return;
   for (Job **pp = &jobs; *pp; pp = &(*pp)->next) if (*pp == j) { *pp = j->next; break; }
-  cJSON_Delete(j->imdbList); cJSON_Delete(j->caps); cJSON_Delete(j->out); free(j);
+  cJSON_Delete(j->imdbList); cJSON_Delete(j->caps); cJSON_Delete(j->out); free(j->own); free(j);
 }
 static void deliver(Job *j) {
   cJSON *o = j->out; j->out = NULL; j->deliver = 0;
   if (j->cancelled || !j->cb) { cJSON_Delete(o); return; }
-  const char *url = js_str(o, "url", "");
-  if (!*url) { j->cb(NULL, js_str(o, "err", "unavailable"), j->ud); cJSON_Delete(o); return; }
+  const char *url = js_str(o, "url", ""), *own = js_str(o, "own", ""); char local[128] = "";
+  if (*own) hproxy_text("trailer.m3u8", own, local, sizeof local);
+  if (!*url && !local[0]) { j->cb(NULL, js_str(o, "err", "unavailable"), j->ud); cJSON_Delete(o); return; }
   Trailer *t = calloc(1, sizeof *t); const char *hls = js_str(o, "hls", "");
   /* HLS when IMDb has it: its MP4s mark too few keyframes for the TV to seek; the background trailer keeps an MP4 (bg_order) */
-  if (*hls && !j->lq) { cpy(t->url, sizeof t->url, hls); cpy(t->alt, sizeof t->alt, url); cpy(t->mime, sizeof t->mime, "application/x-mpegurl"); }
-  else { cpy(t->url, sizeof t->url, url); cpy(t->mime, sizeof t->mime, "video/mp4"); }
-  if (j->lq) { int n = 0; const cJSON *d; cJSON_ArrayForEach(d, js_arr(o, "down")) if (n < 2 && cJSON_IsString(d) && *d->valuestring) cpy(t->down[n++], sizeof t->down[0], d->valuestring); }
+  if (local[0]) { cpy(t->url, sizeof t->url, local); cpy(t->mime, sizeof t->mime, "application/x-mpegurl"); cpy(t->alt, sizeof t->alt, *hls ? hls : url); }
+  else if (*hls && !j->lq) { cpy(t->url, sizeof t->url, hls); cpy(t->alt, sizeof t->alt, url); cpy(t->mime, sizeof t->mime, "application/x-mpegurl"); }
+  else { cpy(t->url, sizeof t->url, url); cpy(t->mime, sizeof t->mime, "video/mp4"); if (j->lq) cpy(t->alt, sizeof t->alt, hls); }
+  if (j->lq) { int n = 0; if (local[0] && *url) cpy(t->down[n++], sizeof t->down[0], url); /* (IMDb's own when the dubbed one fails) */ const cJSON *d; cJSON_ArrayForEach(d, js_arr(o, "down")) if (n < 2 && cJSON_IsString(d) && *d->valuestring) cpy(t->down[n++], sizeof t->down[0], d->valuestring); }
   cpy(t->name, sizeof t->name, js_str(o, "name", "Trailer")); t->runtime = (int)js_num(o, "runtime", 0); cpy(t->source, sizeof t->source, js_str(o, "source", ""));
   const cJSON *s; cJSON_ArrayForEach(s, js_arr(o, "subs")) { if (t->nsubs >= TRAILER_MAX_SUBS) break; TrailerSub *d = &t->subs[t->nsubs++];
     cpy(d->url, sizeof d->url, js_str(s, "url", "")); cpy(d->lang, sizeof d->lang, js_str(s, "lang", "eng")); cpy(d->name, sizeof d->name, js_str(s, "name", "English")); cpy(d->kind, sizeof d->kind, js_str(s, "kind", "srt")); }
@@ -122,7 +130,7 @@ static void deliver(Job *j) {
 static void send(Job *j, cJSON *o) {
   if (j->sent) { cJSON_Delete(o); return; }
   j->sent = 1;
-  if (*js_str(o, "url", "")) memo_put(trCache, j->key, cJSON_Duplicate(o, 1)); /* pressing Trailer again is instant */
+  if (*js_str(o, "url", "") || *js_str(o, "own", "")) memo_put(trCache, j->key, cJSON_Duplicate(o, 1)); /* pressing Trailer again is instant */
   fprintf(stderr, "[trailer] %s -> %s %s\n", j->imdb[0] ? j->imdb : (j->nyt ? j->yt[0] : "?"), js_str(o, "source", js_str(o, "err", "")), js_str(o, "name", ""));
   j->out = o; j->deliver = 1; j->refs++; /* delivered on the next tick: never inside trailer_find */
 }
@@ -168,8 +176,8 @@ static void on_hls(int st, const unsigned char *body, size_t len, void *ud) {
 }
 static void reply(Job *j, cJSON *o) {
   if (j->sent) { cJSON_Delete(o); return; }
-  if (*js_str(o, "hls", "") && !j->lq) { HlsReq *r = malloc(sizeof *r); r->j = j; r->o = o; j->refs++;
-    net_get_timeout(js_str(o, "hls", ""), 4000, on_hls, r); return; }
+  if (*js_str(o, "hls", "")) { HlsReq *r = malloc(sizeof *r); r->j = j; r->o = o; j->refs++;
+    net_get_timeout(js_str(o, "hls", ""), j->lq ? 2500 : 4000, on_hls, r); return; } /* (the background trailer plays its MP4: the stream is for the player, should it be opened full screen and sought in) */
   send(j, o);
 }
 
@@ -301,6 +309,7 @@ static cJSON *imdb_list(const cJSON *j) {
       else if (!strcmp(d, "DEF_240p") && !*lo) lo = u;
     }
     cJSON_AddStringToObject(v, "name", js_str(js_obj(n, "name"), "value", "Trailer")); cJSON_AddNumberToObject(v, "run", js_num(js_obj(n, "runtime"), "value", 0));
+    cJSON_AddStringToObject(v, "lang", js_str(js_obj(n, "name"), "language", "")); /* (what it is in, as IMDb says it: "en", "ja") */
     cJSON_AddBoolToObject(v, "trailer", strstr(ct, "trailer") != NULL);
     cJSON_AddStringToObject(v, "lo", lo); cJSON_AddStringToObject(v, "hi", hi); cJSON_AddStringToObject(v, "full", full); cJSON_AddStringToObject(v, "hls", hls);
     cJSON_AddItemToObject(v, "subs", subs);
@@ -329,7 +338,7 @@ static void on_imdb(int st, const unsigned char *body, size_t len, void *ud) {
   imdb_done(j, list); job_unref(j);
 }
 static void imdb_ask(Job *j) {
-  char q[512]; snprintf(q, sizeof q, "query{title(id:\"%s\"){primaryVideos(first:10){edges{node{name{value} runtime{value} contentType{id} playbackURLs{url mimeType videoDefinition} timedTextTracks{url type displayName{value}}}}}}}", j->imdb);
+  char q[512]; snprintf(q, sizeof q, "query{title(id:\"%s\"){primaryVideos(first:10){edges{node{name{value language} runtime{value} contentType{id} playbackURLs{url mimeType videoDefinition} timedTextTracks{url type displayName{value}}}}}}}", j->imdb);
   cJSON *b = cJSON_CreateObject(); cJSON_AddStringToObject(b, "query", q); char *body = cJSON_PrintUnformatted(b); cJSON_Delete(b);
   net_post_hdr_t(IMDB_GQL, body, "application/json", "x-imdb-client-name: imdb-web-next\nUser-Agent: Mozilla/5.0", 10000, on_imdb, j);
   free(body);
@@ -374,7 +383,7 @@ static void yt_captioned(Job *j) {
 }
 
 /* ---- the answer ------------------------------------------------------------------------------------ */
-static void imdb_reply(Job *j, const cJSON *v, const cJSON *subs) {
+static cJSON *imdb_obj(Job *j, const cJSON *v, const cJSON *subs) {
   const char *lo = js_str(v, "lo", ""), *hi = js_str(v, "hi", ""), *full = js_str(v, "full", "");
   const char *u = j->lq && bg_slow() ? (*lo ? lo : *hi ? hi : full) : (*full ? full : *hi ? hi : lo); /* (the background trailer too: bg_slow) */
   cJSON *o = cJSON_CreateObject(); cJSON_AddStringToObject(o, "url", u); cJSON_AddStringToObject(o, "hls", js_str(v, "hls", ""));
@@ -383,8 +392,9 @@ static void imdb_reply(Job *j, const cJSON *v, const cJSON *subs) {
     for (int i = 0; i < 3; i++) { if (all[i] == u || (*u && !strcmp(all[i], u))) { past = 1; continue; } if (past && *all[i]) cJSON_AddItemToArray(dn, cJSON_CreateString(all[i])); } }
   cJSON_AddStringToObject(o, "name", js_str(v, "name", "Trailer")); cJSON_AddNumberToObject(o, "runtime", js_num(v, "run", 0)); cJSON_AddStringToObject(o, "source", "imdb");
   cJSON_AddItemToObject(o, "subs", subs ? cJSON_Duplicate(subs, 1) : cJSON_CreateArray());
-  reply(j, o);
+  return o;
 }
+static void imdb_reply(Job *j, const cJSON *v, const cJSON *subs) { reply(j, imdb_obj(j, v, subs)); }
 static cJSON *err_obj(const char *e) { cJSON *o = cJSON_CreateObject(); cJSON_AddStringToObject(o, "err", e); return o; }
 static void on_yt_url(Job *j, const char *url, const char *err) {
   if (!*url) { reply(j, err_obj(*err ? err : "unavailable")); return; }
@@ -394,7 +404,7 @@ static void on_yt_url(Job *j, const char *url, const char *err) {
   cJSON_AddItemToObject(o, "subs", subs ? cJSON_Duplicate(subs, 1) : cJSON_CreateArray());
   reply(j, o);
 }
-static void decide(Job *j) {
+static void decide_any(Job *j) {
   const cJSON *list = j->imdbList; int nl = cJSON_GetArraySize(list), nc = cJSON_GetArraySize(j->caps);
   if (nl) {
     const cJSON *v0 = cJSON_GetArrayItem(list, 0), *s0 = js_arr(v0, "subs");
@@ -410,9 +420,77 @@ static void decide(Job *j) {
   if (!j->nyt) { reply(j, err_obj("unavailable")); return; }
   yt_resolve(j, j->yt[0], on_yt_url);
 }
+
+/* ---- in the viewer's language ------------------------------------------------------------------------
+   IMDb's trailers are in English, a few in the film's own language, and say which; hardly any is dubbed. The dubbed ones are
+   on Apple TV's public pages, one per country, each with the trailer of that country and its sound in named lists (so the
+   language is read, not guessed). Wikidata says which page is the title's: IMDb id -> its item -> the page's id. Every
+   answer is kept while the app runs, a missing one too. The choices are gone through in order; IMDb is asked meanwhile,
+   and is what plays when none has one. */
+enum { AM_IDLE, AM_ASK, AM_FOUND, AM_NONE };
+#define AM_SECS 8.0 /* for the whole title: past it, IMDb's */
+#define WD "https://www.wikidata.org/w/api.php?format=json&action="
+typedef struct { Job *j; unsigned gen; char imdb[24], store[4], lang[8], item[24]; int show; } AmReq;
+static void lang_step(Job *j);
+static void am_done(AmReq *r, int st) { Job *j = r->j; if (r->gen == j->amGen && j->amSt == AM_ASK) { j->amSt = st; fprintf(stderr, "[trailer] %s in \"%s\": %s\n", r->imdb, r->lang, st == AM_FOUND ? "its page has one" : "none on its page"); lang_step(j); } free(r); job_unref(j); }
+static void am_get(AmReq *r, const char *url, int ms, NetCb cb) { net_get_timeout(url, ms, cb, r); }
+static void on_am_master(int st, const unsigned char *body, size_t len, void *ud) {
+  AmReq *r = ud; Job *j = r->j; char pl[8192]; int k = 0; (void)len;
+  if (r->gen == j->amGen && st >= 200 && st < 300) { int slow = j->lq && bg_slow(); k = trl_playlist((const char *)body, r->lang, slow ? 1280 : 1920, slow ? 3e6 : j->lq ? 6e6 : 9e6, pl, sizeof pl); }
+  if (k > 0) { free(j->own); j->own = strdup(pl); }
+  am_done(r, k > 0 && j->own ? AM_FOUND : AM_NONE); }
+static void am_key(const AmReq *r, char *out, size_t cap) { snprintf(out, cap, "%s|%s", r->imdb, r->store); }
+static void on_am_page(int st, const unsigned char *body, size_t len, void *ud) {
+  AmReq *r = ud; char u[2048] = "", key[48]; (void)len; am_key(r, key, sizeof key);
+  if (st >= 200 && st < 300) { trl_page_trailer((const char *)body, u, sizeof u); memo_put(amUrls, key, cJSON_CreateString(u)); }
+  else if (st == 404) memo_put(amUrls, key, cJSON_CreateString("")); /* (not in that country) */
+  if (u[0]) am_get(r, u, 5000, on_am_master); else am_done(r, AM_NONE); }
+static int am_id_ok(const char *s) { if (strncmp(s, "umc.cmc.", 8) || !s[8] || strlen(s) > 60) return 0; for (s += 8; *s; s++) if (!((*s >= 'a' && *s <= 'z') || (*s >= '0' && *s <= '9'))) return 0; return 1; }
+static void am_page(AmReq *r) { /* the title's page id known (or that it has none) */
+  const cJSON *c = memo_get(amIds, r->imdb, 1e9), *known; const char *id = js_str(c, "id", ""); char key[48], u[200]; am_key(r, key, sizeof key);
+  if (!*id) { am_done(r, AM_NONE); return; }
+  if ((known = memo_get(amUrls, key, 6 * 3600))) { if (*known->valuestring) am_get(r, known->valuestring, 5000, on_am_master); else am_done(r, AM_NONE); return; }
+  snprintf(u, sizeof u, "https://tv.apple.com/%s/%s/%s", r->store, js_bool(c, "show", 0) ? "show" : "movie", id); am_get(r, u, 7000, on_am_page); }
+static void am_id_put(AmReq *r, const char *id) { cJSON *o = cJSON_CreateObject(); cJSON_AddStringToObject(o, "id", id); cJSON_AddBoolToObject(o, "show", r->show); memo_put(amIds, r->imdb, o); }
+static void am_claim(AmReq *r);
+static void on_am_claim(int st, const unsigned char *body, size_t len, void *ud) {
+  AmReq *r = ud; cJSON *a = st >= 200 && st < 300 ? net_json(body) : NULL; (void)len; if (!a) { am_done(r, AM_NONE); return; }
+  const cJSON *c = cJSON_GetArrayItem(js_arr(js_obj(a, "claims"), r->show ? "P9751" : "P9586"), 0); char id[64]; cpy(id, sizeof id, js_str(js_obj(js_obj(c, "mainsnak"), "datavalue"), "value", "")); net_json_free(a);
+  if (am_id_ok(id)) { am_id_put(r, id); am_page(r); }
+  else if (!r->show) { r->show = 1; am_claim(r); } /* (not a film: a series) */
+  else { am_id_put(r, ""); am_done(r, AM_NONE); } }
+static void am_claim(AmReq *r) { char u[240]; snprintf(u, sizeof u, WD "wbgetclaims&property=%s&entity=%s", r->show ? "P9751" : "P9586", r->item); am_get(r, u, 5000, on_am_claim); }
+static void on_am_item(int st, const unsigned char *body, size_t len, void *ud) {
+  AmReq *r = ud; cJSON *a = st >= 200 && st < 300 ? net_json(body) : NULL; (void)len; const cJSON *q = js_obj(a, "query"); const char *t = js_str(cJSON_GetArrayItem(js_arr(q, "search"), 0), "title", "");
+  int ok = t[0] == 'Q' && strlen(t) < sizeof r->item && strspn(t + 1, "0123456789") == strlen(t + 1), answered = q != NULL; if (ok) cpy(r->item, sizeof r->item, t); net_json_free(a);
+  if (ok) am_claim(r); else { if (answered) am_id_put(r, ""); am_done(r, AM_NONE); } }
+/* asked for the language looked for now, unless that country's page is no use */
+static void am_ask(Job *j) {
+  const TrlLang *l = trl_lang(j->want[j->wi]); double t = now_s(); if (!j->amBy) j->amBy = t + AM_SECS;
+  if (!l || !l->store[0] || !valid_tt(j->imdb, 5, 10) || t >= j->amBy) { j->amSt = AM_NONE; return; }
+  j->amSt = AM_ASK; AmReq *r = calloc(1, sizeof *r); r->j = j; j->refs++; r->gen = ++j->amGen; cpy(r->imdb, sizeof r->imdb, j->imdb); cpy(r->store, sizeof r->store, l->store); cpy(r->lang, sizeof r->lang, l->tag);
+  if (memo_get(amIds, r->imdb, 1e9)) { am_page(r); return; }
+  char u[240]; snprintf(u, sizeof u, WD "query&list=search&srlimit=1&srprop=&srsearch=haswbstatement:P345=%s", r->imdb); am_get(r, u, 5000, on_am_item); }
+/* IMDb's best trailer in that language (its own region's before another's) */
+static const cJSON *imdb_in(const Job *j, const char *want) { const cJSON *v, *b = NULL; int best = 0; cJSON_ArrayForEach(v, j->imdbList) { int m = js_bool(v, "trailer", 0) ? trl_match(js_str(v, "lang", ""), want) : 0; if (m > best) { best = m; b = v; } } return b; }
+static void lang_step(Job *j) {
+  if (j->sent || j->got < 2 || j->wi > j->nwant) return;
+  for (; j->wi < j->nwant; j->wi++, j->amSt = AM_IDLE) {
+    const char *w = j->want[j->wi]; if (!strcmp(w, TRL_ORIG)) break;
+    const cJSON *v = imdb_in(j, w), *v0 = cJSON_GetArrayItem(j->imdbList, 0);
+    if (v) { j->amGen++; if (v == v0) break; /* (the one picked anyway, with the captions it finds) */ j->wi = j->nwant + 1; imdb_reply(j, v, js_arr(v, "subs")); return; }
+    if (j->amSt == AM_IDLE) { int at = j->wi; am_ask(j); if (j->wi != at || j->sent) return; } /* (answered at once, from what is kept: this went on from there) */
+    if (j->amSt == AM_ASK) return;
+    if (j->amSt == AM_FOUND && j->own) { cJSON *o = v0 ? imdb_obj(j, v0, NULL) : cJSON_CreateObject(); /* (IMDb's kept beside it, should it fail) */
+      cJSON_AddStringToObject(o, "own", j->own); cJSON_DeleteItemFromObjectCaseSensitive(o, "name"); cJSON_DeleteItemFromObjectCaseSensitive(o, "runtime"); cJSON_DeleteItemFromObjectCaseSensitive(o, "source");
+      cJSON_AddStringToObject(o, "name", "Trailer"); cJSON_AddStringToObject(o, "source", "apple"); j->wi = j->nwant + 1; reply(j, o); return; } }
+  j->wi = j->nwant + 1; decide_any(j);
+}
+static void decide(Job *j) { lang_step(j); }
 static void with_yt(Job *j) {
   j->got = 0;
   if (j->nyt && !j->lq) yt_captioned(j); else { j->caps = cJSON_CreateArray(); j->capsFired = 1; j->got++; } /* no captions to match: no timer either */
+  if (j->nwant && !j->amSt && trl_lang(j->want[0]) && strcmp(j->want[0], "en")) am_ask(j); /* (beside IMDb, which has the English ones) */
   imdb_trailers(j);
 }
 
@@ -448,7 +526,9 @@ static void cinemeta_yt(Job *j) {
 /* ---- the API ----------------------------------------------------------------------------------------- */
 unsigned trailer_find(const char *imdbId, const char *ytIds, int lowQuality, TrailerCb cb, void *ud) {
   Job *j = calloc(1, sizeof *j); j->tok = nextTok++; j->lq = !!lowQuality; j->cb = cb; j->ud = ud; j->refs = 1; j->next = jobs; jobs = j;
-  cpy(j->imdb, sizeof j->imdb, imdbId); snprintf(j->key, sizeof j->key, "%s|%s|%d", j->imdb, ytIds ? ytIds : "", j->lq);
+  cpy(j->imdb, sizeof j->imdb, imdbId);
+  if (j->imdb[0]) j->nwant = trl_choices(i18n_lang(), store_get("trailerLang1", "auto"), store_get("trailerLang2", "eng"), store_get("trailerLang3", TRL_ORIG), j->want);
+  { char lk[TRL_MAX * 8 + 4] = ""; for (int i = 0; i < j->nwant; i++) { size_t l = strlen(lk); snprintf(lk + l, sizeof lk - l, "%s%s", i ? "," : "", j->want[i]); } snprintf(j->key, sizeof j->key, "%s|%s|%d|%s", j->imdb, lk, j->lq, ytIds ? ytIds : ""); }
   j->deadline = now_s() + 20; /* the TV can be busy (app start): slow beats failed, but never a hang on a dead upstream */
   const cJSON *tc = memo_get(trCache, j->key, 1800);
   if (tc) { j->sent = 1; j->out = cJSON_Duplicate(tc, 1); j->deliver = 1; j->refs++; }
@@ -485,6 +565,7 @@ void trailer_tick(void) {
     if (!j->sent && t >= j->deadline) { send(j, err_obj("timeout")); deliver(j); j->refs--; }
     if (j->imdbRetryAt && t >= j->imdbRetryAt) { j->imdbRetryAt = 0; imdb_ask(j); }
     if (j->caps && !j->capsFired && t >= j->capsCapAt) caps_fin(j);
+    if (j->amSt == AM_ASK && t >= j->amBy) { j->amGen++; j->amSt = AM_NONE; fprintf(stderr, "[trailer] %s: its page took too long\n", j->imdb); lang_step(j); }
     n = j->next; job_unref(j);
   }
 }
