@@ -34,9 +34,12 @@ static int bad;
 #define CHECK(c, ...) do { if (!(c)) { bad++; printf("FAIL "); printf(__VA_ARGS__); printf("\n"); } } while (0)
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 
+static char want[256][16];
+static int speaks(int k, int c) { return c % 3 != 2 || !k || !strcmp(want[k], "ita"); } /* (as make.py writes them) */
+
 int main(int argc, char **argv) {
   if (argc < 3) return 2; film = argv[1];
-  static char want[256][16]; int nw = 0; FILE *f = fopen(argv[2], "r"); if (!f) return 2; while (nw < 256 && fscanf(f, "%15s", want[nw]) == 1) nw++; fclose(f);
+  int nw = 0; FILE *f = fopen(argv[2], "r"); if (!f) return 2; while (nw < 256 && fscanf(f, "%15s", want[nw]) == 1) nw++; fclose(f);
   mkv = mkv_open("http://film/", 0, 0); double t0 = now();
   while (mkv_state(mkv) == MKV_STARTING && now() - t0 < 20) usleep(20000);
   CHECK(mkv_state(mkv) == MKV_HARVESTING, "the file isn't read: %s", mkv_error(mkv));
@@ -48,11 +51,11 @@ int main(int argc, char **argv) {
   int missing[256] = { 0 }, total = 0;
   for (int c = 0; c < 12; c++) { double t = 3 + c * 4; mkv_set_pos(mkv, t, 60); double at = now(); int left = nw;
     while (left && now() - at < 3) { left = 0;
-      for (int k = 0; k < nw; k++) { MkvLine l[4]; char tb[512]; if (!mkv_lines_at(mkv, k, t, l, 4, tb, sizeof tb)) left++; }
+      for (int k = 0; k < nw; k++) { MkvLine l[4]; char tb[512]; if (speaks(k, c) && !mkv_lines_at(mkv, k, t, l, 4, tb, sizeof tb)) left++; }
       if (left) usleep(50000); }
-    for (int k = 0; k < nw; k++) { MkvLine l[4]; char tb[512], w[64]; int n = mkv_lines_at(mkv, k, t, l, 4, tb, sizeof tb); snprintf(w, sizeof w, "%s %d line %d", want[k], k, c);
+    for (int k = 0; k < nw; k++) { MkvLine l[4]; char tb[512], w[64]; if (!speaks(k, c)) continue; int n = mkv_lines_at(mkv, k, t, l, 4, tb, sizeof tb); snprintf(w, sizeof w, "%s %d line %d", want[k], k, c);
       if (!n || strcmp(l[0].t, w)) { missing[k]++; total++; } } }
-  for (int k = 0; k < nw; k++) if (missing[k]) printf("  track %d (%s): %d of 12 lines missing\n", k + 1, want[k], missing[k]);
+  for (int k = 0; k < nw; k++) if (missing[k]) printf("  track %d (%s): %d lines missing\n", k + 1, want[k], missing[k]);
   CHECK(!total, "%d lines missing", total);
   mkv_close(mkv); printf(bad ? "%d failed\n" : "all ok\n", bad); return bad != 0;
 }
