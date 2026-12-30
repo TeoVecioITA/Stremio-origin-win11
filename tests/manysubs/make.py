@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The films of tests/manysubs: a minute of small video and one subtitle track per language, all speaking at the same
-moments, as the streaming services' releases have them. Usage: make.py <folder>
+"""The films of tests/manysubs: a minute of small video and one subtitle track per language, speaking at the same
+moments, as the streaming services' releases have them; at a few of them only English and Italian do. Usage: make.py <folder>
   grouped.mkv  muxed by ffmpeg: the index names every track of a moment in ONE CuePoint
   single.mkv   muxed by mkvmerge (when it is installed): a CuePoint per track
   tracks.txt   each track's language, in the file's order"""
@@ -9,6 +9,7 @@ import os, shutil, subprocess, sys
 LANGS = ("eng eng ara bul cat ces dan ger gre spa spa est fin fre fre heb hin hrv hun ind ita jpn kor may nob dut pol "
          "por por rum rus slo slv swe tha tur ukr vie chi chi").split()
 CUES = 12
+ALONE = (0, LANGS.index("ita"))  # these two speak at every moment, the others not at each third one (a sign only some languages translate)
 
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
@@ -18,6 +19,7 @@ for k, lang in enumerate(LANGS):
     p = os.path.join(out, "%02d.srt" % k)
     with open(p, "w") as f:
         for c in range(CUES):
+            if c % 3 == 2 and k not in ALONE: continue
             f.write("%d\n%s --> %s\n%s %d line %d\n\n" % (c + 1, stamp(2 + c * 4), stamp(4 + c * 4), lang, k, c))
     srts.append(p)
 with open(os.path.join(out, "tracks.txt"), "w") as f:
