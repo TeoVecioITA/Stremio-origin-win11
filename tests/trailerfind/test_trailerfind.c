@@ -37,7 +37,7 @@ static const char *answer(const char *u) {
   if (strstr(u, "list=search")) { amAsks++; CK(strstr(u, "P345=tt") != NULL); return wd; }
   if (strstr(u, "property=P9586")) { amAsks++; CK(strstr(u, "entity=Q42") != NULL); return film; }
   if (strstr(u, "property=P9751")) { amAsks++; return show; }
-  if (strstr(u, "tv.apple.com")) { amAsks++; CK(strstr(u, "/it/movie/umc.cmc.ab1") || strstr(u, "/it/show/umc.cmc.ab2") || strstr(u, "/fr/movie/umc.cmc.ab1")); return page; }
+  if (strstr(u, "tv.apple.com")) { amAsks++; CK(strstr(u, "/it/movie/umc.cmc.ab1") || strstr(u, "/it/show/umc.cmc.ab2") || strstr(u, "/fr/movie/umc.cmc.ab1") || strstr(u, "/jp/movie/umc.cmc.ab1")); return page; }
   if (strstr(u, "itunes.apple.com")) { amAsks++; return master; }
   if (strstr(u, "imdb/")) return "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=1920x800\nbest/v.m3u8\n";
   if (strstr(u, "cinemeta")) return "{\"meta\":{}}";
