@@ -21,6 +21,12 @@ jobs:
         run: |
           SB_ASAN=1 tests/manysubs/run.sh
           for f in build/manysubs/*.log; do echo "--- $f"; tail -5 "$f" | cut -c1-3000; done
+      - name: Trailers
+        run: |
+          SB_ASAN=1 bash tests/trailerlang/run.sh
+          SB_ASAN=1 bash tests/trailerfind/run.sh
+          bash tests/homeslots/run.sh
+          bash tests/profiles/run.sh
   package:
     runs-on: ubuntu-24.04
     env:
@@ -59,7 +65,7 @@ jobs:
           unzip -p official.tpk res/libstremioorigin.so > official.so; echo "the official library, by the same check:"; python3 tools/tizen-libcheck.py official.so || true
           unzip -p official.tpk tizen-manifest.xml; echo; unzip -p official.tpk res/appinfo.json
           convert tizentv/launcher-icon.png -color-matrix "0 0 1 0 1 0 1 0 0" tile.png # (red for violet)
-          python3 tools/ci/swap-library.py official.tpk build/tizen/libstremioorigin.so.stripped tile.png "$PKG" "$NAME" dist/origin-stremio-tizen-1.2.0.tpk
+          python3 tools/ci/swap-library.py official.tpk build/tizen/libstremioorigin.so.stripped tile.png "$PKG" "$NAME" dist/origin-stremio-tizen-1.2.0.tpk assets/i18n
           unzip -p dist/*.tpk tizen-manifest.xml; unzip -p dist/*.tpk res/appinfo.json
           unzip -l dist/*.tpk | tail -1; (cd dist && sha256sum *.tpk | tee SHA256SUMS)
       - uses: actions/upload-artifact@v4
