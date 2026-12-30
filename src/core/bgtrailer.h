@@ -5,6 +5,7 @@
 #ifndef SB_BGTRAILER_H
 #define SB_BGTRAILER_H
 #include "core/stremio.h"
+#include "core/trailer.h"
 
 typedef enum {
   BGT_OFF = 0,   /* nothing */
@@ -33,11 +34,14 @@ typedef struct {
 } BgtHooks;
 
 void bgt_init(const BgtHooks *h);
+const char *bgt_last_title(void);  /* the last title one was looked for, whatever it does now */
 const char *bgt_title(void);       /* the title whose trailer is on its way or playing ("" none) */
 void bgt_tick(const BgtView *v);    /* once a frame, from whatever screen is up */
 void bgt_key(void);                 /* any key or pointer action: it stops at once */
 void bgt_now(void);                 /* the next tick decides at once (not on its one-second beat): the Appearance studio's preview starts without the rest delay */
 void bgt_release_now(void);         /* the player is about to load: hidden and unloaded now, no fade */
+const Trailer *bgt_handoff(void);   /* the player takes the one playing as it plays (what it is: url is the one loaded): nothing hidden or let go; NULL when none shows */
+void bgt_handed_end(int back);      /* back: the player gave it back, still playing; else it is over (none starts again until a key) */
 void bgt_playing(void);             /* the backend shows its first frame */
 void bgt_ended(void);               /* it ended (or failed for good) */
 void bgt_failed(void);              /* it failed: before it shows, the next lower MP4 is tried (1080p -> 720p -> 480p); else as ended */

@@ -5,6 +5,7 @@
 #include "core/scrobble.h"
 #include "core/live.h"
 #include "screens/livepeek.h"
+#include "screens/btrailer.h"
 #include "screens/livehub.h"
 #include "ui/spoil.h"
 #include "ui/sound.h"
@@ -1392,6 +1393,13 @@ static void seek_by(int dir) {
 static int stripQuick; /* OK on a picture: the strip goes at once (the film is on its way there), not with the slow fade of letting go */
 static void commit_seek(void);
 static void commit_ok(void) { if (P.seekT >= 0 && P.seekScrub) stripQuick = 1; commit_seek(); }
+/* Home's trailer taken full screen is an MP4 that marks too few keyframes (a seek would start it over): the first seek
+   loads the same clip's stream instead, at that moment; the MP4 stays as the fallback */
+static double trSeekTo;
+static int tr_seekable(double t) {
+  if (!P.isTrailer || !P.adopt || P.isHls || P.altTried || !strstr(P.alt, ".m3u8")) return 0;
+  char mp4[sizeof P.url]; snprintf(mp4, sizeof mp4, "%s", P.url); snprintf(P.url, sizeof P.url, "%s", P.alt); snprintf(P.alt, sizeof P.alt, "%s", mp4);
+  P.isHls = 1; P.quiet = 0; P.live = 0; P.liveT0 = 0; P.steadyAt = 0; P.seekTxtUntil = 0; trSeekTo = t; fprintf(stderr, "[player] the trailer's stream, to seek in it\n"); video_load(P.url); return 1; }
 static void commit_seek(void) { if (P.seekT < 0) return; if (live_bcast()) { P.seekT = -1; return; } double t = P.seekT; P.seekT = -1;
   int scrub = P.seekScrub; P.seekScrub = 0;
   if (scrub && prev_enabled() && sp_active()) { double sh = sp_shown_t(); fprintf(stderr, "[seek] accuracy: the picture shown is %.1f s from where it lands (%.1f s; a picture every %.0f s, %d made)\n", sh >= 0 ? sh - t : 999, t, sp_slot(), sp_made()); double sn = sp_snap(t); if (fabs(sn - t) > 0.05) fprintf(stderr, "[seek] %.2f s lands on the shown picture's keyframe at %.2f s\n", t, sn); t = sn; scrub = 0; } /* (the picture shown: the film lands on it) */
@@ -1399,7 +1407,7 @@ static void commit_seek(void) { if (P.seekT < 0) return; if (live_bcast()) { P.s
     if (!atChap && mkv_key_before(mkv, t, 1.5, &k)) { fprintf(stderr, "[seek] %.2f s snapped to the keyframe at %.2f s (%d known)\n", t, k, mkv_key_count(mkv)); t = k; }
   }
   if (getenv("SB_SEEKSNAP")) { P.seekSnapAt = now_(); P.seekSnapT = t; } /* (SB_SEEKSNAP=0: the times only, for the comparison) */
-  fprintf(stderr, "[player] seek %.0f s -> %.0f s\n", video_time(), t); video_seek(t); P.seekTxtUntil = now_() + 0.9; } /* (the player's timeline in the log: each seek, from where to where) */
+  fprintf(stderr, "[player] seek %.0f s -> %.0f s\n", video_time(), t); if (tr_seekable(t)) return; video_seek(t); P.seekTxtUntil = now_() + 0.9; } /* (the player's timeline in the log: each seek, from where to where) */
 static void cancel_seek(void) { P.seekT = -1; P.skm = 0; P.skOn = 0; P.seekTxtUntil = 0; }
 
 /* ---- picture size, three states always in this order: Original (the whole picture), Fill (fills the screen: a file
@@ -2048,6 +2056,7 @@ static void back(void) {
   if (P.mode == 5) { int k = P.styK; pos_close(); if (!P.isTrailer) style_back(k); return; } /* Back: the tray again, on that style */
   if (P.mode == 6) { if (!hub_back()) { hub_close(); P.mode = 0; } return; }
   if (P.adopt && adoptFull && !P.failed && lpk_can_return(P.id) && (P.mode == 0 || P.mode == 1)) { hide_osd(); if (lpk_take_back(P.id)) { fprintf(stderr, "[player] back to All channels, the channel playing on behind it\n"); keepVideo = 1; adoptFull = 0; finish_close(); } else close_player(0, 0); return; } /* taken full screen from behind All channels: back there, playing on */
+  if (P.adopt && P.isTrailer && P.live && !P.failed && !P.ended && btr_can_return(P.id) && (P.mode == 0 || P.mode == 1)) { hide_osd(); if (plRate != 1) { plRate = 1; video_set_rate(1); } if (btr_take_back(P.id)) { keepVideo = 1; adoptFull = 0; finish_close(); } else close_player(0, 0); return; } /* Home's trailer opened full screen: back behind it, playing on */
   if (P.adopt && !P.failed && shrinkAt <= 0 && (P.live || growPending || growAt > 0) && lpk_can_return(P.id) && (P.mode == 0 || P.mode == 1)) { hide_osd(); grow_reverse(); return; } /* grown from its preview: back into the box, playing on */ /* the hub: from the channels up to the catalogs, then away */
   if (P.prompt.k && P.prompt.autoN) { P.prompt.autoN = 0; paint_prompt(); return; } /* a countdown running (skip, next episode): Back stops it, the controls up or not; the prompt stays */
   if (P.mode == 3) { dismiss_prompt(); return; }
@@ -2195,7 +2204,7 @@ static void start_video(void) {
   if (P.ps.on) { double fs = P.st.size > 0 ? P.st.size : P.size; ps_want(P.type, P.id, P.vid, best_dur(P.meta, P.type), P.url, fs); ps_hold(1); fprintf(stderr, "[player] its seek previews from a copy 2.5x lighter if one proves the same cut (the film %.1f GB%s)\n", fs / 1e9, film_heavy() ? ", heavy" : ""); } else ps_cancel(); /* (a light film: its own keyframes; a copy made ahead stops, never beside it) */
   P.pw.on = pw_wanted(); P.pw.held = 0; P.pw.t0 = now_(); P.pw.durAt = 0; P.pw.goAt = 0; P.pw.target = pw_target(); P.pw.eta = 0; P.pw.shown = 0; P.pw.etaShown = 0; P.pw.lastF = -1; P.pw.made = 0; P.pw.slips = 0; P.pw.holdT = 0; P.pw.gainAt = now_(); if (P.pw.on) fprintf(stderr, "[player] previews first: waiting for %d %% of them, the film loading meanwhile (OK plays at once)\n", P.pw.target);
   live_probe(); /* (after the load: video_set_live holds for this source) */
-  build_btns(); if (!P.adopt) apply_aspect(); P.res = res_of(P.sname);
+  trSeekTo = 0; build_btns(); if (!P.adopt || P.isTrailer) apply_aspect(); /* (Home's trailer: it was cut to the page's own frame) */ P.res = res_of(P.sname);
   if ((episodic() || (strcmp(P.type, "movie") && strcmp(P.type, "other") && strcmp(P.vid, P.id))) && !P.isTrailer && (!P.next.has || !P.videos)) { ask_meta(); P.metaRetryAt = now_() + 20; }
   if (!P.isHls && !P.isTrailer && !strncmp(P.url, "http", 4)) { static unsigned szTok; P.sizeTok = ++szTok; net_size(P.url, on_size, (void *)(uintptr_t)P.sizeTok); } /* asked once per stream */
   asssubs_close(); picsubs_close(); pics_tex_drop(); if (mkv) { prevspike_stop(); sp_close(); mkv_close(mkv); mkv = NULL; }
@@ -2303,7 +2312,7 @@ static void grow_reverse(void) {
 static float grow_k(void) { if (growPending) return 0; if (growAt <= 0) return 1; VidPlaneCaps c = video_plane_caps(); double t = now_() - growAt; if (c.cut) t -= 0.12; return ease_io(t / GROW_D); } /* (eased in and out: it leaves the box gently and lands gently) */
 static float shrink_k(void) { if (shrinkAt <= 0) return 0; return ease_io((now_() - shrinkAt) / SHRINK_D); }
 int player_page_morphing(void) { return P.open && (growPending || growAt > 0 || shrinkAt > 0); } /* a preview growing to the screen or shrinking back into its box */
-float player_page_alpha(void) { return growAt > 0 ? 1 - grow_k() : shrinkAt > 0 ? shrink_k() : 1; }
+float player_page_alpha(void) { if (P.open && P.adopt && P.isTrailer && !P.closing) return 1 - P.in.v; /* (Home's trailer opened full screen: the page fades off it) */ return growAt > 0 ? 1 - grow_k() : shrinkAt > 0 ? shrink_k() : 1; }
 /* switching channels full screen: the picture fades to black, stays black while the next one is found and loads (the
    corner pill says it), and the new picture fades up out of black once it runs; a switch that finds nothing fades
    the old one back */
@@ -2834,7 +2843,7 @@ void player_tick(float dt) {
   if (P.liveT0 && !P.autoAudDone && now_() - P.liveT0 < 15) { static double aAt; if (now_() - aAt > 0.5) { aAt = now_(); auto_audio(); } } /* (the player may list the file's tracks a moment after the first picture: asked again until it has, 15 s at most) */
   int goNow = P.pw.goAt && !video_settling() && video_state() == VID_PLAYING; /* (a held film started with Play now) */
   if (!P.live && P.started && (video_live() || goNow)) { /* (its own stream loading: while the best one is still being chosen, a picture running is the background trailer's, not its) */
-    if (!P.liveT0) { P.liveT0 = now_(); P.steadyAt = 0; apply_aspect(); try_resume(); auto_audio(); load_emb_tracks(); }
+    if (!P.liveT0) { P.liveT0 = now_(); P.steadyAt = 0; apply_aspect(); if (P.isTrailer && trSeekTo > 0) video_seek(trSeekTo); trSeekTo = 0; try_resume(); auto_audio(); load_emb_tracks(); }
     int steady = (video_state() == VID_PLAYING || paused()) && !video_settling(); if (!steady) P.steadyAt = 0; else if (!P.steadyAt) P.steadyAt = now_();
     if ((P.steadyAt && now_() - P.steadyAt > (P.quiet || goNow ? 0.06 : 0.35)) || now_() - P.liveT0 > 15) { /* (a channel switched to: up at its first frames) */ P.live = 1; pg_ask(); if (live_title()) { live_reach_set(P.id, 1); live_found_keep(P.id, &P.st); } /* (a channel: it really plays; its stream kept as the one that does) */ if (!live_title() && !P.isTrailer) { char raw[1100]; snprintf(raw, sizeof raw, "%s %s", P.sname, P.st.filename); best_fmt_played(best_fmt_of(raw)); } /* (a format that plays here: its refusals forgotten) */ fprintf(stderr, "[player] picture running after %.1f s%s\n", now_() - P.liveT0, goNow ? " (Play now: shown at once)" : ""); ctx_playing(); /* (what plays, for a crash report: never its title) */ if (resumeMsg[0]) { toast(resumeMsg, 2500, NULL); resumeMsg[0] = 0; }
       { static int tr; const char *e = getenv("SB_PLAY_TRAY"); if (e && !tr) { tr = 1; open_tray(!strcmp(e, "src") ? 2 : !strcmp(e, "eps") ? 1 : !strcmp(e, "aud") ? 3 : 4); } } } } /* (development: SB_PLAY_TRAY=src|eps|aud|subs opens that tray once the picture runs, for pictures of it) */
