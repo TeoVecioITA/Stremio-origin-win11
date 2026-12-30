@@ -58,7 +58,7 @@ int main(void) {
   /* every cut of it: nothing read past its end */
   { static char c[sizeof M]; for (size_t i = 0; i < sizeof M; i++) { memcpy(c, M, i); c[i] = 0; trl_playlist(c, "it", 1920, 6e6, p, sizeof p); } n++; }
   /* the list of pages by name */
-  { char k[82], f[8], c[3][64]; static const char *const N[][2] = { { "The Odyssey", "theodyssey" }, { "Fast & Furious", "fastfurious" }, { "Law and Order", "laworder" }, { "Rosemary\xe2\x80\x99s Baby", "rosemarysbaby" }, { "Ocean's Eleven", "oceanseleven" },
+  { char k[82], f[8], c[3][64]; static const char *const N[][2] = { { "The Odyssey", "theodyssey" }, { "tt1375666", "tt1375666" }, { "Fast & Furious", "fastfurious" }, { "Law and Order", "laworder" }, { "Rosemary\xe2\x80\x99s Baby", "rosemarysbaby" }, { "Ocean's Eleven", "oceanseleven" },
       { "L'Odyss\xc3\xa9" "e", "lodyssee" }, { "WALL\xc2\xb7" "E", "walle" }, { "Fu\xc3\x9f" "ball \xc5\x81\xc3\xb3" "d\xc5\xba", "fussballlodz" }, { "Andor", "andor" }, { "Command and", "command" }, { "\xe5\x8d\x83", "" }, { "", "" }, { "Am\\u00e9lie", "amelie" }, { "Mission: Impossible - Fallout", "missionimpossiblefallout" } };
     for (size_t i = 0; i < sizeof N / sizeof *N; i++) { trl_key(N[i][0], k, sizeof k); if (strcmp(k, N[i][1])) printf("%s -> %s\n", N[i][0], k); CK(!strcmp(k, N[i][1])); }
     { char big[400]; memset(big, 'a', 399); big[399] = 0; trl_key(big, k, sizeof k); CK(strlen(k) == 80); trl_key("abc", k, 3); CK(!strcmp(k, "ab")); trl_key("\xe5", k, sizeof k); trl_key("x\\u00", k, sizeof k); trl_key(NULL, k, sizeof k); CK(!k[0]); }

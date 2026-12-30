@@ -424,19 +424,18 @@ static void decide_any(Job *j) {
 /* ---- in the viewer's language ------------------------------------------------------------------------
    IMDb's trailers are in English, a few in the film's own language, and say which; hardly any is dubbed. The dubbed ones are
    on Apple TV's public pages, one per country, each with the trailer of that country and its sound in named lists (so the
-   language is read, not guessed). Wikidata says which page is the title's: IMDb id -> its item -> the page's id (too busy
-   to answer: asked once more). One it has no page for, often a new film, is looked for by name in the list of those pages
-   (AM_LIST: made every week from what Apple publishes for it), and its page has to agree on the year and who directed it. Every
-   answer is kept while the app runs, a missing one too. The choices are gone through in order; IMDb is asked meanwhile,
-   and is what plays when none has one. */
+   language is read, not guessed). Which page is the title's: a list says it (AM_LIST: made every week from what Apple publishes
+   for it and from Wikidata, tools/trailer-pages), by its IMDb id; one it hasn't under that, often a new film, by its name, and
+   then the page has to agree on the year and who directed it. (Wikidata itself is never asked from here: refusing or silent, it
+   took the time the pages need.) Every answer is kept while the app runs, a missing one too. The choices are gone through in
+   order; IMDb is asked meanwhile, and is what plays when none has one. */
 enum { AM_IDLE, AM_ASK, AM_FOUND, AM_NONE };
-#define AM_SECS 10.0 /* for the whole title: past it, IMDb's */
-#define WD "https://www.wikidata.org/w/api.php?format=json&action="
+#define AM_SECS 14.0 /* for the whole title: past it, IMDb's */
 #ifndef AM_LIST
 #define AM_LIST "https://raw.githubusercontent.com/TeoVecioITA/tizen/trailer-pages/v1/"
 #endif
 #define AM_CAND 6
-typedef struct { Job *j; unsigned gen; char imdb[24], store[4], lang[8], item[24]; int show, tries, listed, meta; char cand[AM_CAND][64]; int nc, ic; } AmReq; /* listed: by its name; cand: the pages of that name, ic: the one being read */
+typedef struct { Job *j; unsigned gen; char imdb[24], store[4], lang[8]; int show, tries, listed, meta; char cand[AM_CAND][64]; int nc, ic; } AmReq; /* listed: by its name; cand: the pages of that name, ic: the one being read */
 static void lang_step(Job *j);
 static void am_done(AmReq *r, int st) { Job *j = r->j; if (r->gen == j->amGen && j->amSt == AM_ASK) { j->amSt = st; fprintf(stderr, "[trailer] %s in \"%s\": %s\n", r->imdb, r->lang, st == AM_FOUND ? "its page has one" : "none on its page"); lang_step(j); } free(r); job_unref(j); }
 static void am_get(AmReq *r, const char *url, int ms, NetCb cb) { net_get_timeout(url, ms, cb, r); }
@@ -480,24 +479,15 @@ static void am_list(AmReq *r) {
 static void am_page(AmReq *r) { /* the title's page id known (or that it has none) */
   const cJSON *c = memo_get(amIds, r->imdb, 1e9), *known; const char *id = js_str(c, "id", ""); char key[48], u[200]; am_key(r, key, sizeof key);
   if ((known = memo_get(amUrls, key, 6 * 3600))) { if (*known->valuestring) am_get(r, known->valuestring, 5000, on_am_master); else am_done(r, AM_NONE); return; }
-  if (!*id) { am_list(r); return; } /* (none on Wikidata) */
+  if (!*id) { am_list(r); return; }
   snprintf(u, sizeof u, "https://tv.apple.com/%s/%s/%s", r->store, js_bool(c, "show", 0) ? "show" : "movie", id); am_get(r, u, 7000, on_am_page); }
 static void am_id_put(AmReq *r, const char *id) { cJSON *o = cJSON_CreateObject(); cJSON_AddStringToObject(o, "id", id); cJSON_AddBoolToObject(o, "show", r->show); memo_put(amIds, r->imdb, o); }
-static void am_claim(AmReq *r);
-static void on_am_claim(int st, const unsigned char *body, size_t len, void *ud) {
-  AmReq *r = ud; cJSON *a = st >= 200 && st < 300 ? net_json(body) : NULL; (void)len; if (!js_obj(a, "claims")) { net_json_free(a); r->j->amSoft = 1; am_list(r); return; } /* (busy) */
-  const cJSON *c = cJSON_GetArrayItem(js_arr(js_obj(a, "claims"), r->show ? "P9751" : "P9586"), 0); char id[64]; cpy(id, sizeof id, js_str(js_obj(js_obj(c, "mainsnak"), "datavalue"), "value", "")); net_json_free(a);
-  if (am_id_ok(id)) { am_id_put(r, id); am_page(r); }
-  else if (!r->show) { r->show = 1; am_claim(r); } /* (not a film: a series) */
-  else { am_id_put(r, ""); am_page(r); } }
-static void am_claim(AmReq *r) { char u[240]; snprintf(u, sizeof u, WD "wbgetclaims&property=%s&entity=%s", r->show ? "P9751" : "P9586", r->item); am_get(r, u, 5000, on_am_claim); }
-static void on_am_item(int st, const unsigned char *body, size_t len, void *ud) {
-  AmReq *r = ud; cJSON *a = st >= 200 && st < 300 ? net_json(body) : NULL; (void)len; const cJSON *q = js_obj(a, "query"); const char *t = js_str(cJSON_GetArrayItem(js_arr(q, "search"), 0), "title", "");
-  int ok = t[0] == 'Q' && strlen(t) < sizeof r->item && strspn(t + 1, "0123456789") == strlen(t + 1), answered = q != NULL; if (ok) cpy(r->item, sizeof r->item, t); net_json_free(a);
-  if (ok) am_claim(r); else if (answered) { am_id_put(r, ""); am_page(r); }
-  else if (!r->tries++ && r->gen == r->j->amGen && r->j->amBy - now_s() > AM_SECS - 3) { r->j->amAgain = r; r->j->amAgainAt = now_s() + 1.2; } /* (too busy: once more, in a moment) */
-  else { r->j->amSoft = 1; am_list(r); } }
-static void am_item(AmReq *r) { char u[240]; snprintf(u, sizeof u, WD "query&list=search&srlimit=1&srprop=&srsearch=haswbstatement:P345=%s", r->imdb); am_get(r, u, 4000, on_am_item); }
+static void on_am_id(int st, const unsigned char *body, size_t len, void *ud) {
+  AmReq *r = ud; (void)len;
+  if (st < 200 || st >= 300) { if (!r->tries++ && r->gen == r->j->amGen && r->j->amBy - now_s() > 7) { r->j->amAgain = r; r->j->amAgainAt = now_s() + 1.2; } /* (once more, in a moment) */ else { r->j->amSoft = 1; am_list(r); } return; }
+  for (r->show = 0; r->show < 2; r->show++) if (trl_list_find((const char *)body, r->imdb, r->show, r->store, r->cand, 1) && am_id_ok(r->cand[0])) { am_id_put(r, r->cand[0]); am_page(r); return; }
+  am_list(r); } /* (not under its id, or not in that country) */
+static void am_item(AmReq *r) { char f[8], u[200]; trl_list_file(r->imdb, f); snprintf(u, sizeof u, AM_LIST "%s.txt", f); am_get(r, u, 5000, on_am_id); }
 /* asked for the language looked for now, unless that country's page is no use */
 static void am_ask(Job *j) {
   const TrlLang *l = trl_lang(j->want[j->wi]); double t = now_s(); if (!j->amBy) j->amBy = t + AM_SECS;
