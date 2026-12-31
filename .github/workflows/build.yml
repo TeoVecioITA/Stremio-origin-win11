@@ -123,7 +123,7 @@ jobs:
           unzip -p official.tpk res/libstremioorigin.so > official.so; echo "the official library, by the same check:"; python3 tools/tizen-libcheck.py official.so || true
           unzip -p official.tpk tizen-manifest.xml; echo; unzip -p official.tpk res/appinfo.json
           convert tizentv/launcher-icon.png -color-matrix "0 0 1 0 1 0 1 0 0" tile.png # (red for violet)
-          python3 tools/ci/swap-library.py official.tpk build/tizen/libstremioorigin.so.stripped tile.png "$PKG" "$NAME" dist/origin-stremio-tizen-1.2.0.tpk assets/i18n
+          python3 tools/ci/swap-library.py official.tpk build/tizen/libstremioorigin.so.stripped tile.png "$PKG" "$NAME" dist/origin-stremio-tizen-1.2.0.tpk assets
           unzip -p dist/*.tpk tizen-manifest.xml; unzip -p dist/*.tpk res/appinfo.json
           unzip -l dist/*.tpk | tail -1; (cd dist && sha256sum *.tpk | tee SHA256SUMS)
       - uses: actions/upload-artifact@v4
