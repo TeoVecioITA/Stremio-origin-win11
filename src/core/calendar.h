@@ -1,7 +1,8 @@
 /* The Calendar tab's dates: the episodes of the Library's series (and of series watched before, saved or not), the
    release dates of the Library's films not watched yet, and the next film of a collection whose films were watched.
    Episodes: the addons whose catalogs take calendarVideosIds (Cinemeta's calendar-videos, as the official apps ask),
-   every 6 hours while the tab is used. Films: Cinemeta's release date, kept on this device (a date long past is asked
+   every 6 hours while the tab is used and when a series comes into the Library; one they do not know (an anime under
+   its own number) is asked of the addon that has its page. Films: Cinemeta's release date, kept on this device (a date long past is asked
    once). A collection's next film: TMDB's release date. Main thread only, never blocks: cal_tick moves it on. */
 #ifndef SB_CALENDAR_H
 #define SB_CALENDAR_H
