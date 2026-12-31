@@ -7,6 +7,7 @@
 #include "screens/whos.h"
 #include "core/profiles.h"
 #include "ui/face.h"
+#include "ui/facepic.h"
 #include "screens/homeedit.h"
 #include "screens/pstudio.h"
 #include "screens/board.h"
