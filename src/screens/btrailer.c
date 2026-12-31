@@ -1,5 +1,6 @@
 #include "screens/btrailer.h"
 #include "core/away.h"
+#include "core/keys.h"
 #include "screens/player.h"
 #include "screens/saver.h"
 #include "screens/board.h"

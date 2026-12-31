@@ -23,7 +23,7 @@ static void h_unload(void *ud) { (void)ud; unloads++; }
 static Item it; static double lastKey; static BgtView v;
 static void run(double s) { for (double e = T0 + s; T0 < e; T0 += 0.05) { v.idle = (float)(T0 - lastKey); bgt_tick(&v); } }
 static void key(void) { lastKey = T0; bgt_key(); }
-static void showing(void) { key(); run(12); loads = hides = unloads = 0; key(); run(7); OK(bgt_state() == BGT_LOAD && loads == 1); bgt_playing(); OK(bgt_state() == BGT_SHOW); }
+static void showing(void) { key(); run(12); loads = hides = unloads = 0; key(); run(7); OK(bgt_state() == BGT_LOAD && loads == 1); bgt_playing(); OK(bgt_state() == BGT_SHOW); hides = unloads = 0; }
 
 static int near_(float a, float b, float e) { return fabsf(a - b) <= e; }
 static void framings(int vw, int vh, TzGeom a) {
