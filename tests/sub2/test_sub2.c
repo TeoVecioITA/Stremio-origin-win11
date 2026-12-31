@@ -20,6 +20,7 @@ const char *subs_lang_canon(const char *c, char *o, size_t n) { snprintf(o, n, "
 #define SB_W 1920
 typedef struct { int k, ls, i, on, spin; char lb[200], u[1024]; } TItem; typedef struct { TItem *items; int n; char title[64]; } TCol; typedef struct { float v; } Mo;
 typedef struct { int idx, forced; char lang[16]; } Emb;
+static int saidOn; static int said_on(void) { return saidOn; } /* ("What did they say?": subtitles for a moment, never a second one with them) */
 static struct { int isTrailer, embKnown, nEmb, mkvTracksOk, nExt, nAdx, extLoading, adxLoading, s2Done, live, mode; double subDelay; char curSub[300]; Emb emb[8]; SubEntry *ext, *adx; struct { char lang[24]; } pick; Mo s2Y; } P;
 static unsigned char embKind[EMB_MAX]; static MkvSession *mkv = (MkvSession *)&P; static double nowV; static double video_time(void) { return nowV; }
 static TItem *col_add(TCol *c, int k) { c->items = realloc(c->items, (size_t)(c->n + 1) * sizeof *c->items); TItem *x = &c->items[c->n++]; memset(x, 0, sizeof *x); x->k = k; return x; }

@@ -2212,7 +2212,7 @@ static int said_choose(void) { /* the subtitles for it, on; 0 none in this film 
   const char *want[4] = { js_str(show_pref(), "sl", ""), want_sub(), i18n_lang(), spoken }; int r = said_pick(l, n, want, 4, lang_match); if (r < 0) return 0;
   if (r < 100000) set_emb_sub(P.emb[r].idx); else set_ext_sub(r / 100000, &(r < 200000 ? P.ext : P.adx)[r % 100000]); return strcmp(P.curSub, "off") != 0; }
 static void said_go(void) {
-  if (!P.live || P.closing || P.ended || P.isTrailer || live_title() || dur() <= 0) return; if (P.seekT >= 0) cancel_seek(); double t = video_time(), from = t > SAID_BACK ? t - SAID_BACK : 0;
+  if (!P.live || P.closing || P.ended || P.pw.on || P.isTrailer || live_title() || dur() <= 0) return; if (P.seekT >= 0) cancel_seek(); double t = video_time(), from = t > SAID_BACK ? t - SAID_BACK : 0;
   if (!said_again(t, from) && !strcmp(P.curSub, "off")) { if (said_choose()) { said_begin(t, from); snprintf(SD.sub, sizeof SD.sub, "%s", P.curSub); toast(T("Subtitles for this bit only"), 2500, NULL); } else toast(T("No subtitles found for this one"), 2500, NULL); }
   if (P.mode == 1 || P.mode == 3) hide_osd(); seek_playback(from); if (said_on() && SL.wait) { SD.hold = 1; SD.holdAt = now_(); if (!paused()) video_pause(); } else if (paused()) play_on();
   fprintf(stderr, "[said] back to %.0f s (%s)\n", from, said_on() ? "subtitles for this bit" : "the subtitles as they are"); }
