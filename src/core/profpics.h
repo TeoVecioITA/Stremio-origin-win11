@@ -21,7 +21,8 @@ void    pp_free(PpList *l);
 int     pp_find(const PpList *l, const char *pic, int *set, int *title, int *chr); /* where a picture is in the list */
 
 int pic_url_ok(const char *u);                         /* http(s)://, no spaces or control characters, short enough to keep */
-enum { PIC_NONE, PIC_STILL, PIC_GIF, PIC_PAGE };
+enum { PIC_NONE, PIC_STILL, PIC_GIF, PIC_PAGE, PIC_WEBPS }; /* WEBPS: a moving WebP, which the app does not draw */
 int pic_kind(const unsigned char *b, size_t n);        /* what the bytes are: a picture the app draws, a GIF, a web page */
+int pic_as_gif(const char *url, char *out, size_t cap); /* the GIF beside a moving WebP (Giphy's pages show the WebP): ".webp" at the end of its path made ".gif"; 0: no such ending */
 int pic_page_image(const char *html, const char *base, char *out, size_t cap); /* the picture a page shows for itself (og:image) */
 #endif

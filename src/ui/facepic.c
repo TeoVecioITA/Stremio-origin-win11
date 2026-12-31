@@ -102,9 +102,10 @@ const PpList *facepic_list(void) {
 int facepic_list_failed(void) { return !list && failAt >= 0; }
 
 /* ---- a link from the phone ---- */
-typedef struct { char url[PIC_URL]; int page; void (*cb)(int, const char *, void *); void *ud; } Check;
+typedef struct { char url[PIC_URL]; int page, gif; void (*cb)(int, const char *, void *); void *ud; } Check;
 static void on_check(int st, const unsigned char *body, size_t len, void *ud) { Check *c = ud; int k = st >= 200 && st < 300 ? pic_kind(body, len) : st == 413 ? PIC_NONE : PIC_FAR; char u[PIC_URL];
   if (k == PIC_PAGE) { if (!c->page && pic_page_image((const char *)body, c->url, u, sizeof u)) { c->page = 1; snprintf(c->url, sizeof c->url, "%s", u); net_get_max(c->url, PIC_BYTES, 40000, on_check, c); return; } k = PIC_NONE; } /* (once: a page's picture is a picture) */
+  if (k == PIC_WEBPS) { if (!c->gif && pic_as_gif(c->url, u, sizeof u)) { c->gif = 1; snprintf(c->url, sizeof c->url, "%s", u); net_get_max(c->url, PIC_BYTES, 40000, on_check, c); return; } k = PIC_NONE; }
   if (k == PIC_GIF) { char key[PIC_URL + 8]; gkey(c->url, key, sizeof key); cache_write(key, body, len); } /* (kept: it moves at once) */
   c->cb(k, c->url, c->ud); free(c); }
 void facepic_check(const char *url, void (*cb)(int, const char *, void *), void *ud) {

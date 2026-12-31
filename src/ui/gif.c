@@ -2,8 +2,7 @@
 #include "ui/gif.h"
 #include <stdlib.h>
 #include <string.h>
-#if defined(__GNUC__)
-#pragma GCC diagnostic push
+#if defined(__GNUC__) /* (to the end of the file: what of the decoder is not used here is only known there) */
 #pragma GCC diagnostic ignored "-Wunused-function"
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #endif
@@ -12,9 +11,6 @@
 #define STBI_ONLY_GIF
 #define STBI_NO_STDIO
 #include "stb_image.h"
-#if defined(__GNUC__)
-#pragma GCC diagnostic pop
-#endif
 
 struct Gif { const unsigned char *data; int len, frames, loops; stbi__context s; stbi__gif g; };
 static void rewind_(Gif *g) { STBI_FREE(g->g.out); STBI_FREE(g->g.background); STBI_FREE(g->g.history); memset(&g->g, 0, sizeof g->g); stbi__start_mem(&g->s, g->data, g->len); g->frames = 0; }
