@@ -64,6 +64,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: SB_ASAN=1 bash tests/profpics/run.sh
       - run: SB_ASAN=1 bash tests/picpage/run.sh
+      - run: SB_ASAN=1 bash tests/tmdbchoice/run.sh
       - name: This week's characters, as published
         run: curl -fsSL -m 20 -o v1.json https://raw.githubusercontent.com/TeoVecioITA/tizen/characters/v1.json && build/profpics_test v1.json
       - uses: actions/upload-artifact@v4
