@@ -65,6 +65,16 @@ jobs:
       - run: SB_ASAN=1 bash tests/profpics/run.sh
       - run: SB_ASAN=1 bash tests/picpage/run.sh
       - run: SB_ASAN=1 bash tests/tmdbchoice/run.sh
+      - run: SB_ASAN=1 bash tests/resample/run.sh
+      - name: Discover's catalogs
+        if: always()
+        run: SB_ASAN=1 bash tests/catpick/run.sh pages
+      - name: A picture moved in its circle
+        if: always()
+        run: bash tests/picframe/run.sh pages picture.png
+      - name: Those pages, to look at
+        if: always()
+        run: for f in pages/*.svg; do echo "@@ $(basename "$f") $(gzip -9c "$f" | base64 -w0)"; done
       - name: This week's characters, as published
         run: curl -fsSL -m 20 -o v1.json https://raw.githubusercontent.com/TeoVecioITA/tizen/characters/v1.json && build/profpics_test v1.json
       - uses: actions/upload-artifact@v4
