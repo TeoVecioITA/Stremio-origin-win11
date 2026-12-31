@@ -44,7 +44,8 @@ enum {
   HDRPIPE_FMT_DV_P7_MEL  = 5,
   HDRPIPE_FMT_DV_P7_FEL  = 6,
   HDRPIPE_FMT_DV_P81     = 7,
-  HDRPIPE_FMT_DV_OTHER   = 8
+  HDRPIPE_FMT_DV_OTHER   = 8,
+  HDRPIPE_FMT_DV_P84     = 9
 };
 
 /* Snapshot of Windows monitor HDR / Advanced Color capabilities */

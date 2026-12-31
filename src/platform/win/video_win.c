@@ -42,6 +42,12 @@ static HWND g_parent_hwnd;
 static HWND g_child_hwnd;
 static int g_child_registered;
 static int g_vo_gpu_next; /* 1 when g_mpv runs vo=gpu-next, 0 when vo=libmpv */
+static int g_vo_gpu_api_active; /* HDRPIPE_GPU_D3D11 or HDRPIPE_GPU_VULKAN */
+static int g_vo_fallback_stage; /* 0 = primary, 1 = retried vulkan, 2 = retried libmpv */
+static int g_vo_init_failed;    /* latched from mpv log when vo/gpu-next fails to init */
+static int g_vo_dv5_upgraded;   /* 1 after auto-upgrading SDR DV Profile 5 to vo=gpu-next */
+static int g_track_dv_profile;  /* dolby-vision-profile from selected video track in track-list */
+static int g_vparam_dv_profile; /* dolby-vision-profile from video-params (if exposed) */
 static char g_last_url[2048];
 
 /* ---- libmpv core state ---- */
@@ -435,7 +441,7 @@ static void copy_str(char *dst, size_t cap, const char *src) {
 static void parse_video_params_node(const mpv_node *node) {
   if (!node || node->format != MPV_FORMAT_NODE_MAP || !node->u.list) return;
   g_in.has_hdr10_plus = 0;
-  g_in.dv_profile = 0;
+  g_vparam_dv_profile = 0;
   g_in.el_type[0] = 0;
   for (int i = 0; i < node->u.list->num; i++) {
     const char *k = node->u.list->keys[i];
@@ -451,7 +457,7 @@ static void parse_video_params_node(const mpv_node *node) {
     else if (!strcmp(k, "w") && v->format == MPV_FORMAT_INT64) { g_raw_w = (int)v->u.int64; g_in.width = g_raw_w; }
     else if (!strcmp(k, "h") && v->format == MPV_FORMAT_INT64) { g_raw_h = (int)v->u.int64; g_in.height = g_raw_h; }
     else if ((!strcmp(k, "dolby-vision-profile") || !strcmp(k, "dv-profile")) && v->format == MPV_FORMAT_INT64) {
-      g_in.dv_profile = (int)v->u.int64;
+      g_vparam_dv_profile = (int)v->u.int64;
     } else if (!strcmp(k, "el-type") && v->format == MPV_FORMAT_STRING) {
       copy_str(g_in.el_type, sizeof g_in.el_type, v->u.string);
     } else if (!strcmp(k, "dv-el") && v->format == MPV_FORMAT_FLAG && v->u.flag) {
@@ -464,6 +470,7 @@ static void parse_video_params_node(const mpv_node *node) {
       g_in.has_hdr10_plus = 1;
     }
   }
+  g_in.dv_profile = g_vparam_dv_profile > 0 ? g_vparam_dv_profile : g_track_dv_profile;
 }
 
 static void parse_video_out_params_node(const mpv_node *node) {
@@ -490,7 +497,7 @@ static void parse_track_list_node(const mpv_node *tl) {
     if (it->format != MPV_FORMAT_NODE_MAP || !it->u.list) continue;
     const char *type = "", *lang = "", *title = "", *codec = "", *cdesc = "";
     int64_t tid = 0;
-    int sel = 0, forced = 0, chn = 2;
+    int sel = 0, forced = 0, chn = 2, dv_prof = 0;
     for (int j = 0; j < it->u.list->num; j++) {
       const char *k = it->u.list->keys[j];
       mpv_node *v = &it->u.list->values[j];
@@ -502,7 +509,9 @@ static void parse_track_list_node(const mpv_node *tl) {
       else if (!strcmp(k, "id") && v->format == MPV_FORMAT_INT64) tid = v->u.int64;
       else if (!strcmp(k, "selected") && v->format == MPV_FORMAT_FLAG) sel = v->u.flag;
       else if (!strcmp(k, "forced") && v->format == MPV_FORMAT_FLAG) forced = v->u.flag;
-      else if (!strcmp(k, "demux-channels") && v->format == MPV_FORMAT_STRING) {
+      else if ((!strcmp(k, "dolby-vision-profile") || !strcmp(k, "dv-profile") || !strcmp(k, "dolbyvision-profile")) && v->format == MPV_FORMAT_INT64) {
+        dv_prof = (int)v->u.int64;
+      } else if (!strcmp(k, "demux-channels") && v->format == MPV_FORMAT_STRING) {
         int c = atoi(v->u.string);
         if (c > 0) chn = c;
       } else if (!strcmp(k, "demux-channel-count") && v->format == MPV_FORMAT_INT64 && v->u.int64 > 0) {
@@ -511,6 +520,10 @@ static void parse_track_list_node(const mpv_node *tl) {
     }
     if (!strcmp(type, "video")) {
       video_tracks++;
+      if (sel && dv_prof > 0) {
+        g_track_dv_profile = dv_prof;
+        g_in.dv_profile = g_vparam_dv_profile > 0 ? g_vparam_dv_profile : g_track_dv_profile;
+      }
       if ((title[0] && (strcasestr(title, "enhancement") || strcasestr(title, "dovi") || strcasestr(title, "el"))) ||
           (video_tracks >= 2 && !strcasecmp(codec, "hevc"))) {
         has_el = 1;
@@ -701,12 +714,15 @@ static void destroy_mpv(void) {
   show_child_hwnd(0);
 }
 
-static int init_mpv_backend(int use_gpu_next) {
-  if (g_mpv && g_vo_gpu_next == use_gpu_next) return 1;
+static int init_mpv_backend_ex(int use_gpu_next, int force_gpu_api) {
+  int want_api = (force_gpu_api >= 0) ? force_gpu_api : cfg_gpu_api();
+  if (g_mpv && g_vo_gpu_next == use_gpu_next && (!use_gpu_next || g_vo_gpu_api_active == want_api)) return 1;
   if (g_mpv) destroy_mpv();
 
   refresh_display_info(1);
   g_vo_gpu_next = use_gpu_next ? 1 : 0;
+  g_vo_gpu_api_active = want_api;
+  g_vo_init_failed = 0;
 
   g_mpv = mpv_create();
   if (!g_mpv) return 0;
@@ -725,14 +741,16 @@ static int init_mpv_backend(int use_gpu_next) {
       g_vo_gpu_next = 0;
     } else {
       int64_t wid = (int64_t)(intptr_t)ch;
-      const char *api = (cfg_gpu_api() == HDRPIPE_GPU_VULKAN) ? "vulkan" : "d3d11";
-      const char *ctx = (cfg_gpu_api() == HDRPIPE_GPU_VULKAN) ? "winvk" : "d3d11";
+      const char *api = (want_api == HDRPIPE_GPU_VULKAN) ? "vulkan" : "d3d11";
+      const char *ctx = (want_api == HDRPIPE_GPU_VULKAN) ? "winvk" : "d3d11";
       mpv_set_option_string(g_mpv, "vo", "gpu-next");
       mpv_set_option(g_mpv, "wid", MPV_FORMAT_INT64, &wid);
       mpv_set_option_string(g_mpv, "gpu-api", api);
       mpv_set_option_string(g_mpv, "gpu-context", ctx);
       if (!strcmp(api, "d3d11")) {
-        mpv_set_option_string(g_mpv, "d3d11-output-mode", "composition");
+        /* Use window mode (NOT composition) so mpv derives swapchain dimensions
+           directly from the child HWND passed via wid (fixes "Failed to get height and width!"). */
+        mpv_set_option_string(g_mpv, "d3d11-output-mode", "window");
         mpv_set_option_string(g_mpv, "d3d11-output-format", "auto");
         mpv_set_option_string(g_mpv, "d3d11-output-csp", "auto");
         mpv_set_option_string(g_mpv, "d3d11-flip", "yes");
@@ -811,9 +829,15 @@ static int init_mpv_backend(int use_gpu_next) {
 
   if (!g_vo_gpu_next) ensure_render_ctx();
   video_win_sub_style(g_sub_delay);
-  fprintf(stderr, "[video] libmpv initialized (vo=%s hwdec=%s hdr_display=%d)\n",
-          g_vo_gpu_next ? "gpu-next" : "libmpv", init_hw, g_disp.hdr_enabled);
+  fprintf(stderr, "[video] libmpv initialized (vo=%s api=%s hwdec=%s hdr_display=%d)\n",
+          g_vo_gpu_next ? "gpu-next" : "libmpv",
+          g_vo_gpu_next ? (g_vo_gpu_api_active == HDRPIPE_GPU_VULKAN ? "vulkan" : "d3d11") : "angle",
+          init_hw, g_disp.hdr_enabled);
   return 1;
+}
+
+static int init_mpv_backend(int use_gpu_next) {
+  return init_mpv_backend_ex(use_gpu_next, -1);
 }
 
 /* ---- Public Runtime Control APIs ---- */
@@ -1077,6 +1101,11 @@ void video_live_rejoin(void) {
 void video_load(const char *url) {
   if (!url || !*url) return;
   snprintf(g_last_url, sizeof g_last_url, "%s", url);
+  g_vo_fallback_stage = 0;
+  g_vo_init_failed = 0;
+  g_vo_dv5_upgraded = 0;
+  g_track_dv_profile = 0;
+  g_vparam_dv_profile = 0;
   refresh_display_info(1);
   int need_gn = want_gpu_next_now();
   if (!g_mpv || g_vo_gpu_next != need_gn) {
@@ -1377,6 +1406,11 @@ void video_pump(void) {
         mpv_event_log_message *lm = (mpv_event_log_message *)ev->data;
         if (lm && lm->text) {
           fprintf(stderr, "[mpv/%s] %s", lm->prefix, lm->text);
+          if (strstr(lm->text, "Failed initializing any suitable GPU context") ||
+              strstr(lm->text, "Failed to get height and width") ||
+              strstr(lm->text, "Error opening/initializing the selected video_out")) {
+            g_vo_init_failed = 1;
+          }
           if (g_hp && g_hp->notify_dv_error && g_hp_ctx) {
             g_hp->notify_dv_error(g_hp_ctx, lm->text);
           }
@@ -1396,6 +1430,33 @@ void video_pump(void) {
         if (ef && ef->reason == MPV_END_FILE_REASON_EOF) {
           g_ended = 1;
         } else if (ef && ef->reason == MPV_END_FILE_REASON_ERROR) {
+          /* Automatic VO fallback: gpu-next/d3d11 -> gpu-next/vulkan -> libmpv (Never Black-Screens) */
+          if (g_vo_gpu_next && !g_has_media && g_last_url[0] &&
+              (g_vo_init_failed || ef->error == -16) && g_vo_fallback_stage < 2) {
+            char retry_url[2048];
+            snprintf(retry_url, sizeof retry_url, "%s", g_last_url);
+            int next_gn = 0, next_api = HDRPIPE_GPU_VULKAN;
+            if (g_vo_fallback_stage == 0 && g_vo_gpu_api_active == HDRPIPE_GPU_D3D11) {
+              g_vo_fallback_stage = 1;
+              next_gn = 1;
+              next_api = HDRPIPE_GPU_VULKAN;
+              fprintf(stderr, "[video] gpu-next/d3d11 failed (%d); retrying with gpu-next/vulkan...\n", ef->error);
+            } else {
+              g_vo_fallback_stage = 2;
+              next_gn = 0;
+              fprintf(stderr, "[video] gpu-next failed (%d); falling back to vo=libmpv...\n", ef->error);
+            }
+            if (init_mpv_backend_ex(next_gn, next_api)) {
+              g_active = 1; g_loading = 1; g_ended = 0; g_error = 0; g_err[0] = 0;
+              if (g_vo_gpu_next) { show_child_hwnd(1); g_ov_hud_until = SDL_GetTicks() + 4000u; ov_ensure(); }
+              else { ov_release(); show_child_hwnd(0); }
+              int flag = 0;
+              mpv_set_property(g_mpv, "pause", MPV_FORMAT_FLAG, &flag);
+              const char *rcmd[] = { "loadfile", retry_url, "replace", NULL };
+              mpv_command_async(g_mpv, 0, rcmd);
+              return;
+            }
+          }
           g_error = 1;
           snprintf(g_err, sizeof g_err, "%s", mpv_error_string(ef->error));
           fprintf(stderr, "[video] end error %d: %s\n", ef->error, g_err);
@@ -1514,6 +1575,31 @@ void video_pump(void) {
     g_last_eval_ms = now;
     refresh_display_info(0);
     evaluate_pipeline(0);
+    /* Auto-upgrade DV Profile 5 (or unknown DV without EL) to vo=gpu-next even with Windows HDR off,
+       since vo=libmpv (ANGLE GLES) cannot reliably reshape IPTPQc2 without libplacebo/gpu-next. */
+    if (!g_vo_gpu_next && !g_start_silent && g_parent_hwnd && !g_vo_dv5_upgraded &&
+        g_vo_fallback_stage == 0 && cfg_render_mode() == HDRPIPE_RENDER_AUTO && g_last_url[0] &&
+        (g_in.dv_profile == 5 ||
+         (g_in.dv_profile == 0 && !strcasecmp(g_in.colormatrix, "dolbyvision") && !g_in.has_dv_el_track))) {
+      char retry_url[2048];
+      snprintf(retry_url, sizeof retry_url, "%s", g_last_url);
+      g_vo_dv5_upgraded = 1;
+      fprintf(stderr, "[video] DV Profile %s detected on SDR display; upgrading auto renderer to vo=gpu-next...\n",
+              g_in.dv_profile == 5 ? "5" : "(unknown)");
+      if (init_mpv_backend_ex(1, -1)) {
+        g_active = 1; g_loading = 1; g_has_media = 0; g_ended = 0; g_error = 0; g_err[0] = 0;
+        g_track_dv_profile = 0; g_vparam_dv_profile = 0;
+        memset(&g_in, 0, sizeof g_in);
+        show_child_hwnd(1);
+        g_ov_hud_until = SDL_GetTicks() + 4000u;
+        ov_ensure();
+        int flag = 0;
+        mpv_set_property(g_mpv, "pause", MPV_FORMAT_FLAG, &flag);
+        const char *rcmd[] = { "loadfile", retry_url, "replace", NULL };
+        mpv_command_async(g_mpv, 0, rcmd);
+        return;
+      }
+    }
   }
   if (g_active && g_has_media && g_hud_dirty) {
     g_hud_dirty = 0;

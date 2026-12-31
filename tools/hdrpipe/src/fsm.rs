@@ -711,4 +711,32 @@ mod tests {
         assert!(crate::metadata::is_dv_init_error("[ffmpeg/video] hevc: Invalid RPU data, discarding"));
         assert!(!crate::metadata::is_dv_init_error("[vo/gpu-next] Dolby Vision Profile 8.1 detected"));
     }
+
+    #[test]
+    fn unknown_dv_profile_never_strips_and_never_guesses_p81() {
+        let mut sm = StateMachine::new();
+        let mut inp = base_input();
+        inp.dv_profile = 0;
+        write_cstr(&mut inp.colormatrix, "dolbyvision");
+        write_cstr(&mut inp.gamma, "pq");
+        inp.active_vo_gpu_next = 0;
+        inp.dv_render_error = 1;
+        inp.user_dv_mode = DV_FORCE_HDR10;
+        let p = sm.evaluate(&sdr_display(), &inp);
+        assert_eq!(p.format, HdrFormat::DvOther as i32);
+        assert_eq!(p.vf_strip_dv, 0, "Unknown DV profile must never strip dolbyvision=no");
+    }
+
+    #[test]
+    fn dv_p84_hlg_is_classified_and_not_stripped() {
+        let mut sm = StateMachine::new();
+        let mut inp = base_input();
+        inp.dv_profile = 8;
+        write_cstr(&mut inp.gamma, "hlg");
+        write_cstr(&mut inp.out_gamma, "hlg");
+        let p = sm.evaluate(&sdr_display(), &inp);
+        assert_eq!(p.format, HdrFormat::DvP84 as i32);
+        assert_eq!(p.vf_strip_dv, 0, "DV Profile 8.4 (HLG) must not strip to HDR10");
+        assert!(cstr_to_str(&p.badge).contains("DV Profile 8.4"));
+    }
 }

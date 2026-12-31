@@ -87,7 +87,7 @@ void format_hud_classify(const FormatRawInput *in, MediaBadgeState *out) {
     } else if (in->dv_profile == 5) {
       snprintf(out->video_sub, sizeof out->video_sub, "PROFILE 5");
     } else if (in->dv_profile == 8) {
-      snprintf(out->video_sub, sizeof out->video_sub, "PROFILE 8.1");
+      snprintf(out->video_sub, sizeof out->video_sub, is_hlg ? "PROFILE 8.4" : "PROFILE 8.1");
     }
   } else if (is_dv && in->vf_strip_dv) {
     out->video = VB_HDR10;

@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.2.2 — Direct3D 11 HDR Fix, Dolby Vision Profile 5 Fix & Safe Fallback
+
+*Fixes the three bugs reported in [Issue #1](https://github.com/nandanch19101-byte/Stremio-origin-win11/issues/1) by [@TeoVecioITA](https://github.com/TeoVecioITA).*
+
+### What's Fixed (Easy Summary)
+- **Fixed HDR Playback Failing on Default Settings (Direct3D 11):**
+  - Previously, playing HDR or Dolby Vision videos with **Direct3D 11** + **`gpu-next`** failed right away with `"Playback error"` (`Failed to get height and width!`) because `d3d11-output-mode=composition` could not read the video window size from `wid`.
+  - Switched Direct3D 11 output to **`d3d11-output-mode=window`** so `gpu-next` draws directly into the video window with the right dimensions and keeps the transparent **Blood** DirectComposition overlay floating on top.
+- **Automatic Renderer Fallback (Never Gets Stuck on Playback Error):**
+  - If **`gpu-next` + Direct3D 11** ever fails to open a video output on a GPU/driver, the player now automatically retries **`gpu-next` + Vulkan**, and if that also fails, falls back safely to **`libmpv`**.
+- **Fixed Dolby Vision Profile 5 Wrong Colours (Green/Blue) & Profile Labels:**
+  - Read `dolby-vision-profile` directly from the active video track in `track-list` (in addition to `video-params`), without letting `video-params` updates wipe it out.
+  - Stopped guessing **Profile 8.1** when the profile number is unknown (`dolbyvision` + `pq`), and never strip Dolby Vision (`dolbyvision=no`) for **Profile 5**, **Profile 8.4**, or **unknown DV profiles**.
+  - Properly classified **DV Profile 8.4** (HLG base layer) as **`DV Profile 8.4`** instead of `8.1` in both playback telemetry and the gold badge HUD.
+  - When Windows HDR is off and **Video renderer = Auto**, **Dolby Vision Profile 5** (and unknown DV without an enhancement layer) now automatically upgrades to **`gpu-next`** so `libplacebo` tone-maps IPTPQc2 colours accurately to SDR instead of relying on ANGLE OpenGL ES.
+- **Fixed Version Number in Windows Installed Apps:**
+  - Bumped `tools/installer_rs/Cargo.toml` from `2.1.0` to **`2.2.2`** so Windows Apps & Features displays the real installed version.
+
+### Credits & Thanks
+- **Bug Report & Test Matrix:** [@TeoVecioITA](https://github.com/TeoVecioITA) (detailed 4K HEVC HDR10 / DV P5 / P8.1 / P8.4 test report on RX 9070 XT in [Issue #1](https://github.com/nandanch19101-byte/Stremio-origin-win11/issues/1), using [Jellyfin test videos](https://repo.jellyfin.org/test-videos/)).
+- **Rust (`libhdrpipe.dll` & `libwinux.dll`):** HDR/Dolby Vision fallback state machine, window chrome/DPI engine, and Liquid-Glass installer (`eframe`/`egui`).
+- **Blood (`libd3d11_overlay.dll`):** D3D11 / DXGI / DirectComposition scRGB HDR overlay (`color` package).
+- **Windows WinRT SMTC (`libsbsmtc.dll`):** Native Windows 10/11 Control Center & media-key integration.
+- **Gold Format Badges:** [`djgenesis/badges`](https://github.com/djgenesis/badges) & [`djgenesis/stream`](https://github.com/djgenesis/stream).
+- **Video & Download Engines:** [`mpv`](https://mpv.io/), [`libplacebo`](https://libplacebo.org/), [`libdovi`](https://github.com/quietvoid/dovi_tool), [`FFmpeg`](https://ffmpeg.org/), [`FortoGraphy/prism-download-manager`](https://github.com/FortoGraphy/prism-download-manager) (MIT, © 2026 Jan Sechovec & Prism contributors).
+- **Core App & Ports:** [`stremio-origin/webos`](https://github.com/stremio-origin/webos), [`stremio-origin/android-phone`](https://github.com/stremio-origin/android-phone), [`slvjtr1/webos2`](https://github.com/slvjtr1/webos2), `nuvio-native-win11`, `nuvio-engine`, `libtorrent`.
+
 ## v2.2.1 — Window Resize Button, Control Center & 4K TV Scaling
 
 *Smoother window controls, Windows media controls support, and automatic screen scaling when switching between a 4K TV and a laptop screen.*

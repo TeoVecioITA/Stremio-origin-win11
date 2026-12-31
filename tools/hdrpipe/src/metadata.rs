@@ -12,13 +12,14 @@ pub enum HdrFormat {
     DvP7Fel = 6,
     DvP81 = 7,
     DvOther = 8,
+    DvP84 = 9,
 }
 
 impl HdrFormat {
     pub fn is_dv(self) -> bool {
         matches!(
             self,
-            Self::DvP5 | Self::DvP7Mel | Self::DvP7Fel | Self::DvP81 | Self::DvOther
+            Self::DvP5 | Self::DvP7Mel | Self::DvP7Fel | Self::DvP81 | Self::DvP84 | Self::DvOther
         )
     }
 
@@ -35,9 +36,10 @@ impl HdrFormat {
     }
 
     pub fn can_strip_dv_to_hdr10(self) -> bool {
-        // CRITICAL: Profile 5 uses IPTPQc2 with NO HDR10 base layer.
+        // CRITICAL: Never strip Dolby Vision for Profile 5 (IPTPQc2, no HDR10 base),
+        // Profile 8.4 (HLG base), or unknown/unreported profiles (DvOther).
         // Stripping dolbyvision=no on P5 produces corrupted green/magenta video.
-        matches!(self, Self::DvP7Mel | Self::DvP7Fel | Self::DvP81 | Self::DvOther)
+        matches!(self, Self::DvP7Mel | Self::DvP7Fel | Self::DvP81)
     }
 
     pub fn label(self) -> &'static str {
@@ -50,6 +52,7 @@ impl HdrFormat {
             Self::DvP7Mel => "DV Profile 7 MEL",
             Self::DvP7Fel => "DV Profile 7 FEL",
             Self::DvP81 => "DV Profile 8.1",
+            Self::DvP84 => "DV Profile 8.4",
             Self::DvOther => "Dolby Vision",
         }
     }
@@ -64,6 +67,7 @@ impl HdrFormat {
             Self::DvP7Mel => "DV P7 MEL",
             Self::DvP7Fel => "DV P7 FEL",
             Self::DvP81 => "DV P8.1",
+            Self::DvP84 => "DV P8.4",
             Self::DvOther => "DolbyVision",
         }
     }
@@ -78,6 +82,7 @@ pub fn classify_format(
     gamma: &str,
     colormatrix: &str,
 ) -> HdrFormat {
+    let is_hlg = gamma.eq_ignore_ascii_case("hlg") || gamma.eq_ignore_ascii_case("arib-std-b67");
     if dv_profile > 0 {
         return match dv_profile {
             5 => HdrFormat::DvP5,
@@ -88,21 +93,25 @@ pub fn classify_format(
                     HdrFormat::DvP7Mel
                 }
             }
-            8 => HdrFormat::DvP81,
+            8 => {
+                if is_hlg {
+                    HdrFormat::DvP84
+                } else {
+                    HdrFormat::DvP81
+                }
+            }
             _ => HdrFormat::DvOther,
         };
     }
 
-    // Fallback heuristic if mpv reports dolbyvision colorspace/matrix without profile int
+    // Fallback when mpv reports dolbyvision colormatrix without a profile integer:
+    // DO NOT guess Profile 8.1 because Profile 5 also reports dolbyvision + pq!
+    // Return DvOther (non-strippable) unless an EL track clearly indicates P7.
     if colormatrix.eq_ignore_ascii_case("dolbyvision") {
-        if gamma.eq_ignore_ascii_case("pq") {
-            return if has_dv_el_track {
-                HdrFormat::DvP7Fel
-            } else {
-                HdrFormat::DvP81
-            };
+        if has_dv_el_track {
+            return HdrFormat::DvP7Fel;
         }
-        return HdrFormat::DvP5;
+        return HdrFormat::DvOther;
     }
 
     if has_hdr10_plus {
@@ -110,7 +119,6 @@ pub fn classify_format(
     }
 
     let is_pq = gamma.eq_ignore_ascii_case("pq") || gamma.eq_ignore_ascii_case("smpte2084");
-    let is_hlg = gamma.eq_ignore_ascii_case("hlg") || gamma.eq_ignore_ascii_case("arib-std-b67");
     let is_2020 = primaries.eq_ignore_ascii_case("bt.2020") || primaries.eq_ignore_ascii_case("bt2020");
 
     if is_pq {
