@@ -18,9 +18,9 @@ GLuint img_get(const char *u, int w, int h, float *a) { (void)u; (void)w; (void)
 GLuint img_get_framed(const char *u, int s, const PicFrame *f, int ask, int *st) { (void)u; (void)s; (void)f; (void)ask; if (st) *st = 1; return 7; }
 float gfx_tex_fade(GLuint t) { (void)t; return 1; }
 void face_draw(unsigned s, int p, float x, float y, float d, const FaceLife *l, float a) { (void)s; (void)p; (void)l; (void)a; gfx_circle(x, y, d / 2, 0xff775533u); }
-void face_colors(int p, uint32_t *a, uint32_t *b) { (void)p; if (a) *a = 0xff775533u; if (b) *b = 0xff553322u; } uint32_t face_glow(int a, int b) { (void)a; (void)b; return 0xff9a7bf5u; }
+void face_colors(int p, uint32_t *a, uint32_t *b) { (void)p; if (a) *a = 0xff775533u; if (b) *b = 0xff553322u; } uint32_t face_glow(unsigned a, int b) { (void)a; (void)b; return 0xff9a7bf5u; }
 void ph_circle(float x, float y, float r) { gfx_circle(x, y, r, WHITE_A(20)); } void gfx_shadow(float x, float y, float w, float h, float r, float b, uint32_t c) { (void)x; (void)y; (void)w; (void)h; (void)r; (void)b; (void)c; }
-void orbs_push(Orbs *o, int w, float k) { (void)o; (void)w; (void)k; } int osk_height(void) { return 0; }
+void orbs_push(Orbs *o, int w, float k) { (void)o; (void)w; (void)k; } float osk_height(void) { return 0; }
 static const char *listJson; unsigned char *cache_read(const char *k, long age, size_t *n) { (void)k; (void)age; if (!listJson) return NULL; *n = strlen(listJson); return (unsigned char *)strdup(listJson); }
 static float shotX, shotY, shotW, shotH;
 static void show(const char *dir, const char *name) { char p[400]; snprintf(p, sizeof p, "%s/%s.svg", dir ? dir : "", name); svg_open(dir ? p : NULL); nhit = 0; draw_edit(0); svg_close();
