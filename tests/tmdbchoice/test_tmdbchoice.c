@@ -24,12 +24,13 @@ void httpd_set_key_handler(int (*fn)(const char *)) { (void)fn; }
 unsigned net_get_hdr(const char *u, const char *h, NetCb cb, void *ud) { (void)u; (void)h; (void)cb; (void)ud; return 0; }
 struct cJSON *net_json(const unsigned char *b) { return cJSON_Parse((const char *)b); }
 void net_json_free(struct cJSON *j) { cJSON_Delete(j); }
-#define TR "\"translations\":{\"translations\":[{\"iso_639_1\":\"it\",\"iso_3166_1\":\"IT\",\"data\":{\"title\":\"Il titolo\",\"name\":\"La serie\",\"overview\":\"La trama\"}}]}"
+/* (TMDB calls a film's name "title" and a series' "name") */
+#define TR(k, v) "\"translations\":{\"translations\":[{\"iso_639_1\":\"it\",\"iso_3166_1\":\"IT\",\"data\":{\"" k "\":\"" v "\",\"overview\":\"La trama\"}}]}"
 #define IM "\"images\":{\"logos\":[{\"file_path\":\"/logo.png\",\"iso_639_1\":\"it\"}],\"posters\":[{\"file_path\":\"/poster.jpg\",\"iso_639_1\":\"it\"}]}"
 unsigned char *net_fetch_sync_hdr(const char *u, const char *h, size_t *len, int *st, int ms) { (void)h; (void)ms; __sync_fetch_and_add(&asked, 1);
   const char *a = strstr(u, "/find/tt1000001") ? "{\"movie_results\":[{\"id\":1}],\"tv_results\":[]}" : strstr(u, "/find/tt2000002") ? "{\"movie_results\":[],\"tv_results\":[{\"id\":2}]}"
-    : strstr(u, "/movie/1?") ? "{\"id\":1,\"genres\":[{\"name\":\"Azione\"}]," TR "," IM "}"
-    : strstr(u, "/tv/2?") ? "{\"id\":2,\"genres\":[{\"name\":\"Dramma\"}],\"seasons\":[{\"season_number\":1,\"episode_count\":1}]," TR "," IM "}"
+    : strstr(u, "/movie/1?") ? "{\"id\":1,\"genres\":[{\"name\":\"Azione\"}]," TR("title", "Il titolo") "," IM "}"
+    : strstr(u, "/tv/2?") ? "{\"id\":2,\"genres\":[{\"name\":\"Dramma\"}],\"seasons\":[{\"season_number\":1,\"episode_count\":1}]," TR("name", "La serie") "," IM "}"
     : strstr(u, "/tv/2/season/1") ? "{\"episodes\":[{\"episode_number\":1,\"name\":\"Il primo\",\"overview\":\"Comincia\"}]}" : NULL;
   *st = a ? 200 : 404; *len = a ? strlen(a) : 0; return a ? (unsigned char *)strdup(a) : NULL; }
 
