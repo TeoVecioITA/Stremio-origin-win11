@@ -8,13 +8,13 @@
 #include <string.h>
 #include <strings.h>
 
-/* the streaming services: the code the catalog addons know them by ("streaming.nfx"), and the names a catalog may carry.
-   A longer name before the one it holds (Netflix Kids before Netflix) */
+/* the streaming services: the code the catalog addons know them by ("streaming.nfx"), and the names a catalog may carry
+   (of two in one title the longer: Netflix Kids, not Netflix) */
 typedef struct { const char *code, *name, *alias; uint32_t tint; } Plat;
 static const Plat PLAT[] = {
-  { "nfk", "Netflix Kids", NULL, 0xffb0122au }, { "nfx", "Netflix", NULL, 0xffb00610u }, { "amp", "Prime Video", "Amazon Prime", 0xff0b6fb8u }, { "dnp", "Disney+", "Disney Plus", 0xff123a9cu },
+  { "nfx", "Netflix", NULL, 0xffb00610u }, { "amp", "Prime Video", "Amazon Prime", 0xff0b6fb8u }, { "dnp", "Disney+", "Disney Plus", 0xff123a9cu },
   { "atp", "Apple TV+", "Apple TV", 0xff3a3a40u }, { "hbm", "HBO Max", "HBO", 0xff4a1fb0u }, { "pmp", "Paramount+", "Paramount Plus", 0xff0a4fd0u }, { "sky", "Sky Go", NULL, 0xff15489eu },
-  { "sst", "SkyShowtime", NULL, 0xff5a1f9eu }, { "cru", "Crunchyroll", NULL, 0xffc65a10u }, { "dpe", "Discovery+", "Discovery Plus", 0xff1a4a9au }, { "hlu", "Hulu", NULL, 0xff128a52u },
+  { "nfk", "Netflix Kids", NULL, 0xffb0122au }, { "sst", "SkyShowtime", NULL, 0xff5a1f9eu }, { "cru", "Crunchyroll", NULL, 0xffc65a10u }, { "dpe", "Discovery+", "Discovery Plus", 0xff1a4a9au }, { "hlu", "Hulu", NULL, 0xff128a52u },
   { "pcp", "Peacock", NULL, 0xff6a5a10u }, { "cpd", "Canal+", "Canal Plus", 0xff33333au }, { "mub", "MUBI", NULL, 0xff1d3a8au }, { NULL, "RaiPlay", "Rai Play", 0xff12509au },
   { NULL, "Mediaset Infinity", NULL, 0xff2a3f9eu }, { NULL, "TIMVISION", "TIM Vision", 0xff12409au }, { "crv", "Crave", NULL, 0xff1a5fa0u }, { "sta", "Starz", NULL, 0xff2a2a30u },
   { "bet", "BET+", NULL, 0xff7a1f6au }, { "crc", "Criterion Channel", NULL, 0xff4a4038u }, { "hid", "HIDIVE", NULL, 0xff0f7a96u }, { "cts", "Curiosity Stream", "CuriosityStream", 0xff9a5a12u },
@@ -52,8 +52,8 @@ static int has_words(const char *s, const char *needle) {
 static int has_text(const char *s, const char *needle) { size_t l = strlen(needle); for (; *s; s++) if (!strncasecmp(s, needle, l)) return 1; return 0; }
 static int plat_of(const char *id, const char *name) {
   if (!strncmp(id, "streaming.", 10)) { size_t l = strcspn(id + 10, "._:-"); for (int i = 0; i < NPLAT; i++) if (PLAT[i].code && strlen(PLAT[i].code) == l && !strncmp(id + 10, PLAT[i].code, l)) return i; }
-  for (int i = 0; i < NPLAT; i++) if (has_words(name, PLAT[i].name) || (PLAT[i].alias && has_words(name, PLAT[i].alias))) return i;
-  return -1; }
+  int best = -1; size_t len = 0; for (int i = 0; i < NPLAT; i++) for (int k = 0; k < 2; k++) { const char *w = k ? PLAT[i].alias : PLAT[i].name; if (w && strlen(w) > len && has_words(name, w)) { best = i; len = strlen(w); } }
+  return best; }
 static int is_anime(const char *id, const char *name, const char *type) {
   return !strncmp(type, "anime", 5) || !strncmp(id, "mal.", 4) || !strncmp(id, "anilist.", 8) || !strncmp(id, "kitsu", 5) || has_text(id, "anime") || has_text(name, "anime"); }
 static const char *genre_opt(const cJSON *cat, const Genre *g) { /* the option a catalog offers that genre under, NULL when it does not */
@@ -119,5 +119,6 @@ int fold_meta(const cJSON *meta, int ai, Fold *f, Fold **subs, int *nsubs) {
 void fold_row_title(const Fold *f, const FoldSrc *s, char *out, size_t cap) {
   const char *nm = T(s->name), *ty = !strcmp(s->type, "movie") ? T("Films") : !strcmp(s->type, "series") ? T("Series") : s->type;
   if (!strcasecmp(s->name, f->name)) { snprintf(out, cap, "%s", *ty ? ty : nm); return; }
-  if (!*ty || has_words(nm, ty) || (!strcmp(s->type, "movie") && (has_words(nm, "Film") || has_words(nm, "Films") || has_words(nm, "Movies"))) || (!strcmp(s->type, "series") && has_words(nm, "Series"))) { snprintf(out, cap, "%s", nm); return; }
+  char first[24]; snprintf(first, sizeof first, "%.*s", (int)strcspn(ty, " "), ty); /* ("Serie" of "Serie TV": said already) */
+  if (!*ty || has_words(nm, first) || (!strcmp(s->type, "movie") && (has_words(nm, "Film") || has_words(nm, "Films") || has_words(nm, "Movies"))) || (!strcmp(s->type, "series") && has_words(nm, "Series"))) { snprintf(out, cap, "%s", nm); return; }
   snprintf(out, cap, "%s \xc2\xb7 %s", nm, ty); }
