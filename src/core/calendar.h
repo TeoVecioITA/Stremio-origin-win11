@@ -8,11 +8,12 @@
 #include "core/stremio.h"
 
 enum { CAL_EP = 0, CAL_FILM = 1, CAL_NEXT = 2 };
-typedef struct { char id[SB_ID], type[16], name[160], poster[400], videoId[SB_VID], sub[200]; int kind, s, e, ymd; } CalEnt; /* ymd: 20261204 (the day it comes out) */
+typedef struct { char id[SB_ID], type[16], name[160], poster[400], videoId[SB_VID], sub[200]; int kind, s, e, ymd, air; double at; } CalEnt; /* ymd: 20261204 (the day it comes out); at, air: when, and how well it is known (core/countdown.h) */
 
 void cal_start(void);                  /* the tab opened: ask what is due */
 void cal_tick(void);                   /* every frame while it shows */
 int  cal_entries(const CalEnt **out);  /* all of them, by day */
 int  cal_busy(void);                   /* still asking the addons for episodes */
+const CalEnt *cal_next(double now);    /* the first episode still to come, NULL without one */
 unsigned cal_version(void);            /* bumps whenever the list changes */
 #endif

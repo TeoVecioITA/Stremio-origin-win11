@@ -4,6 +4,7 @@
    its list, OK there opens the title, Left or Back comes out of it. Today is ringed in the accent. (core/calendar.h) */
 #include "screens/cal.h"
 #include "core/calendar.h"
+#include "core/countdown.h"
 #include "core/keys.h"
 #include "core/i18n.h"
 #include "core/hit.h"
@@ -115,6 +116,14 @@ static void row_focus(int i, int b) { (void)b; topNav.active = 0; C.mode = 1; C.
 static void row_act(int i, int b) { row_focus(i, b); key(K_OK); }
 static void arrow_focus(int dir, int b) { (void)dir; (void)b; }
 static void arrow_act(int dir, int b) { (void)b; topNav.active = 0; C.mode = 0; move_month(dir); }
+/* over the picked day: the first episode still to come of all, and how long until it is out */
+static void draw_next(void) {
+  double now = (double)time(NULL); const CalEnt *e = cal_next(now); if (!e) return; char in[96], nm[260];
+  air_in(e->at, e->air, now, 1, in, sizeof in); if (!in[0]) return; snprintf(nm, sizeof nm, "%s  \xc2\xb7  S%d E%d", e->name, e->s, e->e);
+  text_draw(T("Coming next"), PX, 100, 19, 700, WHITE_A(150), 0.3f, PW, ALIGN_LEFT);
+  text_draw(in, PX, 124, 36, 800, col_mix(ACC2 | 0xff000000u, 0xffffffffu, 0.35f), -0.4f, PW, ALIGN_LEFT);
+  text_draw(nm, PX, 172, 22, 600, WHITE_A(215), 0, PW, ALIGN_LEFT);
+}
 static void draw(void) {
   int rtl = 0; /* (laid out left to right in every language: the grid and its list side by side) */ float fa = C.fade.on ? 1 - powf(1 - timer_x(&C.fade), 2) : 1;
   /* the month, its count, the arrows */
@@ -147,6 +156,7 @@ static void draw(void) {
     hit_add(x, y, w, h, day_focus, day_act, d, 0);
   }
   gfx_offset_pop(); gfx_opacity_pop();
+  draw_next();
   /* the day picked: its date, how far, its list */
   { char dn[16], wd[64], mo[64], hd[160]; snprintf(dn, sizeof dn, "%d", C.sd); snprintf(wd, sizeof wd, "%s", T(WDAYS[wday(C.sy, C.sm, C.sd)])); cap1(wd); snprintf(mo, sizeof mo, "%s", T(MONTHS[C.sm - 1]));
     fill3(hd, sizeof hd, T("{w}, {m} {d}"), wd, dn, mo); float hx = rtl ? 48 + PW : PX;
@@ -164,8 +174,9 @@ static void draw(void) {
     float pw = 82, ph = 123, px = rtl ? lx + PW - pw : lx, tx2 = rtl ? lx + PW - pw - 20 : lx + pw + 20; int al = rtl ? ALIGN_RIGHT : ALIGN_LEFT;
     poster(e, px, ry, pw, ph, 8, 120, 180);
     const char *tag = e->kind == CAL_FILM ? T("Film release") : e->kind == CAL_NEXT ? T("Next of a collection") : e->s == 1 && e->e == 1 ? T("Series premiere") : e->e == 1 ? T("Season premiere") : NULL;
-    float yy = ry + 6;
-    if (tag) { float tw = text_width(tag, 17, 800, 0.3f) + 20, tgx = rtl ? tx2 - tw : tx2; gfx_rrect(tgx, yy, tw, 28, 14, col_alpha(ACC | 0xff000000u, e->e == 1 || e->kind != CAL_EP ? 0.9f : 0.5f)); text_draw(tag, tgx + tw / 2, yy + (28 - text_line_height(17)) / 2, 17, 800, WHITE_A(255), 0.3f, 0, ALIGN_CENTER); yy += 36; }
+    float yy = ry + 6; char in[96]; air_in(e->at, e->air, (double)time(NULL), 0, in, sizeof in); if (e->air != AIR_AT) in[0] = 0; /* (only a day known: said over the list already) */ uint32_t inC = col_mix(ACC2 | 0xff000000u, 0xffffffffu, 0.35f);
+    if (tag) { float tw = text_width(tag, 17, 800, 0.3f) + 20, tgx = rtl ? tx2 - tw : tx2; gfx_rrect(tgx, yy, tw, 28, 14, col_alpha(ACC | 0xff000000u, e->e == 1 || e->kind != CAL_EP ? 0.9f : 0.5f)); text_draw(tag, tgx + tw / 2, yy + (28 - text_line_height(17)) / 2, 17, 800, WHITE_A(255), 0.3f, 0, ALIGN_CENTER); if (in[0]) text_draw(in, tgx + tw + 14, yy + 1, 20, 700, inC, 0, PW - pw - 24 - tw - 14, ALIGN_LEFT); yy += 36; }
+    else if (in[0]) text_draw(in, tx2, yy + 72, 20, 700, inC, 0, PW - pw - 24, al);
     text_draw(e->name, tx2, yy, 28, 800, WHITE_A(255), -0.2f, PW - pw - 24, al);
     text_draw(e->sub, tx2, yy + 38, 22, 500, WHITE_A(190), 0, PW - pw - 24, al);
     hit_add(lx - 10, ry - 8, PW + 20, RH - 6, row_focus, row_act, i, 0);

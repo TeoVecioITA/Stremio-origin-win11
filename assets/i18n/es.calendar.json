@@ -14,5 +14,10 @@
  "Season premiere": "Nueva temporada",
  "{n} days ago": "Hace {n} días",
  "{n} more": "{n} más",
- "Next in {name}": "Siguiente de {name}"
+ "Next in {name}": "Siguiente de {name}",
+ "Next in the collection": "Siguiente de la saga",
+ "In {t}": "En {t}",
+ "{d}d {h}h": "{d} d {h} h",
+ "{m}min {s}s": "{m} min {s} s",
+ "Coming next": "Próximo episodio"
 }

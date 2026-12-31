@@ -1,4 +1,5 @@
 #include "core/calendar.h"
+#include "core/countdown.h"
 #include "core/addons.h"
 #include "core/net.h"
 #include "core/store.h"
@@ -84,12 +85,12 @@ static void ser_take(const cJSON *metas) {
     if (!*po && l) po = js_str(l, "poster", "");
     const cJSON *v;
     cJSON_ArrayForEach(v, js_arr(m, "videos")) {
-      double r = iso_time(js_str(v, "released", js_str(v, "firstAired", ""))); if (!in_window(r)) continue;
+      double r; int air = air_time(js_str(v, "released", js_str(v, "firstAired", "")), &r); if (!in_window(r)) continue;
       int s = (int)js_num(v, "season", -1), e = (int)js_num(v, "episode", js_num(v, "number", -1)); if (s <= 0 || e < 0) continue; /* (specials: not on the calendar) */
       CalEnt *c = arr_add(&S.tmp); if (!c) return;
       snprintf(c->id, sizeof c->id, "%s", id); snprintf(c->type, sizeof c->type, "series"); snprintf(c->name, sizeof c->name, "%s", nm); snprintf(c->poster, sizeof c->poster, "%s", po);
       const char *vid = js_str(v, "id", ""); if (*vid) snprintf(c->videoId, sizeof c->videoId, "%s", vid); else snprintf(c->videoId, sizeof c->videoId, "%s:%d:%d", id, s, e);
-      c->kind = CAL_EP; c->s = s; c->e = e; c->ymd = ymd_of(r); ep_label(c, v);
+      c->kind = CAL_EP; c->s = s; c->e = e; c->ymd = air_ymd(r, air); c->at = r; c->air = air; ep_label(c, v);
     }
   }
 }
@@ -148,7 +149,7 @@ static void films_build(void) {
     if (!in_window(r)) continue;
     CalEnt *c = arr_add(&FE); if (!c) return;
     snprintf(c->id, sizeof c->id, "%s", id); snprintf(c->type, sizeof c->type, "movie"); snprintf(c->name, sizeof c->name, "%s", js_str(it, "name", "")); snprintf(c->poster, sizeof c->poster, "%s", js_str(it, "poster", ""));
-    c->kind = CAL_FILM; c->ymd = ymd_of(r); snprintf(c->sub, sizeof c->sub, "%s", T("Movie"));
+    c->kind = CAL_FILM; c->ymd = ymd_of(r); c->at = r; c->air = AIR_DAY; snprintf(c->sub, sizeof c->sub, "%s", T("Movie"));
   }
 }
 
@@ -181,7 +182,7 @@ static void sagas_build(void) {
     CalEnt *e = arr_add(&GE); if (!e) return;
     if (p->id[0]) snprintf(e->id, sizeof e->id, "%s", p->id); else snprintf(e->id, sizeof e->id, "tmdb:%d", p->tmdb);
     snprintf(e->type, sizeof e->type, "movie"); snprintf(e->name, sizeof e->name, "%s", p->name); snprintf(e->poster, sizeof e->poster, "%s", p->poster);
-    e->kind = CAL_NEXT; e->ymd = ymd_of(r); snprintf(e->sub, sizeof e->sub, "%s", c->name[0] ? T1("Next in {name}", "name", c->name) : T("Next in the collection"));
+    e->kind = CAL_NEXT; e->ymd = ymd_of(r); e->at = r; e->air = AIR_DAY; snprintf(e->sub, sizeof e->sub, "%s", c->name[0] ? T1("Next in {name}", "name", c->name) : T("Next in the collection"));
   }
 }
 
@@ -213,5 +214,6 @@ void cal_tick(void) {
   if (h != srcHash || seChanged) { srcHash = h; seChanged = 0; merge(); }
 }
 int cal_entries(const CalEnt **out) { *out = ALL.v; return ALL.n; }
+const CalEnt *cal_next(double now) { const CalEnt *b = NULL; for (int i = 0; i < ALL.n; i++) { const CalEnt *c = &ALL.v[i]; if (c->kind == CAL_EP && air_coming(c->at, c->air, now) && (!b || c->at < b->at)) b = c; } return b; }
 int cal_busy(void) { return S.busy; }
 unsigned cal_version(void) { return ver; }
