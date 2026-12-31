@@ -65,7 +65,7 @@ jobs:
       - run: SB_ASAN=1 bash tests/profpics/run.sh
       - run: SB_ASAN=1 bash tests/picpage/run.sh
       - run: SB_ASAN=1 bash tests/tmdbchoice/run.sh
-      - run: SB_ASAN=1 bash tests/resample/run.sh
+      - run: CC=clang SB_ASAN=1 bash tests/resample/run.sh
       - name: Discover's catalogs
         if: always()
         run: SB_ASAN=1 bash tests/catpick/run.sh pages
