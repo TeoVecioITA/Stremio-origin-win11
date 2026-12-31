@@ -87,6 +87,9 @@ jobs:
       - name: New while you were away
         if: always()
         run: SB_ASAN=1 bash tests/newsince/run.sh && SB_ASAN=1 bash tests/homeslots/run.sh
+      - name: Second language of the subtitles
+        if: always()
+        run: SB_ASAN=1 bash tests/sub2/run.sh
       - name: Still watching
         if: always()
         run: SB_ASAN=1 bash tests/still/run.sh pages

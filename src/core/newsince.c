@@ -39,7 +39,7 @@ static void look(const cJSON *l, double since, double now, Out *o) {
   if (cJSON_IsArray(eps)) cJSON_ArrayForEach(e, eps) { known = 1; if (js_num(e, "s", 0) > 0) out_add(o, js_str(e, "id", ""), js_num(e, "r", 0), from, now); } /* (specials are not news) */
   if (known) return; const CalEnt *c; int n = cal_entries(&c);
   for (int i = 0; i < n; i++) if (c[i].kind == CAL_EP && c[i].s != 0 && c[i].videoId[0] && !strcmp(c[i].id, id) && !air_coming(c[i].at, c[i].air, now)) out_add(o, c[i].videoId, c[i].at, from, now); }
-static int cmp_new(const void *a, const void *b) { double x = ((const Item *)a)->airAt, y = ((const Item *)b)->airAt; return x > y ? -1 : x < y; }
+static int cmp_new(const void *a, const void *b) { double x = ((const Item *)a)->airAt, y = ((const Item *)b)->airAt; return x > y ? -1 : x < y ? 1 : strcmp(((const Item *)a)->id, ((const Item *)b)->id); } /* (out together: always in the same order) */
 int since_items(ItemList *out) {
   memset(out, 0, sizeof *out); cJSON *lib = store_node("lib"); int m = cJSON_IsObject(lib) ? cJSON_GetArraySize(lib) : 0; if (!m) return 0;
   double now = (double)time(NULL), since = since_when(now); const cJSON *l, *hide = store_node("newHide"); int cap = 0;

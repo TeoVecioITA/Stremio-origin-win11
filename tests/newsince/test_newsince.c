@@ -36,7 +36,7 @@ int main(void) {
   series("tt2", NOW - DAY, 0); ep("tt2", 1, 8, NOW - 2 * DAY); ROW("tt1:2:4 x2"); ep("tt2", 1, 9, NOW - 3600); ROW("tt2:1:9 x1, tt1:2:4 x2"); /* watched since: not that one; the newest first */
   series("tt3", 0, 0); ep("tt3", 1, 1, NOW - 5 * DAY); series("tt4", 0, 1); ep("tt4", 1, 1, NOW - DAY); ROW("tt2:1:9 x1, tt1:2:4 x2, tt3:1:1 x1"); /* never watched: followed all the same; taken out of the Library: no */
   /* an anime under its own number: the Calendar's */
-  series("kitsu:1", 0, 0); nC = 4; for (int i = 0; i < 4; i++) { snprintf(C[i].id, sizeof C[i].id, "kitsu:1"); snprintf(C[i].videoId, sizeof C[i].videoId, "kitsu:1:%d", i + 1); C[i].kind = i == 3 ? CAL_FILM : CAL_EP; C[i].s = 1; C[i].e = i + 1; C[i].at = NOW + (i - 1.5) * 4 * DAY; C[i].air = AIR_AT; } ROW("tt2:1:9 x1, kitsu:1:1 x2, tt1:2:4 x2, tt3:1:1 x1");
-  snprintf(C[0].id, sizeof C[0].id, "tt3"); C[0].at = NOW - 60; ROW("tt2:1:9 x1, tt1:2:4 x2, kitsu:1:2 x1, tt3:1:1 x1"); /* (the catalogs' own dates first) */ nC = 0;
+  series("kitsu:1", 0, 0); nC = 4; for (int i = 0; i < 4; i++) { snprintf(C[i].id, sizeof C[i].id, "kitsu:1"); snprintf(C[i].videoId, sizeof C[i].videoId, "kitsu:1:%d", i + 1); C[i].kind = i == 3 ? CAL_FILM : CAL_EP; C[i].s = 1; C[i].e = i + 1; C[i].at = NOW + (i - 1.5) * 4 * DAY + 3600; C[i].air = AIR_AT; } ROW("tt2:1:9 x1, kitsu:1:1 x2, tt1:2:4 x2, tt3:1:1 x1");
+  snprintf(C[0].id, sizeof C[0].id, "tt3"); C[0].at = NOW - 60; ROW("tt2:1:9 x1, kitsu:1:2 x1, tt1:2:4 x2, tt3:1:1 x1"); /* (the catalogs' own dates first) */ nC = 0;
   { ItemList l; since_items(&l); since_dismiss(&l.items[1]); free(l.items); } ROW("tt2:1:9 x1, tt3:1:1 x1"); ep("tt1", 2, 7, NOW - 60); ROW("tt1:2:4 x3, tt2:1:9 x1, tt3:1:1 x1"); /* dismissed, until a newer one */
   cJSON_Delete(S); printf("%d checks, %d failed\n", checks, fails); return fails != 0; }
