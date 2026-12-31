@@ -21,6 +21,7 @@
 typedef struct {
   char id[12], name[64], by[12];  /* name: up to PROF_NAME_MAX characters */
   unsigned seed; int pal;        /* the face: drawn from these (ui/face.c) */
+  char pic[512]; int anim;       /* a picture instead (ui/facepic.c): its address, "" none; anim: a GIF. An older app draws the face */
   char pin[80];                  /* "salt$hash" (hex), "" when not locked */
   int ord, del, kids;            /* del: a deleted one (a tombstone, kept so a stale device cannot bring it back) */
   long long r;                   /* revision: a counter, never wall time */
@@ -47,6 +48,7 @@ int  profiles_add(const char *name, unsigned seed, int pal, char *outId, size_t 
 int  profiles_rename(const char *id, const char *name);
 void profiles_short(const char *in, char *out, size_t cap); /* a name cut to PROF_NAME_MAX characters (older, longer ones shown so) */
 int  profiles_set_face(const char *id, unsigned seed, int pal);
+int  profiles_set_pic(const char *id, const char *url, int anim); /* "": back to the drawn face; 0: not an address it takes */
 int  profiles_set_pin(const char *id, const char *pin4);   /* pin4 NULL: unlocked */
 int  profiles_check_pin(const char *id, const char *pin4); /* 1 right (or not locked) */
 int  profiles_locked(const char *id);
