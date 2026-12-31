@@ -916,7 +916,9 @@ void app_open_external(const char *url, const char *name) {
   QrCardOpts o; memset(&o, 0, sizeof o); o.title = T("Open on another device"); o.sub = nm[0] ? nm : NULL; o.url = url; qrcard_show(&o);
 }
 void app_play(const Stream *s, const char *type, const char *id, const char *vid, int fromStart);
+extern int folder_open_item(const Item *it);
 void app_open_item(const Item *it) {
+  if (folder_open_item(it)) return; /* (an addon's folder in a row: its catalogs, not a title page) */
   if (live_type(it->type)) { /* a channel: straight to a stream that sends a picture (All channels: its page) */
     if (!strcmp(it->id, LIVE_ALL_ID)) { hub_open(0, NULL); return; } /* the live hub */
     const Item *row = NULL; int n = (SCR == SCR_HOME || SCR == SCR_DISC) ? board_row_items(it->id, &row) : 0; live_start(it, row, n, 0); return; }
