@@ -1,4 +1,5 @@
 #include "core/httpd.h"
+#include "core/profpics.h"
 #include "core/app.h"
 #include "core/i18n.h"
 #include <stdio.h>
@@ -29,7 +30,7 @@
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static int alive, stopReq, nconn; static double deadline;
 static char tok[17];
-static struct { int seq; char text[2100]; } typed; static struct { int seq; char text[600]; } noted; /* (noted: the Share logs note typed on the phone, 140 characters at most) */
+static struct { int seq; char text[2100]; } typed; static struct { int seq; char url[1024]; int st; } pict; /* (a profile's picture: the link typed, and what the TV made of it) */ static struct { int seq; char text[600]; } noted; /* (noted: the Share logs note typed on the phone, 140 characters at most) */
 static struct { int seq; char url[2100]; } plink; /* a playback link sent from the page: the TV plays it at once */
 static unsigned hits;
 static int (*keyFn)(const char *key), (*traktFn)(const char *key), (*tsFn)(const char *key);
@@ -41,7 +42,8 @@ static const char *PK[] = { "Search on TV", "Search on your TV", "What you type 
   "API key", "Save", "Checking\xe2\x80\xa6", "Saved. You can close this page.", "TMDB didn\xe2\x80\x99t accept this key.",
   "Ratings and reviews", "Ratings and reviews from Trakt", "Paste your Trakt Client ID. To get one:", "open", "sign in, then Settings \xe2\x80\xba Your API Apps \xe2\x80\xba New Application. Any name; as the redirect URI paste",
   "then Save and copy the Client ID.", "Client ID", "Trakt didn\xe2\x80\x99t accept this id.", "This code has changed. Scan the code on your TV again.",
-  "Report a bug / Share logs", "Add a note (optional)" };
+  "Report a bug / Share logs", "Add a note (optional)",
+  "Profile picture", "Paste the link to an image or a GIF: it becomes the profile\xe2\x80\x99s picture on the TV.", "Use it on the TV", "Done: it is on the TV.", "That link has no image or GIF the TV can show.", "The TV couldn\xe2\x80\x99t open that link.", "The TV has left the picture page." };
 #define NPK (int)(sizeof PK / sizeof PK[0])
 static struct { char lang[8]; int rtl; char *t[NPK]; } str;
 
@@ -184,6 +186,16 @@ static void note_page(Buf *b) {
     "var d=document.body;d.classList.remove(\"go\");void d.offsetWidth;d.classList.add(\"go\");"
     "x.onload=function(){s.textContent="); js(b, pt("Sent")); b_s(b, ";};x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the TV")); b_s(b, ";};x.send();}"
     "setTimeout(function(){document.body.classList.add(\"go\");},250);q.addEventListener(\"input\",function(){clearTimeout(t);t=setTimeout(send,300);});</script></body></html>"); }
+/* a profile's own picture (screens/whos.c): its link pasted here; the TV opens it and the page says how it went */
+static void pic_page(Buf *b) {
+  head(b, pt("Profile picture")); b_s(b, "<h1>"); hx(b, pt("Profile picture")); b_s(b, "</h1><p>"); hx(b, pt("Paste the link to an image or a GIF: it becomes the profile\xe2\x80\x99s picture on the TV.")); b_s(b, "</p>");
+  b_s(b, "<input id=\"k\" dir=\"ltr\" autofocus autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" inputmode=\"url\" placeholder=\"https://\xe2\x80\xa6\"><button id=\"b\">"); hx(b, pt("Use it on the TV")); b_s(b, "</button><small id=\"s\"></small><script>"
+    "var k=document.getElementById(\"k\"),s=document.getElementById(\"s\"),run=0,M=[\"\","); js(b, pt("Done: it is on the TV.")); b_s(b, ","); js(b, pt("That link has no image or GIF the TV can show.")); b_s(b, ","); js(b, pt("The TV couldn\xe2\x80\x99t open that link.")); b_s(b, ","); js(b, pt("The TV has left the picture page.")); b_s(b, "],E="); js(b, pt("Can\xe2\x80\x99t reach the TV")); b_s(b, ",W="); js(b, pt("Checking\xe2\x80\xa6"));
+  b_s(b, ";function get(p,ok){var x=new XMLHttpRequest();x.open(\"GET\",location.pathname+p);x.onload=function(){ok(x);};x.onerror=function(){run++;s.textContent=E;};x.send();}"
+    "function look(r,n){if(r!==run)return;get(\"/st\",function(x){if(r!==run)return;var c=+x.responseText||0;if(c)s.textContent=M[c];else if(n>45)s.textContent=M[4];else setTimeout(function(){look(r,n+1);},n?1000:400);});}"
+    "function go(){var v=k.value.trim();if(!v)return;var r=++run,d=document.body;d.classList.remove(\"go\");void d.offsetWidth;d.classList.add(\"go\");s.textContent=W;k.blur();"
+    "get(\"/set?url=\"+encodeURIComponent(v),function(x){if(r!==run)return;if(x.status===204)look(r,0);else s.textContent=M[2];});}"
+    "document.getElementById(\"b\").addEventListener(\"click\",go);k.addEventListener(\"keydown\",function(e){if(e.keyCode===13)go();});</script></body></html>"); }
 static void handle(int fd) {
   char req[MAX_REQ + 1]; size_t got = 0;
   while (got < MAX_REQ) { ssize_t r = recv(fd, req + got, MAX_REQ - got, 0); if (r <= 0) break; got += (size_t)r; req[got] = 0; if (strstr(req, "\r\n\r\n") || strstr(req, "\n\n")) break; }
@@ -195,9 +207,9 @@ static void handle(int fd) {
   const char *rest = NULL;
   if (!strncmp(target, "/t/", 3) && strlen(target) >= 19 && !strncmp(target + 3, tok, 16)) {
     rest = target + 19;
-    if (*rest && strcmp(rest, "/q") && strcmp(rest, "/p") && strcmp(rest, "/tmdb") && strcmp(rest, "/tmdb/set") && strcmp(rest, "/trakt") && strcmp(rest, "/trakt/set") && strcmp(rest, "/ts") && strcmp(rest, "/ts/set") && strcmp(rest, "/note") && strcmp(rest, "/note/set")) rest = NULL; }
+    if (*rest && strcmp(rest, "/q") && strcmp(rest, "/p") && strcmp(rest, "/tmdb") && strcmp(rest, "/tmdb/set") && strcmp(rest, "/trakt") && strcmp(rest, "/trakt/set") && strcmp(rest, "/ts") && strcmp(rest, "/ts/set") && strcmp(rest, "/note") && strcmp(rest, "/note/set") && strcmp(rest, "/pic") && strcmp(rest, "/pic/set") && strcmp(rest, "/pic/st")) rest = NULL; }
   if (!rest) { if (!strncmp(target, "/t/", 3) || !strcmp(target, "/")) { Buf b = { 0 }; pthread_mutex_lock(&mu); stale_page(&b); pthread_mutex_unlock(&mu); reply(fd, 404, "Content-Type: text/html; charset=utf-8\r\n", b.p, b.n); free(b.p); } else reply(fd, 404, NULL, NULL, 0); return; }
-  if (strcmp(rest, "/q") && strcmp(rest, "/p") && strcmp(rest, "/tmdb/set") && strcmp(rest, "/trakt/set") && strcmp(rest, "/ts/set") && strcmp(rest, "/note/set")) { pthread_mutex_lock(&mu); hits++; pthread_mutex_unlock(&mu); } /* a code was opened */
+  if (strcmp(rest, "/q") && strcmp(rest, "/p") && strcmp(rest, "/tmdb/set") && strcmp(rest, "/trakt/set") && strcmp(rest, "/ts/set") && strcmp(rest, "/note/set") && strcmp(rest, "/pic/set") && strcmp(rest, "/pic/st")) { pthread_mutex_lock(&mu); hits++; pthread_mutex_unlock(&mu); } /* a code was opened */
   if (!strcmp(rest, "/ts/set")) { char key[1024]; qparam(q, "key", key, sizeof key); pthread_mutex_lock(&mu); int (*fn)(const char *) = tsFn; pthread_mutex_unlock(&mu); reply(fd, fn && fn(key) ? 204 : 400, NULL, NULL, 0); return; }
   if (!strcmp(rest, "/tmdb/set") || !strcmp(rest, "/trakt/set")) {
     char key[1024]; qparam(q, "key", key, sizeof key);
@@ -208,6 +220,10 @@ static void handle(int fd) {
     int ok = !strncasecmp(t, "http://", 7) || !strncasecmp(t, "https://", 8) || !strncasecmp(t, "magnet:", 7);
     if (ok) { pthread_mutex_lock(&mu); plink.seq++; snprintf(plink.url, sizeof plink.url, "%s", t); pthread_mutex_unlock(&mu); }
     reply(fd, ok ? 204 : 400, NULL, NULL, 0); return; }
+  if (!strcmp(rest, "/pic/set")) { char raw[1024]; qparam(q, "url", raw, sizeof raw); int ok = pic_url_ok(raw);
+    if (ok) { pthread_mutex_lock(&mu); pict.seq++; pict.st = 0; snprintf(pict.url, sizeof pict.url, "%s", raw); pthread_mutex_unlock(&mu); }
+    reply(fd, ok ? 204 : 400, NULL, NULL, 0); return; }
+  if (!strcmp(rest, "/pic/st")) { char t[4]; pthread_mutex_lock(&mu); int k = snprintf(t, sizeof t, "%d", pict.st & 7); pthread_mutex_unlock(&mu); reply(fd, 200, "Content-Type: text/plain\r\n", t, (size_t)k); return; }
   if (!strcmp(rest, "/note/set")) { char raw[2400], t[600]; qparam(q, "text", raw, sizeof raw); clean_text_n(raw, t, sizeof t, 140);
     pthread_mutex_lock(&mu); noted.seq++; snprintf(noted.text, sizeof noted.text, "%s", t); pthread_mutex_unlock(&mu); reply(fd, 204, NULL, NULL, 0); return; }
   if (!strcmp(rest, "/q")) {
@@ -215,7 +231,7 @@ static void handle(int fd) {
     pthread_mutex_lock(&mu); typed.seq++; snprintf(typed.text, sizeof typed.text, "%s", t); pthread_mutex_unlock(&mu);
     reply(fd, 204, NULL, NULL, 0); return; }
   Buf b = { 0 };
-  pthread_mutex_lock(&mu); if (!strcmp(rest, "/tmdb")) tmdb_page(&b); else if (!strcmp(rest, "/trakt")) trakt_page(&b); else if (!strcmp(rest, "/ts")) ts_page(&b); else if (!strcmp(rest, "/note")) note_page(&b); else search_page(&b); pthread_mutex_unlock(&mu);
+  pthread_mutex_lock(&mu); if (!strcmp(rest, "/tmdb")) tmdb_page(&b); else if (!strcmp(rest, "/trakt")) trakt_page(&b); else if (!strcmp(rest, "/ts")) ts_page(&b); else if (!strcmp(rest, "/note")) note_page(&b); else if (!strcmp(rest, "/pic")) pic_page(&b); else search_page(&b); pthread_mutex_unlock(&mu);
   reply(fd, 200, "Content-Type: text/html; charset=utf-8\r\n", b.p, b.n); free(b.p);
 }
 static void *conn_main(void *arg) {
@@ -304,6 +320,8 @@ void httpd_url_shown(const char *url, char *out, size_t cap) {
 }
 int httpd_play_link(int since, char *out, size_t cap) { pthread_mutex_lock(&mu); int s = plink.seq; if (s > since && out && cap) snprintf(out, cap, "%s", plink.url); pthread_mutex_unlock(&mu); return s; }
 int httpd_note(int since, char *out, size_t cap) { pthread_mutex_lock(&mu); int s = noted.seq; if (s > since && out && cap) snprintf(out, cap, "%s", noted.text); pthread_mutex_unlock(&mu); return s; }
+int httpd_pic(int since, char *out, size_t cap) { pthread_mutex_lock(&mu); int s = pict.seq; if (s > since && out && cap) snprintf(out, cap, "%s", pict.url); pthread_mutex_unlock(&mu); return s; }
+void httpd_pic_said(int seq, int st) { pthread_mutex_lock(&mu); if (seq == pict.seq) pict.st = st; pthread_mutex_unlock(&mu); }
 int httpd_typed(int since, char *out, size_t cap) {
   pthread_mutex_lock(&mu); int s = typed.seq; if (s > since && out && cap) snprintf(out, cap, "%s", typed.text); pthread_mutex_unlock(&mu); return s;
 }

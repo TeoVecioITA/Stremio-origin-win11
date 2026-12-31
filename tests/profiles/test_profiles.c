@@ -317,9 +317,22 @@ static void test_addons(void) {
     int ch = back ? profsync_merge_bundle(b, back, NULL) : 0; profiles_use(b); wait_switch();
     CHECK(ch == 0 && !strcmp(store_get("adOn_com.a", ""), "true"), "an older entry from the account never undoes a newer switch here");
     cJSON_Delete(back); cJSON_Delete(it); cJSON_Delete(bb); profiles_use(PROF_MAIN); wait_switch(); } }
+/* a picture instead of the drawn face: kept, told to other devices, never one that is not an address; an older record without one */
+static void test_pic(void) {
+  fresh(); seed_account("abcdef1234567890"); profiles_account_enter("abcdef12"); char b[12] = ""; CHECK(profiles_add("Ann", 3, 4, b, sizeof b), "a profile");
+  const char *u = "https://a.b/c.gif?x=1&y=2"; long long r0 = profiles_get(b)->r; CHECK(!profiles_get(b)->pic[0] && profiles_set_pic(b, u, 1), "a picture set");
+  const Profile *p = profiles_get(b); CHECK(!strcmp(p->pic, u) && p->anim == 1 && p->seed == 3 && p->pal == 4 && p->r > r0, "kept, with the drawn face under it"); r0 = p->r;
+  CHECK(profiles_set_pic(b, u, 1) && profiles_get(b)->r == r0, "the same again: nothing to tell"); CHECK(!profiles_set_pic(b, "file:///etc/passwd", 0) && !profiles_set_pic(b, "ciao", 0) && !strcmp(profiles_get(b)->pic, u), "not an address: refused");
+  CHECK(profiles_set_face(b, 3, 7) && !strcmp(profiles_get(b)->pic, u), "another colour: the picture stays");
+  cJSON *l = profiles_list_json(); char *x = cJSON_PrintUnformatted(l); CHECK(strstr(x, "\"u\":\"https://a.b/c.gif?x=1&y=2\"") && strstr(x, "\"a\":1"), "told to other devices"); CHECK(profiles_merge(l) == 0, "our own back: nothing changes"); free(x);
+  CHECK(profiles_set_pic(b, "", 1) && !profiles_get(b)->pic[0] && !profiles_get(b)->anim, "back to the drawn one");
+  cJSON *e; cJSON_ArrayForEach(e, l) if (!strcmp(cJSON_GetObjectItem(e, "id")->valuestring, b)) { cJSON_SetNumberValue(cJSON_GetObjectItem(e, "r"), 900000); }
+  CHECK(profiles_merge(l) == 1 && !strcmp(profiles_get(b)->pic, u) && profiles_get(b)->anim == 1, "a newer record from another device: its picture"); 
+  cJSON_ArrayForEach(e, l) if (!strcmp(cJSON_GetObjectItem(e, "id")->valuestring, b)) { cJSON_SetNumberValue(cJSON_GetObjectItem(e, "r"), 900001); cJSON *f = cJSON_GetObjectItem(e, "face"); cJSON_ReplaceItemInObject(f, "u", cJSON_CreateString("javascript:alert(1)")); }
+  CHECK(profiles_merge(l) == 1 && !profiles_get(b)->pic[0] && !profiles_get(b)->anim, "one that is not an address: the drawn face"); cJSON_Delete(l); }
 int main(void) {
   snprintf(dir, sizeof dir, "%s/sb-profiles-test-%d", getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp", (int)getpid());
-  test_rule1(); test_routing(); test_lock(); test_merge(); test_parking(); test_recovery(); test_sync(); test_sets(); test_carry(); test_cap(); test_addons();
+  test_rule1(); test_routing(); test_lock(); test_merge(); test_parking(); test_recovery(); test_sync(); test_sets(); test_carry(); test_cap(); test_addons(); test_pic();
   char cmd[700]; snprintf(cmd, sizeof cmd, "rm -rf %s", dir); if (system(cmd)) {}
   printf(fails ? "%d of %d checks FAILED\n" : "all ok (%d checks)\n", fails ? fails : checks, checks); return fails ? 1 : 0;
 }

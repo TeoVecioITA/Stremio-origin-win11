@@ -2,6 +2,7 @@
    profile exists: { "acct", "ctr", "active", "ask", "list":[records] }. Each extra profile's own keys live in
    profile-<pacct>-<id>.json beside it, read only while it is in use. */
 #include "core/profiles.h"
+#include "core/profpics.h"
 #include "core/store.h"
 #include "platform/plat.h"
 #include "sha256.h"
@@ -32,9 +33,11 @@ static int rnd(unsigned char *b, size_t n) { return sb_random(b, n); } /* (the s
 static void rec_from(Profile *p, const cJSON *o) { memset(p, 0, sizeof *p);
   snprintf(p->id, sizeof p->id, "%s", pjs(o, "id", "")); snprintf(p->name, sizeof p->name, "%s", pjs(o, "name", "")); snprintf(p->by, sizeof p->by, "%s", pjs(o, "by", ""));
   const cJSON *f = cJSON_GetObjectItemCaseSensitive(o, "face"); p->seed = (unsigned)pjn(f, "s", 0); p->pal = (int)pjn(f, "p", 0);
+  { const char *u = pjs(f, "u", ""); if (pic_url_ok(u)) { snprintf(p->pic, sizeof p->pic, "%s", u); p->anim = pjn(f, "a", 0) != 0; } }
   snprintf(p->pin, sizeof p->pin, "%s", pjs(o, "pin", "")); p->ord = (int)pjn(o, "ord", 0); p->del = (int)pjn(o, "del", 0); p->kids = (int)pjn(o, "kids", 0); p->r = (long long)pjn(o, "r", 0); }
 static cJSON *rec_json(const Profile *p) { cJSON *o = cJSON_CreateObject(); cJSON_AddStringToObject(o, "id", p->id); cJSON_AddStringToObject(o, "name", p->name);
   cJSON *f = cJSON_AddObjectToObject(o, "face"); cJSON_AddNumberToObject(f, "s", (double)p->seed); cJSON_AddNumberToObject(f, "p", p->pal);
+  if (p->pic[0]) { cJSON_AddStringToObject(f, "u", p->pic); if (p->anim) cJSON_AddNumberToObject(f, "a", 1); }
   if (p->pin[0]) cJSON_AddStringToObject(o, "pin", p->pin); cJSON_AddNumberToObject(o, "ord", p->ord); cJSON_AddNumberToObject(o, "r", (double)p->r); cJSON_AddStringToObject(o, "by", p->by);
   if (p->del) cJSON_AddNumberToObject(o, "del", 1); if (p->kids) cJSON_AddNumberToObject(o, "kids", 1); return o; }
 static int ord_cmp(const void *a, const void *b) { const Profile *x = &pr[*(const int *)a], *y = &pr[*(const int *)b]; if (!strcmp(x->id, PROF_MAIN)) return -1; if (!strcmp(y->id, PROF_MAIN)) return 1; return x->ord != y->ord ? x->ord - y->ord : strcmp(x->id, y->id); }
@@ -113,6 +116,9 @@ int profiles_add(const char *name, unsigned seed, int pal, char *outId, size_t c
   pr[npr++] = p; save(); if (outId) snprintf(outId, cap, "%s", p.id); fprintf(stderr, "[profiles] added %s (%d now)\n", p.id, profiles_count()); return 1; }
 int profiles_rename(const char *id, const char *name) { Profile *p = rec(id); if (!p || p->del || !name_ok(name)) return 0; if (!strcmp(p->name, name)) return 1; snprintf(p->name, sizeof p->name, "%s", name); stamp(p); save(); return 1; }
 int profiles_set_face(const char *id, unsigned seed, int pal) { Profile *p = rec(id); if (!p || p->del) return 0; p->seed = seed; p->pal = ((pal % PROF_PALETTES) + PROF_PALETTES) % PROF_PALETTES; stamp(p); save(); return 1; }
+int profiles_set_pic(const char *id, const char *url, int anim) { Profile *p = rec(id); if (!p || p->del || (url && *url && !pic_url_ok(url))) return 0;
+  char u[sizeof p->pic]; memset(u, 0, sizeof u); if (url) snprintf(u, sizeof u, "%s", url); anim = u[0] && anim; if (!strcmp(u, p->pic) && p->anim == anim) return 1; /* (the whole room written: records are compared whole) */
+  memcpy(p->pic, u, sizeof u); p->anim = anim; stamp(p); save(); return 1; }
 int profiles_set_pin(const char *id, const char *pin4) { Profile *p = rec(id); if (!p || p->del) return 0;
   if (!pin4) p->pin[0] = 0; else { if (!pin_ok_form(pin4)) return 0; unsigned char b[6]; if (!rnd(b, 6)) return 0; char salt[16]; hexs(b, 6, salt); char h[40]; pin_hash(salt, pin4, h); snprintf(p->pin, sizeof p->pin, "%s$%s", salt, h); }
   stamp(p); save(); fprintf(stderr, "[profiles] %s %s\n", id, pin4 ? "locked" : "unlocked"); return 1; }

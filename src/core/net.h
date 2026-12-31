@@ -24,6 +24,8 @@ unsigned net_post_hdr_t(const char *url, const char *body, const char *contentTy
 unsigned net_send(const char *method, const char *url, const char *headers, const void *body, size_t len, int timeoutMs, NetCb cb, void *ud);
 /* a GET allowed to take longer (or shorter) than the usual 20 s, e.g. stream addons that resolve debrid links */
 unsigned net_get_timeout(const char *url, int timeoutMs, NetCb cb, void *ud);
+/* a GET of an address someone typed: let go past maxBytes (status 413), whatever it turns out to be */
+unsigned net_get_max(const char *url, size_t maxBytes, int timeoutMs, NetCb cb, void *ud);
 void     net_cancel(unsigned id);
 void     net_pump(void);           /* delivers finished requests; call once per frame */
 /* inside a callback: the JSON body, already parsed on the network worker (else parsed now); the caller owns the tree */
