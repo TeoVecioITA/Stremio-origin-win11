@@ -4,6 +4,7 @@
    An open folder: the folders in it as a row of tiles, then a row for each catalog, asked for as it comes near; a folder
    of one catalog shows it as a grid. Back: the folder it is in, then the wall, as they were left. */
 #include "screens/folders.h"
+#include "core/addons.h"
 #include "core/folders.h"
 #include "core/hit.h"
 #include "core/i18n.h"
@@ -153,6 +154,11 @@ static void fd_show(void) { /* F.f: the folder to show */
 static void fd_enter(const void *p) {
   if (!p) { if (F.f.bg[0]) bg_set(F.f.bg, 0, NULL); else bg_clear(); timer_start(&F.fade, 0.3f); return; } /* back from a title: as it was */
   fd_clear(); while (F.depth) fold_free(&F.back[--F.depth].f); fold_free(&F.f); fold_copy(&F.f, p); F.wantR = F.wantCol = 0; fd_show(); }
+int folder_open_item(const Item *it) {
+  if (strcmp(it->type, "collection") || !it->id[0] || !strncmp(it->id, "coll:", 5)) return 0; /* (coll: a film's own collection, core/coll.h) */
+  cJSON *a = sb_addons(); const cJSON *ad; int ai = 0; if (a) cJSON_ArrayForEach(ad, a) { if (addon_serves(ad, "meta", "collection", it->id)) break; ai++; }
+  if (!a || ai >= cJSON_GetArraySize(a)) return 0;
+  Fold f; memset(&f, 0, sizeof f); snprintf(f.name, sizeof f.name, "%s", it->name); snprintf(f.id, sizeof f.id, "%s", it->id); snprintf(f.bg, sizeof f.bg, "%s", it->background); f.ai = ai; f.tint = 0xff33408eu; app_go(SCR_FOLDER, &f, 0); return 1; }
 static void fd_into(int i) { /* a folder in this one */
   Fold f; fold_copy(&f, &F.sub[i]); if (!f.bg[0]) snprintf(f.bg, sizeof f.bg, "%s", F.f.bg); if (F.depth == DEEP) { fold_free(&F.back[0].f); memmove(F.back, F.back + 1, (DEEP - 1) * sizeof *F.back); F.depth--; }
   F.back[F.depth].f = F.f; F.back[F.depth].r = F.r; F.back[F.depth++].col = i; memset(&F.f, 0, sizeof F.f); fd_clear(); F.f = f; F.wantR = F.wantCol = 0; fd_show(); }
