@@ -72,6 +72,9 @@ jobs:
       - name: A picture moved in its circle
         if: always()
         run: bash tests/picframe/run.sh pages picture.png
+      - name: The Calendar and its countdown
+        if: always()
+        run: SB_ASAN=1 bash tests/calendar/run.sh pages
       - name: Those pages, to look at
         if: always()
         run: for f in pages/*.svg; do echo "@@ $(basename "$f") $(gzip -9c "$f" | base64 -w0)"; done
