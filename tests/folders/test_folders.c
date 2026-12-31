@@ -95,6 +95,7 @@ static void logos(const char *dir) { char p[400];
     svg_close(); }
   static const char *const WHO[] = { "Netflix", "HBO Max", "Disney+", "Paramount+", "MUBI", "Peacock", "Crunchyroll" }; static const float AT[] = { 0.06f, 0.16f, 0.32f, 0.50f, 0.66f, 1 };
   snprintf(p, sizeof p, "%s/logo-play.svg", dir ? dir : ""); svg_open(dir ? p : NULL); for (int i = 0; i < 7; i++) for (int k = 0; k < 6; k++) { float x = 62 + k * 303, y = 16 + i * 152; gfx_rrect_v(x, y, 250, 141, 14, 0xff8a7a66u, 0xff2a3a44u); plat_play(WHO[i], 0xff6a5a10u, x, y, 250, 141, 14, AT[k], 1); } svg_close();
+  snprintf(p, sizeof p, "%s/logo-studio.svg", dir ? dir : ""); svg_open(dir ? p : NULL); { static const char *const V[] = { "corner", "play", "none" }; for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) plat_sample(V[i], 62 + 420 * i, 40 + 240 * k, 380, 214, k ? k * 0.8f : -0.2f, 1); icon_draw("st_plats", 1500, 60, 120, 0xffffffffu); } svg_close();
   for (int i = 0; i < NALL; i++) for (int k = 0; k <= 200; k++) { svg_open(NULL); int c = ncl, o = noff; plat_play(svc(i), 1, 0, 0, 281, 158, 14, k / 200.0f, 1); CHECK(ncl == c && noff == o, "%s: what it pushed", svc(i)); } }
 /* ---- walking about ---- */
 static Screen *S(void) { return SCR == SCR_FOLDER ? &folderScreen : &foldScreen; }

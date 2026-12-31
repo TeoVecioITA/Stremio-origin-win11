@@ -10,6 +10,13 @@ with open(r+'/build/folders/words.h','w',encoding='utf-8') as o:
     o.write('static const char *const IT[][2] = {\n'+''.join(' { %s, %s },\n'%(json.dumps(k,ensure_ascii=False),json.dumps(v,ensure_ascii=False)) for k,v in d.items())+'};\n')
 with open(r+'/build/folders/icons.h','w',encoding='utf-8') as o: # the logos' own paths, for the pages
     o.write('static const struct { const char *name, *d; int vb; } IC[] = {\n'+''.join(' { "%s", "%s", %s },\n'%(k,re.search(r' d="([^"]+)"',v)[1],re.search(r'viewBox="0 0 (\d+)',v)[1]) for k,v in json.load(open(r+'/assets/icons.plats.json',encoding='utf-8')).items())+'};\n')
+# every choice of Appearance can be reached: its page is not shown where Home Studio is, so each has a stop there
+st=open(r+'/src/screens/settings.c',encoding='utf-8').read(); bo=open(r+'/src/screens/board.c',encoding='utf-8').read()
+look=re.findall(r'\{ "(\w+)", \w+, \d+, "',st[st.index('} LOOK[] = '):].split(';')[0]); cat=re.findall(r'"(\w+)"',re.search(r'CAT_KEY\[NCATS\] = \{([^}]*)\}',bo)[1])
+lost=[k for k in look if k not in cat and k not in ('bgTrailer','bgTrailerVol')] # (those two: on the Trailers stop, under its place)
+assert len(look)>=8 and not lost,'no way to these settings on the TV: %s (of %s)'%(lost,look)
+print(len(look),'choices of Appearance, all in Home Studio')
+ni=re.search(r'enum \{ (C_LAYOUT[^}]*), NCATS \}',bo)[1].count(',')+1; assert all(len(re.findall(r'"[^"]*"|NULL',re.search(r'%s\[NCATS\] = \{([^}]*)\}'%a,bo)[1]))==ni for a in ('CAT_NAME','CAT_ICON','CAT_KEY')),'the studio\'s stops'
 # the app's own way from a catalog's places to its address, taken as it is
 s=open(r+'/src/core/stremio.c',encoding='utf-8').read(); out=[]
 for a in ('static void copy_str(','static void def_url(','static void def_q(','static void def_set(','static int disc_cat_ok(','int sb_disc_cat_ok(','static const cJSON *disc_cat_of(','void sb_disc_with_genre(','int sb_disc_def_at('):
