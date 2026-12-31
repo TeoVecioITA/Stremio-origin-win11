@@ -15,8 +15,8 @@
 #define SOON_S 2.5      /* from here on a dozen will do */
 #define WAIT_S 9.0      /* the catalogs not here by then are done without */
 #define META_S 5.0
-typedef struct { Item it; int run, rated, mine, gone; float rating; } Cand; /* run: minutes, 0 not known; mine: a For you pick */
-typedef struct { CatalogDef d; int skip, pages, busy, done, fails; } Src;
+typedef struct { Item it; int run, rated, mine, gone, fresh; float rating; } Cand; /* run: minutes, 0 not known; mine: a For you pick; fresh: of this year, nobody has rated it: most often announced, not to be had yet */
+typedef struct { CatalogDef d; int skip, pages, busy, done, fails, same; } Src;
 static Src src_[NSRC];
 static struct { PickAsk a; int st, nsrc, flying, most, tries, cur, asked, again; unsigned gen, mgen; double t0, tm, now; Cand *c; int n, cap; } Q; /* t0 < 0: from the next frame (what is shown before a search does not keep the time) */
 static char seen[200][SB_ID]; static int nseen; /* proposed already (since the app started, the last 200) */
@@ -34,20 +34,20 @@ static int add(const Item *it, int mine) { /* 1: a new one */
   int film = !strcmp(it->type, "movie"); if (!film && strcmp(it->type, "series")) return 0; if (Q.a.type == (film ? PICK_SERIES : PICK_FILM)) return 0;
   for (int i = 0; i < Q.n; i++) if (!strcmp(Q.c[i].it.id, it->id)) { Q.c[i].mine |= mine; return 0; }
   if (Q.n == Q.cap) { int k = Q.cap ? Q.cap * 2 : 128; Cand *g = k > 2048 ? NULL : realloc(Q.c, (size_t)k * sizeof *g); if (!g) return 0; Q.c = g; Q.cap = k; }
-  Cand *c = &Q.c[Q.n]; memset(c, 0, sizeof *c); c->it = *it; c->it.cw = 0; c->it.videoId[0] = 0; c->mine = mine; { int y = atoi(it->metaLine); time_t t = time(NULL); struct tm m; localtime_r(&t, &m); c->gone = started(it) || y > m.tm_year + 1900; } /* (kept all the same: the next page may hold it again) */
+  Cand *c = &Q.c[Q.n]; memset(c, 0, sizeof *c); c->it = *it; c->it.cw = 0; c->it.videoId[0] = 0; c->mine = mine; { int y = atoi(it->metaLine); time_t t = time(NULL); struct tm m; localtime_r(&t, &m); c->gone = started(it) || y > m.tm_year + 1900; c->fresh = y == m.tm_year + 1900; } /* (kept all the same: the next page may hold it again) */
   const char *r = strstr(it->metaLine, "IMDb "); if (r) { c->rating = (float)atof(r + 5); c->rated = c->rating > 0; } c->run = sb_runtime_min(it->metaLine); Q.n++; return 1; }
 static int take(ItemList *l, int mine) { int k = 0; taste_hide_list(l); for (int i = 0; i < l->n; i++) k += add(&l->items[i], mine); return k; }
 static Src *src_of(void *ud) { uintptr_t u = (uintptr_t)ud; int i = (int)(u & 15); return (u >> 4) == (Q.gen & 0xffffff) && i < Q.nsrc ? &src_[i] : NULL; }
 static void on_list(ItemList *l, int more, void *ud) { Src *s = src_of(ud); if (!s || !s->busy) { itemlist_free(l); return; } /* (of another search) */
   s->busy = 0; Q.flying--; if (!l) { if (++s->fails > 1) s->done = 1; return; }
-  int got = l->n, all = l->total > got ? l->total : got; s->pages++; s->skip += all; if (!got || more == 0) s->done = 1; int k = take(l, 0); if (!k && got && s->pages > 1 && !kids_on()) s->done = 1; itemlist_free(l); } /* (a page of what is here already: a catalog that takes no pages) */
+  int got = l->n, all = l->total > got ? l->total : got; s->pages++; s->skip += all; if (!got || more == 0) s->done = 1; int k = take(l, 0); s->same = k || !got || kids_on() ? 0 : s->same + 1; if (s->same > 1) s->done = 1; itemlist_free(l); } /* (two pages of what is here already: a catalog that takes no pages) */
 static void on_whole(ItemList *l, int cached, void *ud) { (void)cached; Src *s = src_of(ud); if (!s) { itemlist_free(l); return; } if (s->busy) { s->busy = 0; Q.flying--; } s->done = 1; take(l, 0); itemlist_free(l); } /* (one that does not page: its kept copy, then the fresh one) */
 
 /* by the lot: the better rated, and what this person's taste already picked, come out more often */
 static int was_seen(const char *id) { for (int i = 0; i < nseen && i < 200; i++) if (!strcmp(seen[i], id)) return 1; return 0; }
 static float weight(const Cand *c, int low) {
-  if (c->gone || was_seen(c->it.id)) return 0; int series = !strcmp(c->it.type, "series"), lim = Q.a.minutes; if (c->run > 0 && !pick_fits(series, c->run, lim)) return 0; if (c->rated && c->rating < 6 && !low) return 0;
-  float r = c->rating - 5, w = !c->rated ? 0.4f : r < 1 ? 0.3f : r * r; /* (6: 1, 7: 4, 8: 9) */
+  if (c->gone || was_seen(c->it.id)) return 0; int series = !strcmp(c->it.type, "series"), lim = Q.a.minutes; if (c->run > 0 && !pick_fits(series, c->run, lim)) return 0; if (!low && (c->rated ? c->rating < 6 : c->fresh)) return 0;
+  float r = c->rating - 5, w = !c->rated ? 0.2f : r < 1 ? 0.3f : r * r; /* (6: 1, 7: 4, 8: 9) */
   if (lim) { if (c->run <= 0) w *= 0.3f; else if (c->run < lim * (series ? 0.5f : 0.6f)) w *= 0.35f; } /* (two hours free: not a film of one) */
   return c->mine ? w * 3 : w; }
 static int fitting(void) { int k = 0; for (int i = 0; i < Q.n; i++) k += weight(&Q.c[i], 0) > 0 && (!Q.a.minutes || Q.c[i].run > 0); return k; }
