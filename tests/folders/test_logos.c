@@ -11,7 +11,7 @@ static void look(const char *name, float want) {
   for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) if (b[y * N + x] > 127) { on++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   float w = x1 - x0 + 1, h = y1 - y0 + 1, r = w / h, full = on / (w * h);
   CHECK(fabsf(r / want - 1) < 0.05f, "%s: %.3f wide over high, taken for %.3f", name, r, want);
-  CHECK(fabsf(x0 + x1 + 1 - N) <= 8 && fabsf(y0 + y1 + 1 - N) <= 8, "%s: off its middle (%d-%d, %d-%d)", name, x0, x1, y0, y1);
+  CHECK(abs(x0 + x1 + 1 - N) <= 8 && abs(y0 + y1 + 1 - N) <= 8, "%s: off its middle (%d-%d, %d-%d)", name, x0, x1, y0, y1);
   CHECK(fmaxf(w, h) > N * 0.97f, "%s: small in its square", name); CHECK(full > 0.12f && full < 0.85f, "%s: %.0f%% covered", name, full * 100);
   printf("%-10s %.3f  %2.0f%%\n", name, r, full * 100); free(b); for (int i = 0; i < sh.n; i++) free(sh.polys[i].p); free(sh.polys); }
 int main(int argc, char **argv) {
