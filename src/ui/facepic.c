@@ -86,7 +86,7 @@ int facepic_cell(const char *pic, const PicFrame *f, float cx, float cy, float d
   if (gfx_tex_fade(t) < 1) ph_circle(cx, cy, d / 2 - 1); else gfx_circle(cx, cy, d / 2 - 1, RGB(24, 22, 32)); /* (some are cut out, on nothing) */
   gfx_image(t, cx - d / 2, cy - d / 2, d, d, 0, 0xffffffffu, 0, 0, 1, 1); return 1; }
 int facepic_adjust(const char *pic, const PicFrame *f, float cx, float cy, float d, float alpha, float *aspect) {
-  float as = 0, x0, y0, side, b = d * 1.3f; GLuint t = img_get(pic, 800, 800, &as); if (!t || as <= 0) return 0; if (aspect) *aspect = as;
+  float as = 0, x0, y0, side, b = d * 1.16f; /* (clear of the name under it) */ GLuint t = img_get(pic, 800, 800, &as); if (!t || as <= 0) return 0; if (aspect) *aspect = as;
   pf_box(f, as, 1, &x0, &y0, &side); float k = d / side;
   gfx_opacity_push(alpha); gfx_clip_push(cx - b / 2, cy - b / 2, b, b); gfx_rect(cx - b / 2, cy - b / 2, b, b, RGB(24, 22, 32));
   gfx_image(t, cx - d / 2 - x0 * k, cy - d / 2 - y0 * k, as * k, k, 0, 0xffffffffu, 0, 0, 1, 1);
