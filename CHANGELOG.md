@@ -1,5 +1,31 @@
 # Changelog
 
+## v2.2.1 — Window Resize Button, Control Center & 4K TV Scaling
+
+*Smoother window controls, Windows media controls support, and automatic screen scaling when switching between a 4K TV and a laptop screen.*
+
+### What's New (Easy Summary)
+- **Window Resize Button & Smooth Dragging:**
+  - Added the missing **green maximize / restore button** right between the **yellow minimize** and **red close** dots in the top-right corner.
+  - Exits fullscreen into a clean, rounded, borderless **resizable window** (no extra Windows title bar stacked on top, no invisible top gap, and no accidental minimize).
+  - Drag smoothly from the empty top strip when windowed, resize from any edge or corner with native Windows smoothness, and use `F11` or the green dot to switch back to fullscreen anytime.
+- **Windows 11 Control Center & Media Keys Support:**
+  - Windows now detects Stremio Origin playback automatically in **Control Center (Quick Settings)**, the **volume flyout**, and the **lock screen** — showing the title, format info, and a live progress bar.
+  - Works with **Play / Pause / Stop / Seek Forward (+10s) / Seek Back (−10s)** buttons and keyboard media keys.
+- **Fixed 4K TV Connect → Disconnect UI Scaling:**
+  - When you unplug a 4K TV (or move the app between screens with different scaling), the UI now automatically snaps and rescales back to your laptop screen's exact resolution and DPI so nothing stays oversized or cut off.
+- **Powered by Rust & Blood:**
+  - Window hit-testing, 4K TV disconnect scaling math, and media-control update gating run in a lightweight **Rust** helper (`libwinux.dll`, 5/5 unit tests passing).
+  - Matching traffic-light overlay dots updated in the **Blood** HDR overlay (`libd3d11_overlay.dll`).
+
+### Credits & Thanks
+- **Rust (`libwinux.dll` & `libhdrpipe.dll`):** Window chrome/DPI engine and HDR/Dolby Vision fallback controller.
+- **Windows WinRT SMTC (`libsbsmtc.dll`):** Native Windows 10/11 `SystemMediaTransportControls` Control Center & media-key integration.
+- **Blood (`libd3d11_overlay.dll`):** D3D11 / DXGI / DirectComposition scRGB HDR overlay (`color` package).
+- **Gold Format Badges:** [`djgenesis/badges`](https://github.com/djgenesis/badges) & [`djgenesis/stream`](https://github.com/djgenesis/stream).
+- **Video & Download Engines:** [`mpv`](https://mpv.io/), [`libplacebo`](https://libplacebo.org/), [`libdovi`](https://github.com/quietvoid/dovi_tool), [`FFmpeg`](https://ffmpeg.org/), [`FortoGraphy/prism-download-manager`](https://github.com/FortoGraphy/prism-download-manager) (MIT, © 2026 Jan Sechovec & Prism contributors).
+- **Core App & Ports:** [`stremio-origin/webos`](https://github.com/stremio-origin/webos), [`stremio-origin/android-phone`](https://github.com/stremio-origin/android-phone), [`slvjtr1/webos2`](https://github.com/slvjtr1/webos2), `nuvio-native-win11`, `nuvio-engine`, `libtorrent`.
+
 ## v2.2.0 — UHD HDR, Dolby Vision & Gold Badges
 
 *Better 4K HDR movies, smarter automatic fallbacks, and TV-style metallic gold badges when your video starts playing.*

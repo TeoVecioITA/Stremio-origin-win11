@@ -1026,8 +1026,9 @@ void video_win_overlay_tick(int active_player, int btn_hover) {
     }
   }
   if (show_hud) {
-    g_ov.circle(g_ov_id, 1859.0f, 27.0f, 9.0f, btn_hover == 1 ? 0xF5FFBD2Eu : 0x8CFFBD2Eu);
-    g_ov.circle(g_ov_id, 1889.0f, 27.0f, 9.0f, btn_hover == 2 ? 0xF5FF5F57u : 0x8CFF5F57u);
+    g_ov.circle(g_ov_id, 1829.0f, 27.0f, 9.0f, btn_hover ? 0xF5FFBD2Eu : 0x91FFBD2Eu);
+    g_ov.circle(g_ov_id, 1859.0f, 27.0f, 9.0f, btn_hover ? 0xF528C840u : 0x9128C840u);
+    g_ov.circle(g_ov_id, 1889.0f, 27.0f, 9.0f, btn_hover ? 0xF5FF5F57u : 0x91FF5F57u);
 
     if (g_ov.shadow) g_ov.shadow(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 12.0f, 0x66000000u);
     if (g_ov.rrect) g_ov.rrect(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 0x99101218u);

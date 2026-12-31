@@ -313,12 +313,24 @@ def main() -> int:
     if os.path.exists(ov_src):
         shutil.copy2(ov_src, ov_dst)
 
+    smtc_src = os.path.join(REPO_ROOT, "tools", "smtc", "libsbsmtc.dll")
+    smtc_dst = os.path.join(BUILD_DIR, "libsbsmtc.dll")
+    if os.path.exists(smtc_src):
+        shutil.copy2(smtc_src, smtc_dst)
+
+    wx_src = os.path.join(REPO_ROOT, "tools", "winux", "target", "release", "winux.dll")
+    wx_dst = os.path.join(BUILD_DIR, "libwinux.dll")
+    if os.path.exists(wx_src):
+        shutil.copy2(wx_src, wx_dst)
+
     seeds = [
         BIN,
         os.path.join(BUILD_DIR, "libsbprev.dll"),
         os.path.join(BUILD_DIR, "libsbengine.dll"),
         os.path.join(BUILD_DIR, "libhdrpipe.dll"),
         os.path.join(BUILD_DIR, "libd3d11_overlay.dll"),
+        os.path.join(BUILD_DIR, "libsbsmtc.dll"),
+        os.path.join(BUILD_DIR, "libwinux.dll"),
         os.path.join(UCRT_BIN, "libcurl-4.dll"),
         os.path.join(UCRT_BIN, "libEGL.dll"),
         os.path.join(UCRT_BIN, "libGLESv2.dll"),

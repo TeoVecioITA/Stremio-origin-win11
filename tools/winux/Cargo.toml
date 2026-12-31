@@ -1,0 +1,17 @@
+[package]
+name = "winux"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Windows 11 UX logic in Rust: traffic-light chrome hit-testing, 4K TV connect/disconnect DPI & monitor rect scaling, and SMTC state gating."
+
+[lib]
+name = "winux"
+crate-type = ["cdylib"]
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+codegen-units = 1
+lto = true

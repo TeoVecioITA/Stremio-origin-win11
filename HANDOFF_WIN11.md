@@ -6,7 +6,7 @@ This document summarizes everything done to port `stremio-origin/webos` (C / SDL
 
 ## 1. Directories & Upstream Reference
 
-- **Active Windows Port Workspace**: `<repo-root>` (`stremio-origin-win11`, current version `v2.2.0`)
+- **Active Windows Port Workspace**: `<repo-root>` (`stremio-origin-win11`, current version `v2.2.1`)
 - **Upstream Reference**: `stremio-origin/webos` (`v1.2.1`, commit `e1e99aa`)
 - **Ported Community Features**: `slvjtr1/webos2` (Clean/Super Clean sources, `I use debrid`, `submarks` + Arabic diacritics/cue normalization, drop shadow, outline off, buffering & input reset fixes)
 - **Reference Windows 11 Port** (same `win32/` + MSYS2 UCRT64 + ANGLE + `libmpv` pattern + circular pointer): `nuvio-native-win11` (`ponteiro.c`)
@@ -91,7 +91,25 @@ python win32\make_installer.py release\installer.exe
    - Debounced `250ms` after `MPV_EVENT_FILE_LOADED` / `track-list` / `video-params` / `video-out-params` / `audio-params` / `audio-out-params`; animates `250ms` cubic ease-out slide-in -> `3500ms` hold -> `400ms` ease-in fade-out -> collapsed (0 draws); deduplicated by format signature; mirrored onto Blood `libd3d11_overlay.dll` during `vo=gpu-next`.
    - Unit tests: `tests\test_format_hud.c` (**9/9 passing**, compiled with `-Wall -Wextra -DSB_FORMAT_HUD_TEST_ONLY`).
 
-7. **P2P Torrent Engine (`build\win\libsbengine.dll`)**:
+7. **Window UX / DPI / SMTC Engines (`build\win\libwinux.dll`, Rust + `build\win\libsbsmtc.dll`, WinRT C++)**:
+   - **`tools\winux\` (Rust `cdylib`, zero deps, 5/5 tests):** Traffic-light chrome hit-testing (`WINUX_BTN_MIN/MAX/CLS/DRAG`), 4K TV connect→disconnect monitor-rect & DPI rescale math (`compute_rescale`), centered restore rect (`compute_restore_rect`), `text_scale`, and SMTC update deduplication (`smtc_should_push`).
+   - **`tools\smtc\` (`sbsmtc.cpp` + `sbsmtc.h`):** Raw WinRT `ISystemMediaTransportControlsInterop::GetForWindow` DLL compiled with `clang++ -std=c++20 -O2 -shared -lruntimeobject -lole32 -luser32 -ladvapi32`. Publishes video title/info/status/timeline to Windows 11 Control Center & handles Play/Pause/Stop/FF/Rew media keys via `player_cast()` / `video_seek()`.
+   - **`src\main.c` borderless-resizable chrome fixes (`v2.2.1`):**
+     - Replaced `SDL_SetWindowBordered(TRUE)` (which caused `sdl2-compat` to add a second OS title bar and trigger `WS_MINIMIZE`) with direct Win32 `WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU` + `DwmSetWindowAttribute(DWMWA_WINDOW_CORNER_PREFERENCE=DWMWCP_ROUND)`.
+     - Added `win_borderless_proc` (`WM_NCCALCSIZE` returning `0` when `!winIsFull`) and set `winIsFull` **before** `SetWindowPos`, plus synced `SDL_SetWindowSize`/`SDL_SetWindowPosition` so `GetWindowRect == GetClientRect`.
+     - Switched yellow minimize button to direct Win32 `ShowWindow(hwnd, SW_MINIMIZE)`.
+   - Rebuild commands:
+     ```powershell
+     $env:PATH = "C:\msys64\ucrt64\bin;" + $env:PATH
+     cargo +stable-x86_64-pc-windows-gnu test --manifest-path tools\winux\Cargo.toml
+     cargo +stable-x86_64-pc-windows-gnu build --release --manifest-path tools\winux\Cargo.toml
+     Copy-Item -Force tools\winux\target\release\winux.dll build\win\libwinux.dll
+     $env:PATH = "C:\Program Files\LLVM\bin;" + $env:PATH
+     clang++.exe -std=c++20 -O2 -shared tools\smtc\sbsmtc.cpp -o tools\smtc\libsbsmtc.dll -lruntimeobject -lole32 -luser32 -ladvapi32
+     Copy-Item -Force tools\smtc\libsbsmtc.dll build\win\libsbsmtc.dll
+     ```
+
+8. **P2P Torrent Engine (`build\win\libsbengine.dll`)**:
    - Sources are in `build\engine\src` (`nuvio-engine` commit `99a1860` + `tools\engine\engine.patch`), `build\engine\deps\nuvio_boost-src` (Boost 1.86.0), and `build\engine\deps\nuvio_libtorrent-src` (`libtorrent 2.0.12` at `740a0b9aeabe00e762cc0efe4a0f27593db2550b`).
    - Rebuild after editing `build\engine\src\...`:
      ```powershell
