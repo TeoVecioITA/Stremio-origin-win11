@@ -3,6 +3,7 @@
 #define icon_draw svg_tick /* (here the icons are drawn from their own paths) */
 #include "svg.h"
 #undef icon_draw
+void icon_draw(const char *name, float x, float y, float s, uint32_t c);
 #include "words.h"
 #include "ui/navtab.c"
 static int fails, checks;
