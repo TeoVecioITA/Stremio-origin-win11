@@ -26,6 +26,7 @@ static char opened[SB_ID]; void app_open_item(const Item *it) { snprintf(opened,
 void app_go(Scr s, const void *p, int noStack) { (void)noStack; SCR = s; if (s == SCR_FOLDER) folderScreen.enter(p); else if (s == SCR_FOLD) foldScreen.enter(p); topNav.active = 0; }
 float app_hold_progress(void) { return 0; } static char bgNow[512]; static int bgAsked, bgWait; static double lastIn; float app_idle(void) { return (float)(nowT - lastIn); }
 void bg_set(const char *u, int d, const char *a) { (void)a; bgAsked++; bgWait = d; snprintf(bgNow, sizeof bgNow, "%s", u); } void bg_clear(void) { bgNow[0] = 0; }
+static int kidsNow; int profiles_on(void) { return 1; } const char *profiles_active(void) { return "k"; } int profiles_kids(const char *id) { (void)id; return kidsNow; }
 int taste_hidden(const char *id) { return !strcmp(id, "tt666"); } int taste_hide_list(ItemList *l) { int n = 0, was = l->n; for (int i = 0; i < l->n; i++) if (!taste_hidden(l->items[i].id)) l->items[n++] = l->items[i]; l->n = n; return was - n; }
 void itemlist_free(ItemList *l) { if (l) { free(l->items); free(l); } } void itemlist_clear(ItemList *l) { free(l->items); l->items = NULL; l->n = 0; }
 void sb_fill_item(Item *it, const cJSON *m, const char *type) { memset(it, 0, sizeof *it); snprintf(it->id, sizeof it->id, "%s", js_str(m, "id", "")); snprintf(it->type, sizeof it->type, "%s", js_str(m, "type", type)); snprintf(it->name, sizeof it->name, "%s", js_str(m, "name", ""));
@@ -120,6 +121,8 @@ int main(int argc, char **argv) {
   f = find(sec(FS_GENRE), "Action"); CHECK(f && f->n == 4 && !strcmp(f->src[0].genre, "Action") && !strcmp(f->src[2].genre, "Azione"), "each addon's own word for it"); if (f) { fold_row_title(f, &f->src[0], t, sizeof t); CHECK(!strcmp(t, "Popolari \xc2\xb7 Film"), "\"%s\"", t); }
   CHECK(find(sec(FS_GENRE), "Documentary"), "a genre only the other has"); f = find(sec(FS_ADDON), "AIOMetadata"); CHECK(f && f->n == 3, "what is left: Max il cane and Popolari, no search, no channels (%d)", f ? f->n : 0);
   CHECK(sb_disc_def_at(1, 0, "", &d) && !strcmp(d.url, "https://aiom.example/abc/catalog/movie/streaming.nfx/genre=None.json"), "%s", d.url); CHECK(sb_disc_def_at(1, 0, "Azione", &d) && !strcmp(d.url, "https://aiom.example/abc/catalog/movie/streaming.nfx/genre=Azione.json"), "%s", d.url); CHECK(!sb_disc_def_at(1, 99, "", &d) && !sb_disc_def_at(7, 0, "", &d), "gone");
+  { FoldSec *g = sec(FS_GENRE); int was = g ? g->n : 0, grown = 0; for (int i = 0; i < was; i++) grown += kids_name_grown(g->f[i].name); CHECK(grown > 0, "genres for adults to leave out"); /* a Kids profile: its folders */
+    kidsNow = 1; CHECK(folds_refresh() == 1, "a Kids profile: made again"); g = sec(FS_GENRE); CHECK(g && g->n == was - grown, "%d genres", g ? g->n : 0); for (int i = 0; g && i < g->n; i++) CHECK(!kids_name_grown(g->f[i].name), "%s", g->f[i].name); kidsNow = 0; CHECK(folds_refresh() == 1 && sec(FS_GENRE)->n == was, "and back"); }
   off = 1; CHECK(folds_refresh() && !sec(FS_PLAT) && !sb_disc_def_at(1, 0, "", &d), "an addon switched off"); off = -1; folds_refresh();
   /* the wall */
   foldScreen.enter(NULL); show(dir, "folders-start"); CHECK(foc.n == 1 && !nq, "something focused, nothing asked before a tick"); rest(0); CHECK(nq == 2, "two covers at a time (%d)", nq); rest(1); CHECK(mostFly <= 2, "%d at once", mostFly); show(dir, "folders");

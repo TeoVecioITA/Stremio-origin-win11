@@ -44,6 +44,9 @@ int main(void) {
   g.lvl[1] = PG_MODERATE; CHECK(kids_age_of_guide(&g) == 13);
   g.lvl[0] = PG_SEVERE; CHECK(kids_age_of_guide(&g) == 16);
   CHECK(kids_age_ok(-1)); CHECK(kids_age_ok(0)); CHECK(kids_age_ok(12)); CHECK(!kids_age_ok(13)); CHECK(!kids_age_ok(18));
+  /* the two sources as one age: the official rating first, the guide where there is none or for what is severe */
+  CHECK(kids_age_of(6, 13) == 6); CHECK(kids_age_of(0, -1) == 0); CHECK(kids_age_of(-1, 13) == 13); CHECK(kids_age_of(-1, -1) == -1); CHECK(kids_age_of(6, 16) == 16); CHECK(kids_age_of(14, 7) == 14);
+  CHECK(kids_name_grown("Horror") && kids_name_grown("Guerra") && !kids_name_grown("Family") && !kids_name_grown("Warner") && !kids_name_grown(""));
   if (fails) { fprintf(stderr, "%d of %d checks failed\n", fails, checks); return 1; }
   printf("all ok (%d checks)\n", checks); return 0;
 }

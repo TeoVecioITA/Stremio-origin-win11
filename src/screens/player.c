@@ -2896,13 +2896,14 @@ void player_away(int behind) {
   if (!P.open || P.closing) return;
   awayHold = 1; if (!paused() && video_state() == VID_PLAYING) { video_pause(); save_progress(1); fprintf(stderr, "[player] behind another app: paused at %.0f s\n", video_time()); } }
 /* a Kids profile (core/kids.h): the title's age, from the same two sources as the viewer notice, asked as a stream
-   starts. Either saying older than KIDS_MAX_AGE stops the film (on the next frame: a known answer comes at once,
-   before the player is up); neither known lets it play (the lists have chosen already). A trailer is never asked */
-static unsigned kidsSess; static int kidsBlock, kidsAge;
-static void kids_answer(int age, void *ud) { if ((unsigned)(uintptr_t)ud != kidsSess || kids_age_ok(age)) return; if (!kidsBlock) fprintf(stderr, "[kids] age %d: stopped on a Kids profile\n", age); kidsBlock = 1; kidsAge = age; }
-static void kids_on_pg(const ParGuide *g, void *ud) { kids_answer(kids_age_of_guide(g), ud); }
-static void kids_on_age(const Rating *r, void *ud) { kids_answer(r ? rating_age(r) : -1, ud); }
-static void kids_check(void) { kidsSess++; kidsBlock = 0; if (!kids_on() || !strcmp(P.type, "other") || strncmp(P.id, "tt", 2)) return;
+   starts, and one age out of the two once both have answered. Older than KIDS_MAX_AGE stops the film (on the next frame:
+   a known answer comes at once, before the player is up); neither known lets it play (the lists have chosen already). A
+   trailer is never asked */
+static unsigned kidsSess; static int kidsBlock, kidsAge, kidsR, kidsG; /* -2 not answered yet */
+static void kids_answer(void) { if (kidsR == -2 || kidsG == -2) return; int age = kids_age_of(kidsR, kidsG); if (kids_age_ok(age)) return; fprintf(stderr, "[kids] age %d: stopped on a Kids profile\n", age); kidsBlock = 1; kidsAge = age; }
+static void kids_on_pg(const ParGuide *g, void *ud) { if ((unsigned)(uintptr_t)ud != kidsSess) return; kidsG = kids_age_of_guide(g); kids_answer(); }
+static void kids_on_age(const Rating *r, void *ud) { if ((unsigned)(uintptr_t)ud != kidsSess) return; kidsR = r ? rating_age(r) : -1; kids_answer(); }
+static void kids_check(void) { kidsSess++; kidsBlock = 0; kidsR = kidsG = -2; if (!kids_on() || !strcmp(P.type, "other") || strncmp(P.id, "tt", 2)) return;
   parental_get(P.id, kids_on_pg, (void *)(uintptr_t)kidsSess); rating_get(P.type, P.id, kids_on_age, (void *)(uintptr_t)kidsSess); }
 static void kids_tick(void) { if (!kidsBlock || !P.open || P.closing) return; kidsBlock = 0; kidsSess++; video_pause(); close_player(0, 0);
   char a[8]; snprintf(a, sizeof a, "%d", kidsAge); toast(T1("Not for a Kids profile: {age}+", "age", a), 3500, NULL); }

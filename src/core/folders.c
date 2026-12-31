@@ -2,6 +2,7 @@
 #include "core/addons.h"
 #include "core/i18n.h"
 #include "core/json.h"
+#include "core/kids.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,10 +75,12 @@ static unsigned now_sig(void) {
   return h; }
 static void secs_free(void) { for (int i = 0; i < nsec; i++) folds_free(secs[i].f, secs[i].n); free(secs); secs = NULL; nsec = 0; }
 static Fold *fold_named(FoldSec *s, const char *name) { for (int i = 0; i < s->n; i++) if (!strcasecmp(s->f[i].name, name)) return &s->f[i]; return NULL; }
-static void sec_drop_empty(void) { if (nsec && !secs[nsec - 1].n && secs[nsec - 1].kind != FS_COLL) nsec--; }
+/* on a Kids profile: no folder of a genre that is not for children ("Horror") */
+static void drop_grown(FoldSec *s) { if (!kids_on()) return; int k = 0; for (int i = 0; i < s->n; i++) { if (kids_name_grown(s->f[i].name)) { fold_free(&s->f[i]); continue; } if (k != i) s->f[k] = s->f[i]; k++; } s->n = k; }
+static void sec_drop_empty(void) { if (nsec) drop_grown(&secs[nsec - 1]); if (nsec && !secs[nsec - 1].n && secs[nsec - 1].kind != FS_COLL) nsec--; }
 
 int folds_refresh(void) {
-  unsigned h = now_sig(); if (made && h == sig) return 0; made = 1; sig = h; secs_free();
+  unsigned h = now_sig() * 2 + (unsigned)!!kids_on(); if (made && h == sig) return 0; made = 1; sig = h; secs_free();
   Cat *c = calloc(MAXCAT, sizeof *c); if (!c) return 1; int nc = 0, ai = 0, coll = 0; cJSON *a = sb_addons(); const cJSON *ad, *cat;
   if (a) cJSON_ArrayForEach(ad, a) { const cJSON *m = js_obj(ad, "manifest"), *cs = js_arr(m, "catalogs"); int ci = 0, on = sb_addon_on(ad);
     if (on && cs) cJSON_ArrayForEach(cat, cs) { const char *t = js_str(cat, "type", ""), *id = js_str(cat, "id", ""), *nm = js_str(cat, "name", ""); char ex[200];
@@ -108,7 +111,8 @@ FoldSec *folds(int *n) { *n = nsec; return secs; }
 void fold_fill(FoldSec *s, const ItemList *l) {
   folds_free(s->f, s->n); s->f = NULL; s->n = 0;
   for (int i = 0; l && i < l->n; i++) { const Item *it = &l->items[i]; if (strcmp(it->type, "collection") || !it->id[0]) continue; Fold *f = fold_add(s, it->name, 0); if (!f) return;
-    PUT(f->id, it->id); PUT(f->art, it->poster); PUT(f->bg, it->background); f->shape = it->shape; f->ai = s->ai; f->plat = plat_called(f->name); } }
+    PUT(f->id, it->id); PUT(f->art, it->poster); PUT(f->bg, it->background); f->shape = it->shape; f->ai = s->ai; f->plat = plat_called(f->name); }
+  drop_grown(s); }
 int fold_meta(const cJSON *meta, int ai, Fold *f, Fold **subs, int *nsubs) {
   *subs = NULL; *nsubs = 0; fold_free(f); const cJSON *col = js_obj(meta, "collection"), *its = js_arr(col, "items"), *ss = js_arr(col, "sources"), *o;
   if (its) { FoldSec s; memset(&s, 0, sizeof s); s.ai = ai; ItemList l = { 0 }; int n = cJSON_GetArraySize(its); l.items = calloc((size_t)(n ? n : 1), sizeof(Item));

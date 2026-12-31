@@ -6,6 +6,7 @@
 #include "screens/player.h"
 #include "screens/welcome.h"
 #include "core/profiles.h"
+#include "core/kids.h"
 #include "core/app.h"
 #include "core/keys.h"
 #include "core/hit.h"
@@ -49,7 +50,7 @@ static struct {
   Spring grow[PROF_MAX + 1]; double blinkAt[PROF_MAX + 1]; float blink[PROF_MAX + 1], look[PROF_MAX + 1];
   int holding; double okAt;
   /* the lock */
-  char lockId[12]; int lockFor, nd, pad; char dig[5]; Timer1 shake; Tween squint;
+  char lockId[12], lockTo[12]; int lockNew; int lockFor, nd, pad; char dig[5]; Timer1 shake; Tween squint;
   /* the editor */
   char edId[12]; int isNew, row, sub, gsel; double delArm, edAt; float efx, efy, efd; char name[64]; unsigned seed; int pal; char pic[PIC_URL]; int anim; FaceFrame fr; Osk osk; int typing; double delAt; int delHold; Tween subK;
   /* choosing: the face flies to the top bar */
@@ -115,9 +116,17 @@ static void choose(const char *id) {
   sound_play(SND_PROFILE); fprintf(stderr, "[whos] chose %s\n", id); } /* (the page goes once the switch is done: its one long frame, language and boards made again, hidden behind the page) */
 static void choose_go(void) { W.chooseAt = app_now(); W.closing = 1; W.closeAt = app_now(); tween_to(&W.in, 0, 0.5f, EASE_IN_OUT); orbs_push(&W.co, ORB_DONE, 1);
   if (W.from == 0) app_reveal_start(); } /* (the cold start: the page rises in behind the face) */
-static int may_skip_lock(const char *id, int forEdit) { (void)forEdit; return !profiles_locked(id); } /* (a locked profile asks for its code every time: to be chosen, to be edited, the one in use and main too) */
-static void lock_open(const char *id, int forWhat) { W.lockAt = app_now(); W.lfx = W.mode == M_PICK ? tile_x(index_of(id)) : W.mode == M_EDIT ? (app_rtl() ? SB_W - 520 : 520) : SB_W / 2; W.lfy = W.mode == M_PICK ? ROWY : W.mode == M_EDIT ? 470 : 300; W.lfd = W.mode == M_EDIT ? ED_FACE : FD; snprintf(W.lockId, sizeof W.lockId, "%s", id); W.lockFor = forWhat; W.nd = 0; W.dig[0] = 0; W.pad = 4; set_mode(M_LOCK); tween_set(&W.squint, 0); }
+static void lock_open(const char *id, int forWhat) { W.lockAt = app_now(); W.lfx = W.mode == M_PICK ? tile_x(index_of(id)) : W.mode == M_EDIT ? (app_rtl() ? SB_W - 520 : 520) : SB_W / 2; W.lfy = W.mode == M_PICK ? ROWY : W.mode == M_EDIT ? 470 : 300; W.lfd = W.mode == M_EDIT ? ED_FACE : FD; snprintf(W.lockId, sizeof W.lockId, "%s", id); snprintf(W.lockTo, sizeof W.lockTo, "%s", id); W.lockNew = 0; W.lockFor = forWhat; W.nd = 0; W.dig[0] = 0; W.pad = 4; set_mode(M_LOCK); tween_set(&W.squint, 0); }
 
+/* whose code is asked before a profile is chosen or edited (id NULL: a new one made): its own when it is locked; from a
+   Kids profile, main's too for whatever would leave it (another profile that isn't Kids, any editor), when main has one:
+   a child stays where they are. NULL nobody's */
+static const char *lock_of(const char *id, int forEdit) {
+  if (id && profiles_locked(id)) return id;
+  return kids_on() && profiles_locked(PROF_MAIN) && (forEdit || !id || !profiles_kids(id)) ? PROF_MAIN : NULL; }
+static void lock_for(const char *id, int forEdit) { /* its pad, then id (NULL a new one) chosen or edited */
+  const char *of = lock_of(id, forEdit); if (!of) return; lock_open(of, forEdit || !id ? LP_EDIT : LP_CHOOSE); W.lockNew = !id; snprintf(W.lockTo, sizeof W.lockTo, "%s", id ? id : ""); }
+static int may_skip_lock(const char *id, int forEdit) { return !lock_of(id, forEdit); } /* (a locked profile asks for its code every time: to be chosen, to be edited, the one in use and main too) */
 /* ---- the editor ---- */
 static void edit_open(const char *id) {
   /* the face grows out of where it was (its tile, the lock's face, the Add tile) into the editor's */
@@ -138,7 +147,7 @@ void whos_edit_from(const char *id, float x, float y, float d) { fromX = x; from
 void whos_lock_from(const char *id, float x, float y, float d) {
   if (player_open() || !profiles_get(id)) return; int fresh = !W.open;
   if (fresh) { W.from = 3; W.sel = index_of(id); W.manage = 0; open_page(M_PICK); }
-  lock_open(id, LP_CHOOSE); if (fresh) { W.prev = W.mode; W.modeAt = 0; W.lfx = x; W.lfy = y; W.lfd = d; } }
+  lock_for(id, 0); if (fresh) { W.prev = W.mode; W.modeAt = 0; W.lfx = x; W.lfy = y; W.lfd = d; } }
 /* a locked profile's code asked before an action elsewhere (Settings' Log out, main locked, another in use): its pad over
    the page it was asked on; the right code closes it and does the action, Back closes it and does nothing */
 void whos_lock_then(const char *id, void (*then)(void)) {
@@ -146,7 +155,7 @@ void whos_lock_then(const char *id, void (*then)(void)) {
   W.from = 3; W.sel = index_of(id); W.manage = 0; open_page(M_PICK); lockThen = then; lock_open(id, LP_ACT); W.prev = W.mode; W.modeAt = 0; W.lfx = SB_W / 2; W.lfy = 300; W.lfd = FD; }
 void whos_edit(const char *id) { if (player_open()) return; int fresh = !W.open;
   if (fresh) { W.from = 2; W.sel = id ? index_of(id) : profiles_count(); W.manage = 0; open_page(M_PICK); }
-  if (id && !may_skip_lock(id, 1)) lock_open(id, LP_EDIT); else edit_open(id);
+  if (!may_skip_lock(id, 1)) lock_for(id, 1); else edit_open(id);
   /* from Settings: the editor (or its lock) is the page itself, fading in with the face already in its place; Who's
      watching is never drawn on the way (it flashed, whole screen, as the editor crossfaded in from it) */
   if (fresh) { W.prev = W.mode; W.modeAt = 0;
@@ -242,15 +251,15 @@ static void frames_catch_up(void) { if (W.fitSeen || W.sub) return; int any = 0;
 
 /* ---- keys ---- */
 static void pick_ok(int i) {
-  if (is_add(i)) { edit_open(NULL); return; }
+  if (is_add(i)) { if (may_skip_lock(NULL, 1)) edit_open(NULL); else lock_for(NULL, 1); return; }
   const Profile *p = profiles_at(i); if (!p) return;
-  if (may_skip_lock(p->id, 0)) choose(p->id); else lock_open(p->id, LP_CHOOSE); }
+  if (may_skip_lock(p->id, 0)) choose(p->id); else lock_for(p->id, 0); }
 static void lock_digit(int d) {
   if (profiles_pin_wait() > 0 && W.lockFor != LP_SET) { nudge_start(&W.nudge, K_RIGHT); return; }
   if (W.nd >= 4) return; W.dig[W.nd++] = (char)('0' + d); W.dig[W.nd] = 0; if (W.nd < 4) return;
   if (W.lockFor == LP_KIDS && profiles_check_pin(W.lockId, W.dig)) { profiles_pin_right(); kids_set(0); W.row = ER_KIDS; W.efx = SB_W / 2; W.efy = 300; W.efd = FD; W.edAt = app_now() - 0.3; set_mode(M_EDIT); return; } /* (main's code: Kids off) */
   if (W.lockFor == LP_SET) { profiles_set_pin(W.edId, W.dig); orbs_push(&W.co, ORB_DONE, 1); W.row = ER_LOCK; W.efx = SB_W / 2; W.efy = 300; W.efd = FD; W.edAt = app_now() - 0.3; set_mode(M_EDIT); return; }
-  if (profiles_check_pin(W.lockId, W.dig)) { profiles_pin_right(); if (W.lockFor == LP_ACT) { void (*t)(void) = lockThen; lockThen = NULL; close_page(); if (t) t(); return; } if (W.lockFor == LP_CHOOSE) choose(W.lockId); else edit_open(W.lockId); return; }
+  if (profiles_check_pin(W.lockId, W.dig)) { profiles_pin_right(); if (W.lockFor == LP_ACT) { void (*t)(void) = lockThen; lockThen = NULL; close_page(); if (t) t(); return; } if (W.lockFor == LP_CHOOSE) choose(W.lockTo); else edit_open(W.lockNew ? NULL : W.lockTo); return; }
   profiles_pin_wrong(); timer_start(&W.shake, 0.7f); tween_set(&W.squint, 1); tween_to(&W.squint, 0, 1.2f, EASE_IN_OUT); W.nd = 0; W.dig[0] = 0; }
 static void lock_key_pad(void) { int r = W.pad / 3, c = W.pad % 3; if (r < 3) lock_digit(r * 3 + c + 1); else if (c == 1) lock_digit(0); else if (c == 2 && W.nd) W.dig[--W.nd] = 0; }
 static int key(int k) {
@@ -290,7 +299,7 @@ static int key(int k) {
       if (W.row == ER_ADJ) adj_open();
       else if (W.row == ER_FACE || W.row == ER_COL) { W.sub = 1; if (W.row == ER_COL) W.gsel = W.pal; else faces_open(); tween_to(&W.subK, 1, 0.35f, EASE_OUT); }
       else if (W.row == ER_LOCK) { if (profiles_locked(W.edId)) { profiles_set_pin(W.edId, NULL); orbs_push(&W.co, ORB_OK, 0.8f); } else lock_open(W.edId, LP_SET); /* (as every lock opens: the face rises from the editor, the pad comes in) */ }
-      else if (W.row == ER_KIDS) { if (!profiles_kids(W.edId)) kids_set(1); else if (profiles_locked(PROF_MAIN)) lock_open(PROF_MAIN, LP_KIDS); else kids_set(0); } /* (off: main's code, when main has one) */
+      else if (W.row == ER_KIDS) { if (!profiles_kids(W.edId)) { kids_set(1); if (!profiles_locked(PROF_MAIN)) toast(T("Give the main profile a lock: its code will be asked to leave this one"), 5000, NULL); } else if (profiles_locked(PROF_MAIN)) lock_open(PROF_MAIN, LP_KIDS); else kids_set(0); } /* (off: main's code, when main has one) */
       else if (W.row == ER_DEL) { W.delHold = 1; W.delAt = app_now(); sound_play(SND_HOLD); } } /* (only a long hold deletes: a press just shows how) */
     else nudge_start(&W.nudge, k);
     return 1; }
@@ -319,7 +328,7 @@ static void tick(float dt) {
   if (W.holding) { float k = app_hold_k(W.okAt);
     if (W.mode != M_PICK) W.holding = 0;
     else if (!app_ok_down()) { W.holding = 0; if (k < 0.35f) pick_ok(W.sel); }
-    else if (k >= 1) { W.holding = 0; const Profile *p = profiles_at(W.sel); if (p) { if (may_skip_lock(p->id, 1)) edit_open(p->id); else lock_open(p->id, LP_EDIT); } } }
+    else if (k >= 1) { W.holding = 0; const Profile *p = profiles_at(W.sel); if (p) { if (may_skip_lock(p->id, 1)) edit_open(p->id); else lock_for(p->id, 1); } } }
   if (W.delHold) { float k = del_k();
     if (!app_ok_down()) { W.delHold = 0; if (k < 1) { W.delArm = app_now(); nudge_start(&W.nudge, K_RIGHT); } } /* (let go early: the row says Hold OK a moment; nothing is deleted) */
     else if (k >= 1) { W.delHold = 0; del_now(); } }

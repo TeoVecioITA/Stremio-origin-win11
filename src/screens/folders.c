@@ -7,6 +7,7 @@
 #include "screens/folders.h"
 #include "core/addons.h"
 #include "core/folders.h"
+#include "core/kids.h"
 #include "core/hit.h"
 #include "core/i18n.h"
 #include "core/keys.h"
@@ -85,7 +86,7 @@ static void wall_make(void) {
 static Cover *cover_of(int sec, int idx) { int k = W.base[sec] < 0 ? -1 : W.base[sec] + idx; return k >= 0 && k < W.ncov ? &W.cov[k] : NULL; }
 static void on_cover(ItemList *l, int cached, void *ud) { (void)cached; uintptr_t u = (uintptr_t)ud; int k = (int)(u & 4095);
   if ((u >> 12) != (W.gen & 0x3ffff) || k >= W.ncov || W.cov[k].st != 1) { itemlist_free(l); return; } /* (another wall, or the kept copy gave it one already) */
-  Cover *c = &W.cov[k]; if (W.flying > 0) W.flying--; char b[512]; int got = -1;
+  Cover *c = &W.cov[k]; if (W.flying > 0) W.flying--; char b[512]; int got = -1; kids_filter_list(l); /* (a Kids profile: its picture too) */
   for (int pass = 0; pass < 2 && got < 0; pass++) for (int i = 0; i < l->n && got < 0; i++) { const Item *it = &l->items[i]; sb_bg_small(it, b, sizeof b); if (!b[0] || taste_hidden(it->id)) continue;
       int used = 0; for (int q = 0; q < W.ncov && !pass && !used; q++) used = W.cov[q].st == 2 && !strcmp(W.cov[q].id, it->id); if (!used) got = i; } /* (no two folders with the same picture while there is another) */
   if (got >= 0) { const Item *it = &l->items[got]; snprintf(c->id, sizeof c->id, "%s", it->id); sb_bg_small(it, c->art, sizeof c->art); sb_bg_mid(it, c->mid, sizeof c->mid); c->st = 2; }

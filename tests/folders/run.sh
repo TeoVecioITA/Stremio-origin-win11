@@ -28,7 +28,7 @@ for a in ('static void copy_str(','static void def_url(','static void def_q(','s
 open(r+'/build/folders/real.h','w',encoding='utf-8').write('\n'.join(out)+'\n')
 P
 cc -std=gnu11 -D_GNU_SOURCE -Wall -Wextra -Wno-unused -Wno-unused-parameter -Wno-misleading-indentation -Wno-format-truncation -Wno-missing-field-initializers -O1 -g ${SB_ASAN:+-fsanitize=address,undefined} \
-  -I"$ROOT/build/folders" -I"$ROOT/tests/svg" -I"$ROOT/tests/svg/stub" -I"$ROOT/src" -I"$ROOT/third_party/cjson" "$ROOT/tests/folders/test_folders.c" "$ROOT/src/core/folders.c" "$ROOT/src/core/addons.c" "$ROOT/third_party/cjson/cJSON.c" -lm -o "$ROOT/build/folders/test"
+  -I"$ROOT/build/folders" -I"$ROOT/tests/svg" -I"$ROOT/tests/svg/stub" -I"$ROOT/src" -I"$ROOT/third_party/cjson" "$ROOT/tests/folders/test_folders.c" "$ROOT/src/core/folders.c" "$ROOT/src/core/addons.c" "$ROOT/src/core/kids.c" "$ROOT/third_party/cjson/cJSON.c" -lm -o "$ROOT/build/folders/test"
 "$ROOT/build/folders/test" "$@"
 # the logos as the app fills them (nothing of the screen is asked of it here)
 cc -std=gnu11 -D_GNU_SOURCE -Wall -Wextra -Wno-unused -Wno-unused-parameter -Wno-misleading-indentation -Wno-format-truncation -Wno-missing-field-initializers -O2 -g ${SB_ASAN:+-fsanitize=address,undefined} -no-pie -Wl,--unresolved-symbols=ignore-all \

@@ -81,6 +81,9 @@ jobs:
       - name: Discover's folders
         if: always()
         run: SB_ASAN=1 bash tests/folders/run.sh pages
+      - name: A Kids profile
+        if: always()
+        run: SB_ASAN=1 bash tests/kids/run.sh && SB_ASAN=1 bash tests/kids/exit.sh
       - name: Still watching
         if: always()
         run: SB_ASAN=1 bash tests/still/run.sh pages

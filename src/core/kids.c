@@ -44,3 +44,7 @@ int kids_age_of_guide(const ParGuide *g) {
   if (!g || !g->n) return -1; int sev = 0, mod = 0; for (int i = 0; i < g->n; i++) { sev += g->lvl[i] == PG_SEVERE; mod += g->lvl[i] == PG_MODERATE; }
   return sev >= 3 ? 18 : sev ? 16 : mod ? 13 : 7; }
 int kids_age_ok(int age) { return age < 0 || age <= KIDS_MAX_AGE; }
+/* the official rating is the word on a title for children; the guide (its readers', stricter: "moderate" for a wolf in a
+   cartoon) speaks where there is none, or when it says something severe. -1 neither */
+int kids_age_of(int rating, int guide) { return rating >= 0 ? guide >= 16 ? guide : rating : guide; }
+int kids_name_grown(const char *name) { return in(NO, name); }
