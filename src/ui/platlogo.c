@@ -33,7 +33,8 @@ static const Logo LOGO[] = {
 #define CAP 0.72f /* a capital's height, of the letters' size */
 #define WT 800
 
-int plat_tiles(void) { const char *v = store_get("platTiles", "corner"); return !strcmp(v, "play") ? PLT_PLAY : !strcmp(v, "none") ? PLT_NONE : PLT_CORNER; }
+static int mode_of(const char *v) { return !strcmp(v, "play") ? PLT_PLAY : !strcmp(v, "none") ? PLT_NONE : PLT_CORNER; }
+int plat_tiles(void) { return mode_of(store_get("platTiles", "corner")); }
 static Logo logo_of(const char *name, uint32_t tint) { for (int i = 0; i < NLOGO; i++) if (!strcmp(LOGO[i].name, name) && icon_exists(LOGO[i].mark)) return LOGO[i];
   Logo l; memset(&l, 0, sizeof l); l.name = l.say = name; l.bg = tint; l.fg = 0xffffffffu; return l; }
 static const char *first_letter(const char *s, char *b) { int n = 1; while (n < 4 && ((unsigned char)s[n] & 0xc0) == 0x80) n++; memcpy(b, s, (size_t)n); b[n] = 0; return b; }
@@ -78,4 +79,12 @@ void plat_play(const char *name, uint32_t tint, float x, float y, float w, float
   float big = fminf(h * (h > w ? 0.28f : 0.50f), w * 0.62f / mark_ratio(&l, 64)), k = 1 + (mh / big - 1) * mv, ma = beside ? in : in * (1 - span(t, 0.60f, 0.72f, EASE_LINEAR)); /* (in the name: the name's own takes its place) */
   if (ma > 0.003f && mv >= 1) mark(&l, mx, cy, mh, col_alpha(l.fg, ma)); /* (there: made sharp at this size) */
   else if (ma > 0.003f) { float s = k * (0.55f + 0.45f * in), c = cx + (mx - cx) * mv; gfx_opacity_push(ma); gfx_scale_push(s, s, c, cy); mark(&l, c, cy, big, l.fg); gfx_scale_pop(); gfx_opacity_pop(); }
+  gfx_opacity_pop(); }
+
+void plat_sample(const char *v, float x, float y, float w, float h, float t, float a) {
+  const uint32_t tint = 0xffb00610u; int m = mode_of(v); gfx_opacity_push(a);
+  gfx_rrect_v(x, y, w, h, 14, col_mix(tint, 0xffffffffu, 0.22f) | 0xff000000u, col_mix(tint, 0xff000000u, 0.62f) | 0xff000000u); gfx_ring(x, y, w, h, 14, 1, WHITE_A(24));
+  text_draw("Netflix", x + 18, y + h - 14 - 31 * 1.2f, 31, WT, WHITE_A(250), -0.3f, 0, ALIGN_LEFT);
+  if (m == PLT_CORNER) plat_corner("Netflix", tint, x, y, w, h);
+  if (m == PLT_PLAY) { float k = t / (PLAT_PLAY_S * ANIM_SPEED); plat_play("Netflix", tint, x, y, w, h, 14, k < 0 ? 0 : k > 1 ? 1 : k, 1); }
   gfx_opacity_pop(); }
