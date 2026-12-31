@@ -384,6 +384,9 @@ int main(int argc, char **argv) {
   int dw, dh; SDL_GL_GetDrawableSize(win, &dw, &dh);
   fprintf(stderr, "[start] %s window %dx%d drawable %dx%d\n", plat_device_name(), w, h, dw, dh);
   crashrep_stage("gpu"); if (!gfx_init(dw, dh)) return 1;
+#ifdef SB_WIN
+  { extern void video_win_set_window_handle(void *sdlWindow); video_win_set_window_handle(win); }
+#endif
   video_set_surface(dw, dh); /* the TV reads the video plane's rectangle in the drawable's pixels (720p light: 1280x720) */
 #ifdef SB_MAC
   if (SDL_GetWindowFlags(win) & SDL_WINDOW_HIDDEN) { /* a hidden window has no screen to draw to: draw into a picture the size the window would have */
@@ -472,6 +475,7 @@ int main(int argc, char **argv) {
       else if (e.type == SDL_MOUSEWHEEL) app_pointer_wheel((float)e.wheel.x, (float)e.wheel.y);
       else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) { SDL_GetWindowSize(win, &w, &h); SDL_GL_GetDrawableSize(win, &dw, &dh); gfx_resize(dw, dh); video_set_surface(dw, dh);
 #ifdef SB_WIN
+        { extern void video_win_sync_bounds(void); video_win_sync_bounds(); }
         img_set_draw_scale(gfx_scale()); text_set_scale(gfx_scale() < 1.0f ? 1.0f : gfx_scale());
 #endif
       }
@@ -540,10 +544,14 @@ int main(int argc, char **argv) {
     Uint32 tB = SDL_GetTicks(); static double accTick, accDraw, accEnd, accPump; accTick += tA - tCpu0; accDraw += tB - tA;
     if (getenv("SB_STATS")) { char fs[96]; snprintf(fs, sizeof fs, "%d fps  %d calls  %d quads  %d MB", fps, gfx_draw_calls(), gfx_quads(), img_used_mb()); text_draw(fs, 1870, 1030, 22, 500, WHITE_A(120), 0, 0, ALIGN_RIGHT); }
 #ifdef SB_WIN
+    { extern void format_hud_draw(void); format_hud_draw(); }
     winControlsDraw();
     app_pointer_draw();
 #endif
     gfx_end();
+#ifdef SB_WIN
+    { extern void video_win_overlay_tick(int active_player, int btn_hover); video_win_overlay_tick(player_open(), winBtnHover); }
+#endif
     Uint32 tC = SDL_GetTicks(); accEnd += tC - tB;
     img_release_unused(0);
     Uint32 tCpu1 = SDL_GetTicks(); accPump += tCpu1 - tC;

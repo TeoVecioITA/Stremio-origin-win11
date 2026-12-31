@@ -3963,6 +3963,13 @@ int player_nerd_lines(char (*out)[120], int max) {
   snprintf(out[n++], 120, "player  %s  %d:%02d / %d:%02d", st, (int)t / 60, (int)t % 60, (int)d / 60, (int)d % 60);
   if (n < max) { char hdr[32] = "", fp[24] = ""; video_hdr(hdr, sizeof hdr); double fps = video_fps(); if (fps > 0) snprintf(fp, sizeof fp, " @ %.3g fps", fps);
     snprintf(out[n++], 120, "video  %dx%d%s%s%s", video_width(), video_height(), fp, hdr[0] && strcmp(hdr, "none") ? " · " : "", hdr[0] && strcmp(hdr, "none") ? hdr : ""); }
+#ifdef SB_WIN
+  if (n < max) { extern int video_win_telemetry(char *, int, char *, int); char b[128] = "", d[160] = "";
+    if (video_win_telemetry(b, sizeof b, d, sizeof d) && b[0]) {
+      snprintf(out[n++], 120, "pipeline  %s", b);
+      if (n < max && d[0]) snprintf(out[n++], 120, "render  %s", d);
+    } }
+#endif
   if (n < max) { VidTrack a[16]; int na = aud_list(a, 16); const VidTrack *c = P.curAud >= 0 && P.curAud < na ? &a[P.curAud] : NULL; char ch[16] = "";
     if (c && c->channels > 0) snprintf(ch, sizeof ch, " · %d ch", c->channels);
     MkvAudio ma[16]; int m = P.dts.conv && mkv ? mkv_audio_tracks(mkv, ma, 16) : 0; const MkvAudio *o = NULL; for (int i = 0; i < m; i++) if (ma[i].n == P.dts.convOrd) o = &ma[i]; if (!o && P.dts.convOrd >= 0 && P.dts.convOrd < m) o = &ma[P.dts.convOrd];

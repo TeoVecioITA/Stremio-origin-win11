@@ -1,5 +1,8 @@
 build/
 dist/
 *.o
+*.dll
 .DS_Store
+__pycache__/
+tools/*/target/
 tools/crashrelay/.wrangler/

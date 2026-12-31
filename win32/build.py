@@ -303,10 +303,22 @@ def main() -> int:
         print("[win32] Link failed:\n" + link_res.stdout + link_res.stderr, file=sys.stderr)
         return link_res.returncode
 
+    hdrpipe_src = os.path.join(REPO_ROOT, "tools", "hdrpipe", "target", "release", "hdrpipe.dll")
+    hdrpipe_dst = os.path.join(BUILD_DIR, "libhdrpipe.dll")
+    if os.path.exists(hdrpipe_src):
+        shutil.copy2(hdrpipe_src, hdrpipe_dst)
+
+    ov_src = os.path.join(REPO_ROOT, "tools", "d3d11_overlay", "libd3d11_overlay.dll")
+    ov_dst = os.path.join(BUILD_DIR, "libd3d11_overlay.dll")
+    if os.path.exists(ov_src):
+        shutil.copy2(ov_src, ov_dst)
+
     seeds = [
         BIN,
         os.path.join(BUILD_DIR, "libsbprev.dll"),
         os.path.join(BUILD_DIR, "libsbengine.dll"),
+        os.path.join(BUILD_DIR, "libhdrpipe.dll"),
+        os.path.join(BUILD_DIR, "libd3d11_overlay.dll"),
         os.path.join(UCRT_BIN, "libcurl-4.dll"),
         os.path.join(UCRT_BIN, "libEGL.dll"),
         os.path.join(UCRT_BIN, "libGLESv2.dll"),

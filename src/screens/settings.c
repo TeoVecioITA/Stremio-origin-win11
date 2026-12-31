@@ -85,6 +85,9 @@ static const Opt SHADOWO[] = { { "off", "Off" }, { "light", "Light" }, { "medium
 static const Opt CLEANO[] = { { "false", "Off" }, { "true", "Clean" }, { "super", "Super clean" } };
 #ifdef SB_WIN
 static const Opt HWD_OPTS[] = { { "copy", "Auto (Copy)" }, { "cuda", "CUDA Copy" }, { "sw", "Software (CPU)" } };
+static const Opt DVMODE_OPTS[] = { { "auto", "Auto DV + HDR" }, { "hdr10", "Force HDR10 Base" }, { "sw", "Force Software" } };
+static const Opt REND_OPTS[] = { { "auto", "Auto (HDR Swapchain)" }, { "gpu-next", "gpu-next (Native HDR)" }, { "libmpv", "libmpv (UI Overlay)" } };
+static const Opt GAPI_OPTS[] = { { "d3d11", "Direct3D 11" }, { "vulkan", "Vulkan" } };
 #endif
 static const Opt SPOILO[] = { { "off", "Off" }, { "blur", "Blur pictures" }, { "hide", "Blur pictures and text" } };
 static const Opt BGS[] = { { "0", "None" }, { "1", "Solid" }, { ".6", "Transparent" } };
@@ -116,7 +119,7 @@ static int lookList, openLookList; /* Appearance as the plain list (else two row
 #define NCAT 13
 #define MAXROWS 48
 static Setting profS[PROF_MAX + 2]; /* Profiles: each one (its editor), Add, Ask at start (screens/whos.c) */
-static Setting lookAcc, lookB[5], playBase[19], playS[16], dlS[6], audBase[8], audS[8], lookS[11], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
+static Setting lookAcc, lookB[5], playBase[25], playS[22], dlS[6], audBase[8], audS[8], lookS[11], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
 static Cat cats[NCAT]; static int ncat;
 static int cat_of(const Setting *opts) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) return i; return -1; } /* a page by its rows (its place moves as pages come and go) */ /* (Keys leaves when this build carries every key) */
 
@@ -267,6 +270,12 @@ static void play_layout(void) {
   ts_row(); playS[n++] = playBase[14];
 #ifdef SB_WIN
   playS[n++] = playBase[18]; /* Hardware decoding */
+  playS[n++] = playBase[19]; /* HDR / Dolby Vision mode */
+  playS[n++] = playBase[20]; /* Renderer backend */
+  playS[n++] = playBase[21]; /* GPU API (gpu-next) */
+  playS[n++] = playBase[22]; /* DV7 EL audio-switch mitigation */
+  playS[n++] = playBase[23]; /* Show HDR/Atmos HUD badge */
+  if (strcmp(store_get("showFormatHudOnStart", "true"), "false")) playS[n++] = playBase[24]; /* Show badge for SDR */
 #endif
   iUsb = n; playS[n++] = playBase[5]; /* the USB cache, last */
   set_count(playS, n);
@@ -316,6 +325,12 @@ static void build(void) {
   set_s(&playBase[17], "cleanSources", "Clean sources", "Leaves out wrong episodes, wrong titles, and junk", CLEANO, 3, "super");
 #ifdef SB_WIN
   set_s(&playBase[18], "winHwdec", "Hardware decoding", "Auto (Copy) avoids D3D11/ANGLE glitches; use Software if video still corrupts", HWD_OPTS, 3, "copy");
+  set_s(&playBase[19], "winDvMode", "HDR / Dolby Vision mode", "Auto DV+HDR, Force HDR10 Base Layer (dolbyvision=no), or Force Software Decoding", DVMODE_OPTS, 3, "auto");
+  set_s(&playBase[20], "winRenderMode", "Video renderer", "Auto enables native gpu-next HDR10 swapchain when Windows HDR is active", REND_OPTS, 3, "auto");
+  set_s(&playBase[21], "winGpuApi", "gpu-next GPU API", "Backend for native HDR10 PQ swapchain (Direct3D 11 recommended on Windows)", GAPI_OPTS, 2, "d3d11");
+  set_s(&playBase[22], "winDvElMit", "DV7 audio-switch mitigation", "Bounds demuxer cache & refresh-seeks on aid change for Profile 7 MKVs", OO, 2, "true");
+  set_s(&playBase[23], "showFormatHudOnStart", "Format HUD badges", "Briefly shows TV-style HDR / Dolby Vision / Atmos badges in the top-right corner", OO, 2, "true");
+  set_s(&playBase[24], "showFormatHudSdr", "Show badge for SDR", "Also show 4K UHD / SDR badges when HDR or Atmos is not active", OO, 2, "false"); playBase[24].sub = 1;
   {
     static const Opt DLN[] = { { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" } };
     static const Opt DLC[] = { { "1", "1" }, { "4", "4" }, { "8", "8 (recommended)" }, { "16", "16" }, { "32", "32 (max)" } };
@@ -439,11 +454,15 @@ int settings_apply_pref(const char *k, const char *v) {
     if (SCR == SCR_SET) { int c = S.cat, i = S.idx, z = S.zone; enter(NULL); S.cat = c; S.idx = i; S.zone = z == 2 ? 1 : z; show_cat(c, 0); S.enterAt = app_now() - 10; } return 1; }
   store_set(k, v); S.dirty = 1;
 #ifdef SB_WIN
-  if (!strcmp(k, "winHwdec")) { extern void video_win_apply_hwdec(void); video_win_apply_hwdec(); }
+  if (!strcmp(k, "winHwdec") || !strcmp(k, "winDvMode") || !strcmp(k, "winRenderMode") ||
+      !strcmp(k, "winGpuApi") || !strcmp(k, "winDvElMit")) {
+    extern void video_win_apply_pipeline(void);
+    video_win_apply_pipeline();
+  }
 #endif
   if (!strcmp(k, "bingeWatch")) store_set("enableNextVideo", v);
   if (!strcmp(k, "p2pTcpOnly")) p2p_connections_changed();
-  if (!strcmp(k, "bgTrailer") || !strcmp(k, "seekPreviews") || !strcmp(k, "uiSound")) play_layout();
+  if (!strcmp(k, "bgTrailer") || !strcmp(k, "seekPreviews") || !strcmp(k, "uiSound") || !strcmp(k, "showFormatHudOnStart")) play_layout();
   if (!strcmp(k, "playFromHome")) board_invalidate();
   if (!strcmp(k, "accent")) accent_apply();
   if (!strcmp(k, "imageQuality")) { sb_img_quality_apply(); board_invalidate(); }
@@ -468,11 +487,15 @@ static void set_val(Setting *o, const char *v, int dir) {
       int c = S.cat, i = S.idx, z = S.zone; enter(NULL); S.cat = c; S.idx = i; S.zone = z == 2 ? 1 : z; show_cat(c, 0); S.enterAt = app_now() - 10; } return; } /* the same place, in the new language */
   store_set(o->k, v); S.dirty = 1;
 #ifdef SB_WIN
-  if (!strcmp(o->k, "winHwdec")) { extern void video_win_apply_hwdec(void); video_win_apply_hwdec(); }
+  if (!strcmp(o->k, "winHwdec") || !strcmp(o->k, "winDvMode") || !strcmp(o->k, "winRenderMode") ||
+      !strcmp(o->k, "winGpuApi") || !strcmp(o->k, "winDvElMit")) {
+    extern void video_win_apply_pipeline(void);
+    video_win_apply_pipeline();
+  }
 #endif
   if (!strcmp(o->k, "defaultAudioTrack")) store_set("enableDefaultAudioTrack", strcmp(v, "orig") ? "true" : "false"); /* (a language: picked by itself; Original: the film's own. Kept for the phone's remote and older builds) */
   if (!strcmp(o->k, "playFromHome")) board_invalidate(); /* (Home's buttons come and go with it) */
-  if (!strcmp(o->k, "bgTrailer") || !strcmp(o->k, "seekPreviews") || !strcmp(o->k, "uiSound")) play_layout(); /* its volume row comes and goes with it, right under it */
+  if (!strcmp(o->k, "bgTrailer") || !strcmp(o->k, "seekPreviews") || !strcmp(o->k, "uiSound") || !strcmp(o->k, "showFormatHudOnStart")) play_layout(); /* its volume row comes and goes with it, right under it */
   if (!strcmp(o->k, "traktRows") || !strcmp(o->k, "traktMarks") || !strcmp(o->k, "traktCw")) board_invalidate(); /* Trakt's rows come and go on Home */
   if (!strncmp(o->k, "adOn_", 5)) { extern void board_addons_changed(void); board_addons_changed(); int ac = cat_of(addonS); if (ac >= 0) cats[ac].n = addon_opts(); return; } /* an addon on/off here: rows, metadata and streams follow */
   if (!strcmp(o->k, "bingeWatch")) store_set("enableNextVideo", v);

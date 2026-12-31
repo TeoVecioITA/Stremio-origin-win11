@@ -1,0 +1,402 @@
+namespace d3d11_overlay
+
+// Layout coordinate space matches src/ui/gfx.h (1920x1080 virtual canvas).
+pub const LAYOUT_W: f32 = 1920.0
+pub const LAYOUT_H: f32 = 1080.0
+
+// Shader modes matching HLSL PS branching in native/d3d11_bridge.c.
+pub const MODE_PLAIN: u32 = 0
+pub const MODE_SHAPE: u32 = 1
+pub const MODE_IMAGE: u32 = 2
+pub const MODE_ALPHA: u32 = 3
+pub const MODE_GLARE: u32 = 4
+
+// Exact 64-byte vertex layout shared with native/d3d11_bridge.c (4 x float4).
+@derive(Copy)
+@repr(C)
+pub struct GfxVertex {
+    pub px: f32
+    pub py: f32
+    pub u: f32
+    pub v: f32
+    // Box center (cx, cy) and half-size (hw, hh) in layout space for SDF evaluation.
+    pub box_cx: f32
+    pub box_cy: f32
+    pub box_hw: f32
+    pub box_hh: f32
+    // SDF parameters: corner radius, blur/softness, ring thickness (or glare pos), mode.
+    pub radius: f32
+    pub blur: f32
+    pub thick: f32
+    pub mode: f32
+    // Premultiplied linear scRGB HDR RGBA.
+    pub cr: f32
+    pub cg: f32
+    pub cb: f32
+    pub ca: f32
+}
+
+// Draw batch command shared with native/d3d11_bridge.c (32 bytes).
+@derive(Copy)
+@repr(C)
+pub struct DrawCmd {
+    pub mode: u32
+    pub tex_id: u32
+    pub start_vert: u32
+    pub vert_count: u32
+    pub clip_x: f32
+    pub clip_y: f32
+    pub clip_w: f32
+    pub clip_h: f32
+}
+
+@derive(Copy)
+pub struct ClipRect {
+    pub x: f32
+    pub y: f32
+    pub w: f32
+    pub h: f32
+}
+
+@derive(Copy)
+pub struct ScaleEntry {
+    pub sx: f32
+    pub sy: f32
+    pub ox: f32
+    pub oy: f32
+}
+
+pub struct OverlayState {
+    pub native_handle: u64
+    pub surface_w: u32
+    pub surface_h: u32
+    pub sdr_white_nits: f32
+    pub clear_rgba: [f32; 4]
+    pub verts: Vec<GfxVertex>
+    pub cmds: Vec<DrawCmd>
+    pub clip_stack: Vec<ClipRect>
+    pub opacity_stack: Vec<f32>
+    pub ox: f32
+    pub oy: f32
+    pub offset_stack: Vec<[f32; 2]>
+    pub scale_stack: Vec<ScaleEntry>
+    pub mirror_on: bool
+    pub mirror_cx: f32
+    pub frame_count: u64
+}
+
+pub fn OverlayState.new() -> OverlayState {
+    OverlayState {
+        native_handle: 0,
+        surface_w: 1920,
+        surface_h: 1080,
+        sdr_white_nits: DEFAULT_SDR_WHITE_NITS,
+        clear_rgba: [0.0, 0.0, 0.0, 0.0],
+        verts: Vec.with_capacity(2048),
+        cmds: Vec.with_capacity(128),
+        clip_stack: [],
+        opacity_stack: [],
+        ox: 0.0,
+        oy: 0.0,
+        offset_stack: [],
+        scale_stack: [],
+        mirror_on: false,
+        mirror_cx: 0.0,
+        frame_count: 0,
+    }
+}
+
+pub fn OverlayState.begin(mut s: OverlayState, clear_argb: u32) {
+    s.verts.clear()
+    s.cmds.clear()
+    s.clip_stack.clear()
+    s.opacity_stack.clear()
+    s.offset_stack.clear()
+    s.scale_stack.clear()
+    s.ox = 0.0
+    s.oy = 0.0
+    s.mirror_on = false
+    s.clear_rgba = argb_to_scrgb_premul(clear_argb, 1.0, s.sdr_white_nits)
+    s.frame_count += 1
+}
+
+pub fn OverlayState.cur_opacity(s: OverlayState) -> f32 {
+    let n = s.opacity_stack.len()
+    if (n == 0) { 1.0 } else { s.opacity_stack[n - 1] }
+}
+
+pub fn OverlayState.cur_clip(s: OverlayState) -> ClipRect {
+    let n = s.clip_stack.len()
+    if (n == 0) {
+        ClipRect { x: 0.0, y: 0.0, w: LAYOUT_W, h: LAYOUT_H }
+    } else {
+        s.clip_stack[n - 1]
+    }
+}
+
+pub fn OverlayState.push_opacity(mut s: OverlayState, k: f32) {
+    let kc = if (k < 0.0) { 0.0 } else if (k > 1.0) { 1.0 } else { k }
+    let next = s.cur_opacity() * kc
+    s.opacity_stack.push(next)
+}
+
+pub fn OverlayState.pop_opacity(mut s: OverlayState) {
+    if (s.opacity_stack.len() > 0) {
+        let _ = s.opacity_stack.pop() catch { NotFound { .. } => 0.0 }
+    }
+}
+
+pub fn OverlayState.push_offset(mut s: OverlayState, dx: f32, dy: f32) {
+    s.offset_stack.push([s.ox, s.oy])
+    s.ox += dx
+    s.oy += dy
+}
+
+pub fn OverlayState.pop_offset(mut s: OverlayState) {
+    if (s.offset_stack.len() > 0) {
+        let prev = s.offset_stack[s.offset_stack.len() - 1]
+        s.ox = prev[0]
+        s.oy = prev[1]
+        let z: [f32; 2] = [0.0, 0.0]
+        let _ = s.offset_stack.pop() catch { NotFound { .. } => z }
+    }
+}
+
+pub fn OverlayState.push_scale(mut s: OverlayState, sx: f32, sy: f32, ox: f32, oy: f32) {
+    s.scale_stack.push(ScaleEntry { sx: sx, sy: sy, ox: ox, oy: oy })
+}
+
+pub fn OverlayState.pop_scale(mut s: OverlayState) {
+    if (s.scale_stack.len() > 0) {
+        let _ = s.scale_stack.pop() catch { NotFound { .. } => ScaleEntry { sx: 1.0, sy: 1.0, ox: 0.0, oy: 0.0 } }
+    }
+}
+
+pub fn OverlayState.push_mirror(mut s: OverlayState, cx: f32) {
+    s.mirror_on = true
+    s.mirror_cx = cx
+}
+
+pub fn OverlayState.pop_mirror(mut s: OverlayState) {
+    s.mirror_on = false
+}
+
+pub fn OverlayState.push_clip(mut s: OverlayState, x: f32, y: f32, w: f32, h: f32) {
+    let cur = s.cur_clip()
+    let nx0 = x + s.ox
+    let ny0 = y + s.oy
+    let nx1 = nx0 + w
+    let ny1 = ny0 + h
+    let cx0 = if (nx0 > cur.x) { nx0 } else { cur.x }
+    let cy0 = if (ny0 > cur.y) { ny0 } else { cur.y }
+    let cx1 = if (nx1 < cur.x + cur.w) { nx1 } else { cur.x + cur.w }
+    let cy1 = if (ny1 < cur.y + cur.h) { ny1 } else { cur.y + cur.h }
+    let cw = if (cx1 > cx0) { cx1 - cx0 } else { 0.0 }
+    let ch = if (cy1 > cy0) { cy1 - cy0 } else { 0.0 }
+    s.clip_stack.push(ClipRect { x: cx0, y: cy0, w: cw, h: ch })
+}
+
+pub fn OverlayState.pop_clip(mut s: OverlayState) {
+    if (s.clip_stack.len() > 0) {
+        let _ = s.clip_stack.pop() catch { NotFound { .. } => ClipRect { x: 0.0, y: 0.0, w: LAYOUT_W, h: LAYOUT_H } }
+    }
+}
+
+priv fn transform_pt(s: OverlayState, px: f32, py: f32) -> [f32; 2] {
+    let x: f32 = px + s.ox
+    let y: f32 = py + s.oy
+    for i in 0..s.scale_stack.len() {
+        let sc = s.scale_stack[s.scale_stack.len() - 1 - i]
+        x = sc.ox + (x - sc.ox) * sc.sx
+        y = sc.oy + (y - sc.oy) * sc.sy
+    }
+    if (s.mirror_on) {
+        x = 2.0 * s.mirror_cx - x
+    }
+    [x, y]
+}
+
+priv fn push_cmd_verts(mut s: OverlayState, mode: u32, tex_id: u32, clip: ClipRect, count: u32) {
+    let start: u32 = s.verts.len().to_u32() - count
+    let n = s.cmds.len()
+    if (n > 0) {
+        let last = s.cmds[n - 1]
+        if (last.mode == mode
+            && last.tex_id == tex_id
+            && last.clip_x == clip.x
+            && last.clip_y == clip.y
+            && last.clip_w == clip.w
+            && last.clip_h == clip.h) {
+            s.cmds[n - 1] = DrawCmd {
+                mode: last.mode,
+                tex_id: last.tex_id,
+                start_vert: last.start_vert,
+                vert_count: last.vert_count + count,
+                clip_x: last.clip_x,
+                clip_y: last.clip_y,
+                clip_w: last.clip_w,
+                clip_h: last.clip_h,
+            }
+            return
+        }
+    }
+    s.cmds.push(DrawCmd {
+        mode: mode,
+        tex_id: tex_id,
+        start_vert: start,
+        vert_count: count,
+        clip_x: clip.x,
+        clip_y: clip.y,
+        clip_w: clip.w,
+        clip_h: clip.h,
+    })
+}
+
+pub fn OverlayState.emit_quad(
+    mut s: OverlayState,
+    mode: u32,
+    tex_id: u32,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    radius: f32,
+    blur: f32,
+    thick: f32,
+    c00: u32,
+    c10: u32,
+    c01: u32,
+    c11: u32,
+    u0: f32,
+    v0: f32,
+    u1: f32,
+    v1: f32,
+) {
+    if (w <= 0.0 || h <= 0.0) { return }
+    let clip = s.cur_clip()
+    if (clip.w <= 0.0 || clip.h <= 0.0) { return }
+
+    let op = s.cur_opacity()
+    let nits = s.sdr_white_nits
+    let k00 = argb_to_scrgb_premul(c00, op, nits)
+    let k10 = argb_to_scrgb_premul(c10, op, nits)
+    let k01 = argb_to_scrgb_premul(c01, op, nits)
+    let k11 = argb_to_scrgb_premul(c11, op, nits)
+    if (k00[3] <= 0.001 && k10[3] <= 0.001 && k01[3] <= 0.001 && k11[3] <= 0.001) {
+        return
+    }
+
+    let pad: f32 = if (blur > 0.0) { blur + 2.0 } else if (mode == MODE_SHAPE) { 1.5 } else { 0.0 }
+    let p00 = transform_pt(s, x - pad, y - pad)
+    let p10 = transform_pt(s, x + w + pad, y - pad)
+    let p01 = transform_pt(s, x - pad, y + h + pad)
+    let p11 = transform_pt(s, x + w + pad, y + h + pad)
+
+    let bc = transform_pt(s, x + w * 0.5, y + h * 0.5)
+    let bhw = w * 0.5
+    let bhh = h * 0.5
+    let mf = mode.to_f32()
+
+    let v00 = GfxVertex { px: p00[0], py: p00[1], u: u0, v: v0, box_cx: bc[0], box_cy: bc[1], box_hw: bhw, box_hh: bhh, radius: radius, blur: blur, thick: thick, mode: mf, cr: k00[0], cg: k00[1], cb: k00[2], ca: k00[3] }
+    let v10 = GfxVertex { px: p10[0], py: p10[1], u: u1, v: v0, box_cx: bc[0], box_cy: bc[1], box_hw: bhw, box_hh: bhh, radius: radius, blur: blur, thick: thick, mode: mf, cr: k10[0], cg: k10[1], cb: k10[2], ca: k10[3] }
+    let v01 = GfxVertex { px: p01[0], py: p01[1], u: u0, v: v1, box_cx: bc[0], box_cy: bc[1], box_hw: bhw, box_hh: bhh, radius: radius, blur: blur, thick: thick, mode: mf, cr: k01[0], cg: k01[1], cb: k01[2], ca: k01[3] }
+    let v11 = GfxVertex { px: p11[0], py: p11[1], u: u1, v: v1, box_cx: bc[0], box_cy: bc[1], box_hw: bhw, box_hh: bhh, radius: radius, blur: blur, thick: thick, mode: mf, cr: k11[0], cg: k11[1], cb: k11[2], ca: k11[3] }
+
+    // Two triangles (6 vertices) -> zero index buffer overhead for dynamic quads.
+    s.verts.push(v00)
+    s.verts.push(v10)
+    s.verts.push(v01)
+    s.verts.push(v10)
+    s.verts.push(v11)
+    s.verts.push(v01)
+    push_cmd_verts(mut s, mode, tex_id, clip, 6)
+}
+
+pub fn OverlayState.rect(mut s: OverlayState, x: f32, y: f32, w: f32, h: f32, c: u32) {
+    s.emit_quad(MODE_PLAIN, 0, x, y, w, h, 0.0, 0.0, 0.0, c, c, c, c, 0.0, 0.0, 1.0, 1.0)
+}
+
+pub fn OverlayState.rrect(mut s: OverlayState, x: f32, y: f32, w: f32, h: f32, r: f32, c: u32) {
+    if (r <= 0.0) {
+        s.rect(x, y, w, h, c)
+    } else {
+        s.emit_quad(MODE_SHAPE, 0, x, y, w, h, r, 0.0, 0.0, c, c, c, c, 0.0, 0.0, 1.0, 1.0)
+    }
+}
+
+pub fn OverlayState.rrect_v(mut s: OverlayState, x: f32, y: f32, w: f32, h: f32, r: f32, top: u32, bot: u32) {
+    let mode = if (r <= 0.0) { MODE_PLAIN } else { MODE_SHAPE }
+    s.emit_quad(mode, 0, x, y, w, h, r, 0.0, 0.0, top, top, bot, bot, 0.0, 0.0, 1.0, 1.0)
+}
+
+pub fn OverlayState.rrect_h(mut s: OverlayState, x: f32, y: f32, w: f32, h: f32, r: f32, left: u32, right: u32) {
+    let mode = if (r <= 0.0) { MODE_PLAIN } else { MODE_SHAPE }
+    s.emit_quad(mode, 0, x, y, w, h, r, 0.0, 0.0, left, right, left, right, 0.0, 0.0, 1.0, 1.0)
+}
+
+pub fn OverlayState.ring(mut s: OverlayState, x: f32, y: f32, w: f32, h: f32, r: f32, thick: f32, c: u32) {
+    s.emit_quad(MODE_SHAPE, 0, x, y, w, h, r, 0.0, thick, c, c, c, c, 0.0, 0.0, 1.0, 1.0)
+}
+
+pub fn OverlayState.shadow(mut s: OverlayState, x: f32, y: f32, w: f32, h: f32, r: f32, blur: f32, c: u32) {
+    s.emit_quad(MODE_SHAPE, 0, x, y, w, h, r, blur, 0.0, c, c, c, c, 0.0, 0.0, 1.0, 1.0)
+}
+
+pub fn OverlayState.glare(mut s: OverlayState, x: f32, y: f32, w: f32, h: f32, r: f32, pos: f32, c: u32) {
+    s.emit_quad(MODE_GLARE, 0, x, y, w, h, r, 0.0, pos, c, c, c, c, 0.0, 0.0, 1.0, 1.0)
+}
+
+pub fn OverlayState.circle(mut s: OverlayState, cx: f32, cy: f32, r: f32, c: u32) {
+    s.rrect(cx - r, cy - r, r * 2.0, r * 2.0, r, c)
+}
+
+pub fn OverlayState.image(mut s: OverlayState, tex_id: u32, x: f32, y: f32, w: f32, h: f32, r: f32, tint: u32, u0: f32, v0: f32, u1: f32, v1: f32) {
+    s.emit_quad(MODE_IMAGE, tex_id, x, y, w, h, r, 0.0, 0.0, tint, tint, tint, tint, u0, v0, u1, v1)
+}
+
+pub fn OverlayState.alpha_tex_uv(mut s: OverlayState, tex_id: u32, x: f32, y: f32, w: f32, h: f32, c: u32, u0: f32, v0: f32, u1: f32, v1: f32) {
+    s.emit_quad(MODE_ALPHA, tex_id, x, y, w, h, 0.0, 0.0, 0.0, c, c, c, c, u0, v0, u1, v1)
+}
+
+test "batch_merges_adjacent_same_mode_and_splits_on_clip" {
+    let s = OverlayState.new()
+    s.begin(0x00000000)
+    s.rect(10.0, 10.0, 100.0, 40.0, 0xFFFFFFFF)
+    s.rect(120.0, 10.0, 100.0, 40.0, 0xFF00AAFF)
+    assert s.cmds.len() == 1
+    assert s.cmds[0].vert_count == 12
+
+    s.push_clip(50.0, 0.0, 200.0, 200.0)
+    s.rect(60.0, 10.0, 80.0, 40.0, 0xFFFFFFFF)
+    assert s.cmds.len() == 2
+    assert s.cmds[1].clip_x == 50.0
+    assert s.cmds[1].clip_w == 200.0
+    s.pop_clip()
+}
+
+test "transparent_quad_is_culled" {
+    let s = OverlayState.new()
+    s.begin(0x00000000)
+    s.rect(0.0, 0.0, 100.0, 100.0, 0x00FFFFFF)
+    assert s.cmds.len() == 0
+    assert s.verts.len() == 0
+}
+
+test "offset_scale_opacity_and_mirror_transform" {
+    let s = OverlayState.new()
+    s.begin(0x00000000)
+    s.push_offset(100.0, 50.0)
+    s.push_opacity(0.5)
+    s.rect(0.0, 0.0, 20.0, 20.0, 0xFFFFFFFF)
+    assert s.verts[0].px == 100.0
+    assert s.verts[0].py == 50.0
+    assert s.verts[0].ca > 0.49 && s.verts[0].ca < 0.51
+    s.pop_opacity()
+    s.pop_offset()
+
+    s.push_mirror(960.0)
+    s.rect(100.0, 0.0, 20.0, 20.0, 0xFFFFFFFF)
+    // Mirrored x=100 about 960 -> 1820
+    assert s.verts[6].px == 1820.0
+    s.pop_mirror()
+}

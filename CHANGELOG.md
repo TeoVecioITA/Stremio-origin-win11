@@ -1,5 +1,43 @@
 # Changelog
 
+## v2.2.0 — UHD HDR, Dolby Vision & Gold Badges
+
+*Better 4K HDR movies, smarter automatic fallbacks, and TV-style metallic gold badges when your video starts playing.*
+
+### What's New (Easy Summary)
+- **Better 4K HDR & Dolby Vision Playback:**
+  - Plays **Dolby Vision** (Profiles **5**, **7 MEL/FEL**, and **8.1**), **HDR10+**, **HDR10**, **HLG**, and **SDR** smoothly on Windows 11 using the latest `mpv 0.42.0`, `libplacebo 7.387.0`, and `libdovi 3.4.0`.
+  - When Windows HDR is turned on, the app automatically switches to the native **`gpu-next`** HDR video renderer (Direct3D 11 or Vulkan) so bright highlights stay vivid and colors never look washed out.
+  - On standard SDR screens (or if Windows HDR is off), it keeps the full in-window Stremio Origin menus and cleanly tone-maps HDR down to SDR.
+- **Smart Automatic Fallback (Never Black-Screens):**
+  - **Step 1:** Uses hardware video decoding (`d3d11va` / `nvdec`) for smooth, low-power playback.
+  - **Step 2:** If hardware decoding fails or drops frames on heavy 4K Blu-ray remuxes, it automatically switches to multi-threaded CPU decoding while keeping HDR/Dolby Vision colors active.
+  - **Step 3:** If a display or driver cannot show Dolby Vision, it safely falls back to the **HDR10 base layer** (except Profile 5, which stays properly tone-mapped so colors never turn green or purple).
+- **Faster Audio Switching on 4K Blu-ray Remuxes:**
+  - Added a built-in workaround (**Settings → Playback → DV7 audio-switch mitigation**) so switching audio tracks on large Dolby Vision Profile 7 MKV files responds quickly instead of waiting for the cache to drain.
+- **Gold TV-Style Format Badges (`assets/badges/`):**
+  - When playback starts or you switch audio tracks, a sleek dark translucent card briefly slides into the top-right corner for 4 seconds showing metallic gold badges: **4K / 1080p / 720p**, **Dolby Vision** (with `P7 FEL`, `P7 MEL`, `PROFILE 5`, `PROFILE 8.1`, or `SDR TM`), **HDR10+**, **HDR10**, **HDR/HLG**, **Dolby Atmos** (including `PASSTHROUGH`, `TRUEHD`, `DD+`), **DTS:X**, **DTS-HD MA**, **Dolby TrueHD**, **Dolby Digital+**, **Dolby Digital**, and **7.1 / 6.1 / 5.1**.
+  - Turns off automatically after fading out so it uses zero GPU power during your movie.
+  - Turn it on/off anytime under **Settings → Playback → Format HUD badges** (plus an optional **Show badge for SDR** toggle).
+- **Native HDR Overlay Written in Blood (`libd3d11_overlay.dll`):**
+  - Built a lightweight **138 KB** D3D11 / DXGI / DirectComposition overlay in the **Blood** language so the gold badges, status pill, and seek bar float transparently over live HDR10/Dolby Vision video without clipping highlights.
+- **Clearer Playback Info & New Settings:**
+  - **Settings → Playback** now includes:
+    - **HDR / Dolby Vision mode**: `Auto DV + HDR`, `Force HDR10 Base`, or `Force Software`
+    - **Video renderer**: `Auto (HDR Swapchain)`, `gpu-next (Native HDR)`, or `libmpv (UI Overlay)`
+    - **gpu-next GPU API**: `Direct3D 11` or `Vulkan`
+    - **DV7 audio-switch mitigation**: `On` / `Off`
+    - **Format HUD badges**: `On` / `Off` (plus **Show badge for SDR**)
+  - **Stats for nerds** now displays the active HDR/DV format, decoder mode (`HW`/`SW`), renderer, and fallback tier live on screen.
+
+### Credits & Thanks
+- **Gold Format Badges:** [`djgenesis/badges`](https://github.com/djgenesis/badges) & [`djgenesis/stream`](https://github.com/djgenesis/stream) — metallic gold PNG badge artwork (`4K`, `1080p`, `720p`, `Dolby Vision`, `HDR10+`, `HDR10`, `HDR`, `SDR`, `10-bit`, `Dolby Atmos`, `Dolby TrueHD`, `DD+`, `DD`, `DTS:X`, `DTS-HD MA`, `DTS-HD`, `DTS`, `7.1`, `6.1`, `5.1`).
+- **HDR Video & Color Pipeline:** [`mpv`](https://mpv.io/) (`v0.42.0`), [`libplacebo`](https://libplacebo.org/) (`v7.387.0`), [`quietvoid/dovi_tool` / `libdovi`](https://github.com/quietvoid/dovi_tool) (`v3.4.0`), and [`FFmpeg`](https://ffmpeg.org/) (`9.1`).
+- **HDR Overlay & Color Math:** [`Blood` language](https://github.com/anomalyco/blood) (`v0.0.28`) & official Blood `color` package (DirectComposition / scRGB linear HDR overlay).
+- **HDR Pipeline Controller:** Written in **Rust** (`tools/hdrpipe/` → `libhdrpipe.dll`) using native Windows `DisplayConfig` APIs.
+- **Download Engine:** [`FortoGraphy/prism-download-manager`](https://github.com/FortoGraphy/prism-download-manager) (MIT License, © 2026 Jan Sechovec & Prism contributors) — `prism-engine` & `librqbit`.
+- **Core App & Community Ports:** [`stremio-origin/webos`](https://github.com/stremio-origin/webos), [`stremio-origin/android-phone`](https://github.com/stremio-origin/android-phone), [`slvjtr1/webos2`](https://github.com/slvjtr1/webos2), `nuvio-native-win11`, `nuvio-engine`, `libtorrent 2.0.12`, **SDL2/SDL3**, **Google ANGLE**, **FreeType**, **HarfBuzz**, **FriBidi**, **libass**, **libwebp**, **cJSON**, **stb**, **qrcodegen**, and the **Inter** font (Liquid-Glass Rust installer via `eframe`/`egui`).
+
 ## v2.1.0
 - **High-Quality Posters, Backdrops, Thumbnails & `Image quality` Setting:**
   - Added **Settings → Appearance → Image quality** (`Standard`, **`High`** [default], `Original`), keeping the **Appearance** page visible on Windows alongside **Home Studio**.

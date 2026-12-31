@@ -6,10 +6,11 @@ This document summarizes everything done to port `stremio-origin/webos` (C / SDL
 
 ## 1. Directories & Upstream Reference
 
-- **Active Windows Port Workspace**: `<repo-root>` (`stremio-origin-win11`, current version `v2.1.0`)
+- **Active Windows Port Workspace**: `<repo-root>` (`stremio-origin-win11`, current version `v2.2.0`)
 - **Upstream Reference**: `stremio-origin/webos` (`v1.2.1`, commit `e1e99aa`)
 - **Ported Community Features**: `slvjtr1/webos2` (Clean/Super Clean sources, `I use debrid`, `submarks` + Arabic diacritics/cue normalization, drop shadow, outline off, buffering & input reset fixes)
 - **Reference Windows 11 Port** (same `win32/` + MSYS2 UCRT64 + ANGLE + `libmpv` pattern + circular pointer): `nuvio-native-win11` (`ponteiro.c`)
+- **Gold Format Badges**: `djgenesis/badges` (`djgenesis/stream/badges` — 20 bundled PNGs under `assets/badges/`)
 - **Base Upstream**: `stremio-origin/webos` (chosen because it already separates OS/video behind `src/platform/plat.h` and `src/core/video.h`, and has a desktop `mac` target).
 
 ---
@@ -27,7 +28,7 @@ This document summarizes everything done to port `stremio-origin/webos` (C / SDL
 cd <repo-root>
 python win32\build.py
 ```
-- Outputs `build\win\stremioorigin.exe` (120 translation units) and stages **142 runtime DLLs**, `curl-ca-bundle.crt`, and `assets/` junction into `build\win\`.
+- Outputs `build\win\stremioorigin.exe` (121 translation units) and stages **143 runtime DLLs** (including `libhdrpipe.dll`, `libd3d11_overlay.dll`, `libprismdl.dll`, `libplacebo-387.dll`, `libdovi.dll`), `curl-ca-bundle.crt`, and `assets/` junction (including `assets/badges/`) into `build\win\`.
 - Static third-party archives (`freetype`, `harfbuzz`, `fribidi`, `cjson`, `qrcodegen`, `webp` with SSE2, `libass`) are cached in `build\win\tp\libtp.a` and `build\win\tp\libass.a`. Delete `build\win\tp\` to force a third-party rebuild.
 
 ### Build Standalone Installer (`release\installer.exe`)
@@ -57,7 +58,40 @@ python win32\make_installer.py release\installer.exe
    - Dynamically loaded by `src\core\downloads.c` via `dlopen("libprismdl.dll", RTLD_NOW)` with automatic fallback to the built-in single-connection `libcurl` HTTP worker if absent.
    - Automated verification: `python -m pytest tests/test_battleworld_downloads.py -v` (**18/18 passing**, including 11 HLS tests).
 
-2. **P2P Torrent Engine (`build\win\libsbengine.dll`)**:
+4. **HDR / Dolby Vision Pipeline Controller (`build\win\libhdrpipe.dll`, Rust)**:
+   - Zero-external-dependency Rust `cdylib` in `tools\hdrpipe\` (`Cargo.toml`, `hdrpipe.h`, `src\display.rs`, `src\metadata.rs`, `src\fsm.rs`, `src\lib.rs`).
+   - Queries Windows `DisplayConfig` (`QDC_ONLY_ACTIVE_PATHS`, `GET_ADVANCED_COLOR_INFO`, `GET_SDR_WHITE_LEVEL`, `GET_TARGET_NAME` with GDI `\\.\DISPLAYx` fallback) for the active monitor `HWND`.
+   - Classifies `SDR`, `HDR10`, `HDR10+`, `HLG`, `DV Profile 5`, `DV Profile 7 MEL/FEL`, `DV Profile 8.1` and runs a deterministic 3-tier fallback state machine (`Tier 1 HW -> Tier 2 SW -> Tier 3 HDR10 Base Layer`, explicitly protecting DV Profile 5 IPTPQc2 from `vf=format=dolbyvision=no`).
+   - Verified `mpv 0.42.0-2` + `libplacebo 7.387.0-1` (`PL_HAVE_D3D11=1`, `PL_HAVE_VULKAN=1`, `PL_HAVE_DOVI=1`, `PL_HAVE_LIBDOVI=1`) + `libdovi 3.4.0-1` + `FFmpeg 9.1-2` (note: minor drift vs mpv compile-time 9.0.2, ABI compatible).
+   - Rebuild & test:
+     ```powershell
+     $env:PATH = "C:\msys64\ucrt64\bin;" + $env:PATH
+     cargo +stable-x86_64-pc-windows-gnu test --manifest-path tools\hdrpipe\Cargo.toml
+     cargo +stable-x86_64-pc-windows-gnu build --release --manifest-path tools\hdrpipe\Cargo.toml
+     Copy-Item -Force tools\hdrpipe\target\release\hdrpipe.dll build\win\libhdrpipe.dll
+     ```
+
+5. **D3D11 / DXGI / DirectComposition scRGB HDR Overlay (`build\win\libd3d11_overlay.dll`, Blood)**:
+   - Built with **Blood `0.0.28`**, **`clang 23.1.7`**, **`lld-link 23.1.7`**, and **Windows SDK `10.0.28000.0`** in `tools\d3d11_overlay\` (`package.blood`, `color_hdr.blood`, `batch.blood`, `lib.blood`, `native\d3d11_bridge.cpp`, generated `d3d11_overlay.h`).
+   - Reuses Blood's official `color` package (`0.1.0`) for sRGB EOTF, alpha premultiplication, and ST 2084 PQ encoding; scales UI elements to `sdr_white_nits / 80.0` linear scRGB HDR (`DXGI_FORMAT_R16G16B16A16_FLOAT` + `DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709` + `DXGI_ALPHA_MODE_PREMULTIPLIED`, falling back to `B8G8R8A8_UNORM`).
+   - `native\d3d11_bridge.cpp` is C++ (required because Windows SDK `dcomp.h` uses overloaded `STDMETHOD`s) and compiles `vs_5_0`/`ps_5_0` HLSL SDF shaders for rounded rects, rings, shadows, glare bands, RGBA textures, and alpha glyph textures.
+   - Rebuild, test & lint:
+     ```powershell
+     cd tools\d3d11_overlay
+     $env:PATH = "C:\Users\nanda\AppData\Local\Programs\Blood\bin;C:\Program Files\LLVM\bin;" + $env:PATH
+     blood check
+     blood test
+     blood lint
+     blood build d3d11_overlay --emit cdylib --emit-header d3d11_overlay.h -o libd3d11_overlay.dll
+     Copy-Item -Force libd3d11_overlay.dll ..\..\build\win\libd3d11_overlay.dll
+     ```
+
+6. **TV-Style Metallic Gold Format HUD (`src\ui\format_hud.{h,c}` + `assets\badges\`)**:
+   - 20 bundled PNGs from `djgenesis/badges` (`djgenesis/stream/badges/`): `uhd`, `fhd`, `720p`, `dv`, `hdr10plus`, `hdr10`, `hdr`, `sdr`, `10bit`, `da`, `dthd`, `ddp`, `dd`, `dtsx`, `dtshdma`, `dtshd`, `dts`, `71`, `61`, `51`.
+   - Debounced `250ms` after `MPV_EVENT_FILE_LOADED` / `track-list` / `video-params` / `video-out-params` / `audio-params` / `audio-out-params`; animates `250ms` cubic ease-out slide-in -> `3500ms` hold -> `400ms` ease-in fade-out -> collapsed (0 draws); deduplicated by format signature; mirrored onto Blood `libd3d11_overlay.dll` during `vo=gpu-next`.
+   - Unit tests: `tests\test_format_hud.c` (**9/9 passing**, compiled with `-Wall -Wextra -DSB_FORMAT_HUD_TEST_ONLY`).
+
+7. **P2P Torrent Engine (`build\win\libsbengine.dll`)**:
    - Sources are in `build\engine\src` (`nuvio-engine` commit `99a1860` + `tools\engine\engine.patch`), `build\engine\deps\nuvio_boost-src` (Boost 1.86.0), and `build\engine\deps\nuvio_libtorrent-src` (`libtorrent 2.0.12` at `740a0b9aeabe00e762cc0efe4a0f27593db2550b`).
    - Rebuild after editing `build\engine\src\...`:
      ```powershell
@@ -147,3 +181,9 @@ python win32\make_installer.py release\installer.exe
 - **Always stop `stremioorigin.exe` before rebuilding** (`Stop-Process -Name "stremioorigin" -Force -ErrorAction SilentlyContinue`), otherwise `ld.exe` or `build.py` DLL staging will fail with `Permission denied` / `WinError 32`.
 - **`build\engine\` patches**: The `libtorrent` OpenSSL 4 fixes (`ASN1_STRING_get0_data` / `ASN1_STRING_length` in `build\engine\deps\nuvio_libtorrent-src\src\torrent.cpp`) and `disk_cache_manager.cpp` fix live inside `build\engine\`. Do not `git reset --hard` those two repos without re-applying them.
 - **Keep `SB_CRASH_URL` empty and `crashrep.c` / `applog.c` upload paths disabled** so Windows port logs never go to the upstream `stremio-origin` developer's relay.
+- **v2.2.0 Env Vars & Settings**:
+  - Settings keys (`Settings → Playback`): `winHwdec` (`copy`/`cuda`/`sw`), `winDvMode` (`auto`/`hdr10`/`sw`), `winRenderMode` (`auto`/`gpu-next`/`libmpv`), `winGpuApi` (`d3d11`/`vulkan`), `winDvElMit` (`true`/`false` — bounds `demuxer-max-bytes=64MiB`, `demuxer-max-back-bytes=32MiB`, `demuxer-readahead-secs=10` and issues `seek 0 relative+exact` after `aid` switch on DV P7), `showFormatHudOnStart` (`true`), `showFormatHudSdr` (`false`).
+  - Env overrides: `SB_DV_MODE`, `SB_RENDER_MODE`, `SB_GPU_API`, `SB_DV7_EL_MIT`.
+  - Reference conditional `mpv` profiles: `docs/mpv-uhd-dv-profiles.conf`.
+- **Blood `d3d11_overlay` next step**: `libd3d11_overlay.dll` currently renders the HDR status pill, seek bar, chrome dots, and gold PNG format badge toast over `vo=gpu-next`. To render full Stremio Origin text/glyphs and trays over `vo=gpu-next`, forward `text.c`'s glyph atlas and `gfx.c`'s draw calls through `d3d11_ov_tex_create` / `d3d11_ov_alpha_tex_uv` / `d3d11_ov_image`.
+- **Testing note**: On SDR-only panels (`hdr_enabled=0`), `winRenderMode=auto` stays on `vo=libmpv`; select `gpu-next (Native HDR)` to test the `vo=gpu-next` + Blood DirectComposition overlay path. Full visual HDR10 PQ / DV P7 FEL verification requires an HDR10-enabled display and real UHD remux samples.
