@@ -49,7 +49,8 @@ void plat_corner(const char *name, uint32_t tint, float x, float y, float w, flo
   Logo l = logo_of(name, tint); float s = w > h ? w * 0.48f : w * 0.62f, sy = s * 85 / 135; /* (the cut's two sides, as pl_corner has them) */
   icon_draw("pl_corner", x, y, s + 5, WHITE_A(70)); icon_draw("pl_corner", x, y, s, l.bg | 0xff000000u);
   float pad = s * 0.08f, r = mark_ratio(&l, 48), mh = (0.92f - pad / s - pad / sy) / (r / s + 1 / sy); if (mh > sy * 0.52f) mh = sy * 0.52f; /* (the largest that clears the cut) */
-  mark(&l, x + fmaxf(pad + mh * r / 2, s * 0.21f), y + fmaxf(pad + mh / 2, s * 0.21f), mh, l.fg); }
+  float cx = fmaxf(pad + mh * r / 2, s * 0.21f), low = sy * (0.94f - (cx + mh * r / 2) / s) - mh / 2, cy = fminf(fmaxf(pad + mh / 2, s * 0.21f), low); /* (a wide one: as low as the cut lets it) */
+  mark(&l, x + cx, y + cy, mh, l.fg); }
 
 static float span(float t, float a, float b, Ease e) { float k = (t - a) / (b - a); return k <= 0 ? 0 : k >= 1 ? 1 : ease_apply(e, k); }
 static void showing(float x0, float x1, float y, float h) { gfx_clip_push(x0, y, x1 > x0 ? x1 - x0 : 0, h); }
@@ -75,5 +76,6 @@ void plat_play(const char *name, uint32_t tint, float x, float y, float w, float
     if (l.word) pic(l.word, l.wr, x0 + ww / 2, cy, ww / l.wr, l.fg); else words(l.say, x0, cy, px, 0xffffffffu);
     if (op < 1) gfx_clip_pop(); }
   float big = fminf(h * (h > w ? 0.28f : 0.50f), w * 0.62f / mark_ratio(&l, 64)), k = 1 + (mh / big - 1) * mv, ma = beside ? in : in * (1 - span(t, 0.60f, 0.72f, EASE_LINEAR)); /* (in the name: the name's own takes its place) */
-  if (ma > 0.003f) { float s = k * (0.55f + 0.45f * in), c = cx + (mx - cx) * mv; gfx_opacity_push(ma); gfx_scale_push(s, s, c, cy); mark(&l, c, cy, big, l.fg); gfx_scale_pop(); gfx_opacity_pop(); }
+  if (ma > 0.003f && mv >= 1) mark(&l, mx, cy, mh, col_alpha(l.fg, ma)); /* (there: made sharp at this size) */
+  else if (ma > 0.003f) { float s = k * (0.55f + 0.45f * in), c = cx + (mx - cx) * mv; gfx_opacity_push(ma); gfx_scale_push(s, s, c, cy); mark(&l, c, cy, big, l.fg); gfx_scale_pop(); gfx_opacity_pop(); }
   gfx_opacity_pop(); }
