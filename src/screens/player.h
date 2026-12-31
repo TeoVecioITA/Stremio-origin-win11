@@ -19,6 +19,8 @@ int  player_waiting(void);
 void player_choose_best(const char *type, const char *id, const char *vid);
 void player_cast_best(const char *type, const char *id, const char *vid, double pos); /* a phone's playbest: the same choice, then from pos (0: from the start) */
 int  player_open(void);
+float player_page_zoom(float *cx, float *cy); /* Home's trailer going full screen or back: the page's scale (1: none), about (cx, cy) */
+void player_zoom_window(void); /* over the page: the window a poster's trailer opens through */
 int  player_nerd_lines(char (*out)[120], int max); /* Stats for nerds: what plays and how */
 int  player_art_full(void);
 int  player_live(void);           /* the picture is up: the window must be transparent */

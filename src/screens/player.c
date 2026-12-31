@@ -195,7 +195,19 @@ static float clock_ph(double period) { return (float)fmod(now_() / period, 1.0);
 int player_open(void) { return P.open; }
 int player_closing(void) { return P.open && P.closing; }
 int player_art_full(void) { return P.open && P.artA.v > 0.98f; } /* the loading art covers the screen */
-float player_cover(void) { return P.open ? P.in.v : 0; }
+/* Home's trailer opened full screen, and Back: its picture goes from the page (or its poster) to the whole screen and back
+   while the page comes nearer and fades. The TV's plane takes small steps as fast as it does them; one that is slow
+   gets a single move, the page's own zoom still smooth */
+static struct { int on, out, glide, card, w, h, n, step, waiting; double at, askAt; float worst; TzGeom a, b; } Z; static int zoomSlow;
+#define ZOOM_IN 0.65
+#define ZOOM_OUT 0.55
+__attribute__((weak)) int video_plane_glide(int on) { (void)on; VidPlaneCaps c = video_plane_caps(); return c.cut || !video_partial_plane() ? -1 : c.perFrame ? 0 : c.stepMs; }
+__attribute__((weak)) int video_plane_pending(void) { return 0; }
+static float zoom_at(double ahead) { double t = now_() - Z.at + ahead; return Z.out ? 1 - tz_ease(t / ZOOM_OUT) : tz_ease(t / ZOOM_IN); } /* 0: the page .. 1: full screen */
+static void zoom_start(int out); static void zoom_tick(void);
+float player_page_zoom(float *cx, float *cy) { if (!P.open || !Z.on) return 1; *cx = Z.card ? Z.a.cx + Z.a.cw / 2 : 960; *cy = Z.card ? Z.a.cy + Z.a.ch / 2 : 400; return 1 + (Z.card ? 0.20f : 0.07f) * zoom_at(0); }
+static float zoom_page_a(void) { float a = 1 - zoom_at(0) * 1.15f; return a < 0 ? 0 : a; }
+float player_cover(void) { return !P.open ? 0 : Z.on ? fminf(P.in.v, 0.99f * (1 - zoom_page_a())) : P.in.v; }
 /* the page under the player: while it covers it only partly, and while a logo flies between them over the art
    (the page's copy is the one that flies back) */
 static double growAt, shrinkAt; static int keepVideo, adoptFull; /* adoptFull: taken full screen from behind All channels (no grow, no shrink) */
@@ -207,7 +219,7 @@ static int growPending; static float growRad = 26, planeSent[4], growR[4]; /* gr
 #define GROW_D 0.62
 #define SHRINK_D 0.55
 static void grow_reverse(void); static float grow_k(void); static void finish_close(void);
-int player_page_under(void) { return P.open && (P.in.v < 0.999f || (sx_flying() && !P.live) || growPending || growAt > 0 || shrinkAt > 0); } /* (and while a preview grows to the screen, or back into its box) */ /* (and while a preview grows to the screen) */
+int player_page_under(void) { return P.open && (P.in.v < 0.999f || (sx_flying() && !P.live) || growPending || growAt > 0 || shrinkAt > 0 || Z.on); } /* (and while a preview grows to the screen, or back into its box) */ /* (and while a preview grows to the screen) */
 int player_live(void) { extern int app_bg_video(void); return (P.open && P.live && !P.closing && P.artA.v < 0.02f) || app_bg_video(); } /* (or the boards' background trailer) */
 static int paused(void) { return video_state() == VID_PAUSED; }
 static int awayHold; /* (#69) a film paused because the app went behind another app: held paused until the app is in front, or a play is asked (a phone's) */
@@ -1418,12 +1430,15 @@ static void aspect_load(void) { char k[96]; aspect_key(k, sizeof k); const char 
 /* the web sizes the picture's box (Fill / Zoom go past the screen); a TV's plane blanks for a rectangle that leaves
    the screen, so the part of that box on the screen is shown as a crop of the frame instead */
 void player_reapply_window(void);
+static float aspect_scale(int vw, int vh, float *fitK) {
+  float W = SB_W, H = SB_H, fit = fminf(W / vw, H / vh), fill = fmaxf(W / vw, H / vh), k = fit; int wide = fabsf((float)vw / vh - W / H) < 0.03f; *fitK = fit;
+  if (!strcmp(P.aspect, "fill")) k = wide ? fit * 1.12f : fill; else if (!strcmp(P.aspect, "zoom")) k = wide ? fit * 2.39f / (W / H) : fill * 1.15f;
+  return k; }
 static void apply_aspect(void) {
   int vw = video_width(), vh = video_height(); float W = SB_W, H = SB_H; P.lastVw = vw; P.lastVh = vh;
-  if (growPending || growAt > 0 || shrinkAt > 0) return; /* a preview growing or shrinking places the picture itself every frame (its framing comes as it ends): never a full-screen jump in the middle */
+  if (growPending || growAt > 0 || shrinkAt > 0 || Z.on) return; /* a preview growing or shrinking places the picture itself every frame (its framing comes as it ends): never a full-screen jump in the middle */
   if (!vw || !vh) { video_set_window(0, 0, W, H); return; }
-  float fit = fminf(W / vw, H / vh), fill = fmaxf(W / vw, H / vh), k = fit; int wide = fabsf((float)vw / vh - W / H) < 0.03f;
-  if (!strcmp(P.aspect, "fill")) k = wide ? fit * 1.12f : fill; else if (!strcmp(P.aspect, "zoom")) k = wide ? fit * 2.39f / (W / H) : fill * 1.15f;
+  float fit, k = aspect_scale(vw, vh, &fit);
   float fw = roundf(vw * fit), fh = roundf(vh * fit), fx = roundf((W - fw) / 2), fy = roundf((H - fh) / 2);
   if (k == fit) { video_set_window(fx, fy, fw, fh); return; }
   float w = roundf(vw * k), h = roundf(vh * k), x = roundf((W - w) / 2), y = roundf((H - h) / 2);
@@ -2055,7 +2070,7 @@ static void back(void) {
   if (P.mode == 5) { int k = P.styK; pos_close(); if (!P.isTrailer) style_back(k); return; } /* Back: the tray again, on that style */
   if (P.mode == 6) { if (!hub_back()) { hub_close(); P.mode = 0; } return; }
   if (P.adopt && adoptFull && !P.failed && lpk_can_return(P.id) && (P.mode == 0 || P.mode == 1)) { hide_osd(); if (lpk_take_back(P.id)) { fprintf(stderr, "[player] back to All channels, the channel playing on behind it\n"); keepVideo = 1; adoptFull = 0; finish_close(); } else close_player(0, 0); return; } /* taken full screen from behind All channels: back there, playing on */
-  if (P.adopt && P.isTrailer && P.live && !P.failed && !P.ended && btr_can_return(P.id) && (P.mode == 0 || P.mode == 1)) { hide_osd(); if (plRate != 1) { plRate = 1; video_set_rate(1); } if (btr_take_back(P.id)) { keepVideo = 1; adoptFull = 0; accent_scope(NULL, NULL, NULL); /* (its colours end with the player, as in any close) */ finish_close(); } else close_player(0, 0); return; } /* Home's trailer opened full screen: back behind it, playing on */
+  if (P.adopt && P.isTrailer && (P.live || Z.on) && !P.failed && !P.ended && btr_can_return(P.id) && (P.mode == 0 || P.mode == 1)) { hide_osd(); if (plRate != 1) { plRate = 1; video_set_rate(1); } zoom_start(1); return; } /* Home's trailer opened full screen: back behind it, playing on */
   if (P.adopt && !P.failed && shrinkAt <= 0 && (P.live || growPending || growAt > 0) && lpk_can_return(P.id) && (P.mode == 0 || P.mode == 1)) { hide_osd(); grow_reverse(); return; } /* grown from its preview: back into the box, playing on */ /* the hub: from the channels up to the catalogs, then away */
   if (P.prompt.k && P.prompt.autoN) { P.prompt.autoN = 0; paint_prompt(); return; } /* a countdown running (skip, next episode): Back stops it, the controls up or not; the prompt stays */
   if (P.mode == 3) { dismiss_prompt(); return; }
@@ -2067,7 +2082,7 @@ static void ss_exit(void) { P.ssOn = 0; P.lastAct = now_(); }
 static void try_next(void);
 void player_key(int k, int down) {
   if (!down) { if (P.open && P.mode == 6 && k == K_OK) hub_ok_up(); return; } /* (the hub over the picture: OK let go, a tap; held, its streams) */
-  if (!P.open) return; if (shrinkAt > 0) return; /* (going back into its box) */ app_touch();
+  if (!P.open) return; if (shrinkAt > 0 || (Z.on && Z.out)) return; /* (going back into its box, or behind Home) */ app_touch();
   if (P.pw.on && k != K_BACK) { if (k == K_OK) pw_end("Play now"); return; } /* (waiting for the previews: OK plays at once, Back closes, nothing else) */
   P.lastAct = now_(); if (P.ssOn) { ss_exit(); return; } /* the key that wakes the screensaver does nothing else */
   if (P.failed && P.canNext && k == K_OK) { try_next(); return; }
@@ -2203,7 +2218,7 @@ static void start_video(void) {
   if (P.ps.on) { double fs = P.st.size > 0 ? P.st.size : P.size; ps_want(P.type, P.id, P.vid, best_dur(P.meta, P.type), P.url, fs); ps_hold(1); fprintf(stderr, "[player] its seek previews from a copy 2.5x lighter if one proves the same cut (the film %.1f GB%s)\n", fs / 1e9, film_heavy() ? ", heavy" : ""); } else ps_cancel(); /* (a light film: its own keyframes; a copy made ahead stops, never beside it) */
   P.pw.on = pw_wanted(); P.pw.held = 0; P.pw.t0 = now_(); P.pw.durAt = 0; P.pw.goAt = 0; P.pw.target = pw_target(); P.pw.eta = 0; P.pw.shown = 0; P.pw.etaShown = 0; P.pw.lastF = -1; P.pw.made = 0; P.pw.slips = 0; P.pw.holdT = 0; P.pw.gainAt = now_(); if (P.pw.on) fprintf(stderr, "[player] previews first: waiting for %d %% of them, the film loading meanwhile (OK plays at once)\n", P.pw.target);
   live_probe(); /* (after the load: video_set_live holds for this source) */
-  trSeekTo = 0; build_btns(); if (!P.adopt || P.isTrailer) apply_aspect(); /* (Home's trailer: it was cut to the page's own frame) */ P.res = res_of(P.sname);
+  trSeekTo = 0; build_btns(); if (P.adopt && P.isTrailer && adoptFull) zoom_start(0); if (!P.adopt || P.isTrailer) apply_aspect(); /* (Home's trailer: it was cut to the page's own frame) */ P.res = res_of(P.sname);
   if ((episodic() || (strcmp(P.type, "movie") && strcmp(P.type, "other") && strcmp(P.vid, P.id))) && !P.isTrailer && (!P.next.has || !P.videos)) { ask_meta(); P.metaRetryAt = now_() + 20; }
   if (!P.isHls && !P.isTrailer && !strncmp(P.url, "http", 4)) { static unsigned szTok; P.sizeTok = ++szTok; net_size(P.url, on_size, (void *)(uintptr_t)P.sizeTok); } /* asked once per stream */
   asssubs_close(); picsubs_close(); pics_tex_drop(); if (mkv) { prevspike_stop(); sp_close(); mkv_close(mkv); mkv = NULL; }
@@ -2311,7 +2326,7 @@ static void grow_reverse(void) {
 static float grow_k(void) { if (growPending) return 0; if (growAt <= 0) return 1; VidPlaneCaps c = video_plane_caps(); double t = now_() - growAt; if (c.cut) t -= 0.12; return ease_io(t / GROW_D); } /* (eased in and out: it leaves the box gently and lands gently) */
 static float shrink_k(void) { if (shrinkAt <= 0) return 0; return ease_io((now_() - shrinkAt) / SHRINK_D); }
 int player_page_morphing(void) { return P.open && (growPending || growAt > 0 || shrinkAt > 0); } /* a preview growing to the screen or shrinking back into its box */
-float player_page_alpha(void) { if (P.open && P.adopt && P.isTrailer && !P.closing) return 1 - P.in.v; /* (Home's trailer opened full screen: the page fades off it) */ return growAt > 0 ? 1 - grow_k() : shrinkAt > 0 ? shrink_k() : 1; }
+float player_page_alpha(void) { if (P.open && Z.on) return zoom_page_a(); if (P.open && P.adopt && P.isTrailer && !P.closing) return 1 - P.in.v; /* (Home's trailer opened full screen: the page fades off it) */ return growAt > 0 ? 1 - grow_k() : shrinkAt > 0 ? shrink_k() : 1; }
 /* switching channels full screen: the picture fades to black, stays black while the next one is found and loads (the
    corner pill says it), and the new picture fades up out of black once it runs; a switch that finds nothing fades
    the old one back */
@@ -2567,6 +2582,37 @@ static void close_step(void) {
   if (P.exitFade && P.in.v <= 0.001f && !P.in.on) { finish_close(); }
 }
 
+/* ---- Home's trailer, full screen and back ---- */
+static void zoom_send(const TzGeom *g) { int s[4]; float d[4]; if (!tz_cut(g, Z.w, Z.h, s, d)) return;
+  if (!video_set_crop(s[0], s[1], s[2], s[3], d[0], d[1], d[2], d[3])) { Z.glide = 0; return; }
+  Z.waiting = 1; Z.askAt = now_(); Z.n++; }
+static void zoom_start(int out) {
+  float k = Z.on ? zoom_at(0) : out ? 1 : 0; int vw = video_width(), vh = video_height(); TzGeom a; int from = btr_zoom_from(&a);
+  if (out) btr_return_begin();
+  if (!from) { Z.on = 0; if (!out) return; a = tz_page(vw > 0 ? vw : 1920, vh > 0 ? vh : 1080); } /* (its picture has no size yet, or a TV that only takes the whole screen: the page's zoom alone) */
+  float fit; Z.a = a; Z.card = from == 2; if (!Z.card) Z.a.ch = SB_H; /* (behind the page: its foot covers what is under it, it fades off it) */
+  Z.b = tz_screen(vw > 0 ? vw : 1920, vh > 0 ? vh : 1080, aspect_scale(vw > 0 ? vw : 1920, vh > 0 ? vh : 1080, &fit)); Z.w = vw; Z.h = vh;
+  Z.on = 1; Z.out = out; Z.at = now_() - (out ? tz_ease_at(1 - k) * ZOOM_OUT : tz_ease_at(k) * ZOOM_IN); Z.n = 0; Z.worst = 0;
+  Z.step = from && zoomSlow < 2 ? video_plane_glide(1) : -1; Z.glide = Z.step >= 0; Z.waiting = 0; Z.askAt = 0;
+  if (!Z.glide && !out && from) zoom_send(&Z.b); /* (one move, at once: the window opens over it) */
+  fprintf(stderr, "[zoom] %s %s%s\n", out ? "back to" : "full screen from", from == 2 ? "its poster" : "the page", Z.glide ? "" : ", one move"); }
+static void zoom_tick(void) {
+  if (!Z.on) return; double now = now_();
+  if (!P.open || P.closing || P.failed) { Z.on = 0; video_plane_glide(0); if (Z.out) btr_return_off(); return; }
+  float k = zoom_at(0); int end = Z.out ? k <= 0 : k >= 1;
+  if (Z.waiting) { float ms = (float)((now - Z.askAt) * 1000);
+    if (!video_plane_pending()) { Z.waiting = 0; if (ms > Z.worst) Z.worst = ms; }
+    else if (Z.glide && ms > 150) { Z.glide = 0; zoomSlow++; Z.worst = ms; fprintf(stderr, "[zoom] a step took over 150 ms: one move for the rest\n"); if (!Z.out) zoom_send(&Z.b); } }
+  if (Z.glide && !Z.waiting && !end && (now - Z.askAt) * 1000 >= Z.step) { TzGeom g = tz_mix(&Z.a, &Z.b, zoom_at(Z.out ? 0 : Z.step / 1000.0 + 0.016)); zoom_send(&g); } /* (opening, a little ahead; closing, never ahead: the picture always fills its window) */
+  if (!end) return;
+  fprintf(stderr, "[zoom] done: %d steps, the slowest %.0f ms\n", Z.n, Z.worst);
+  if (!Z.out) { if (Z.glide) zoom_send(&Z.b); int ok = Z.glide && Z.w == video_width() && Z.h == video_height(); Z.on = 0; video_plane_glide(0); if (!ok) apply_aspect(); return; }
+  Z.on = 0; video_plane_glide(0);
+  if (btr_take_back(P.id)) { keepVideo = 1; adoptFull = 0; accent_scope(NULL, NULL, NULL); /* (its colours end with the player, as in any close) */ finish_close(); }
+  else { btr_return_off(); close_player(0, 0); } }
+void player_zoom_window(void) { if (!P.open || !Z.on || !Z.card) return;
+  TzGeom g = tz_mix(&Z.a, &Z.b, zoom_at(0)); gfx_hole(g.cx, g.cy, g.cw, g.ch, g.r, 1); }
+
 /* ---- per frame ---- */
 /* the info chips, grouped as the page groups them: [resolution] [HDR · audio format] [size] | [audio language + channels]
    [subtitles]. Kept per place: only a new chip comes in, each 0.05 s after the one before it (the subtitles' last); a
@@ -2751,7 +2797,7 @@ void player_away(int behind) {
   if (!P.open || P.closing) return;
   awayHold = 1; if (!paused() && video_state() == VID_PLAYING) { video_pause(); save_progress(1); fprintf(stderr, "[player] behind another app: paused at %.0f s\n", video_time()); } }
 void player_tick(float dt) {
-  speed_tick(); taste_watch_tick(dt);
+  speed_tick(); taste_watch_tick(dt); zoom_tick();
   if (awayHold && (!P.open || P.closing)) awayHold = 0;
   if (awayHold && video_state() == VID_PLAYING) { extern int app_behind(void); if (app_behind()) { video_pause(); save_progress(1); fprintf(stderr, "[player] behind another app: held as it started\n"); } }
   status_tick(); pw_tick(); ps_tick(); if (getenv("SB_PREV_LOG")) sp_dev_log(); { static double npAt; if (now_() - npAt > 1) { npAt = now_(); np_tick(); } }

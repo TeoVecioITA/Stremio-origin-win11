@@ -1086,7 +1086,9 @@ static int trailer_full(void) {
   app_play_hook(&s, "other", id, id, 0); if (player_open()) video_set_volume(100, 500); else video_unload(); /* (not taken: never left playing with nobody holding it) */ return 1; }
 static void key_core(int k, int down, int repeat) {
   { static int held; /* (that press, still held: not the player's Pause) */ if (down && !repeat) held = 0;
-    if ((k == K_PLAYPAUSE || k == K_PLAY) && down) { if (repeat && held) return; if (!repeat && !player_open() && trailer_full()) { held = 1; return; } } }
+    if ((k == K_PLAYPAUSE || k == K_PLAY) && down) { if (repeat && held) return; if (!repeat && !player_open() && trailer_full()) { held = 1; return; }
+      if (!repeat && !player_open() && btr_halted() && !app_overlay && btr_back(0)) { held = 1; lastIn = NOW; return; } } /* (stopped: Play goes on with it) */
+    if (k == K_BACK && down && !player_open() && !app_overlay && !homeedit_on() && !topNav.active && !saver_on() && btr_back(repeat)) { if (!repeat) { app_breadcrumb("Back, on the trailer"); sound_play(SND_FOCUS); } lastIn = NOW; return; } } /* Back stops the trailer where it is, and goes on with it */
   if (down && !repeat && k != K_CHAR) app_breadcrumb(crumbClick && k == K_OK ? "a click" : key_word(k)); /* (typed characters: counted where they are typed, never kept) */
   if (down) keyHeld = repeat != 0;
   if (k == K_OK) okDown = down;
@@ -1352,7 +1354,8 @@ void app_draw(void) {
         int g = (int)(255 * pa + .5f); /* (its picture darkened in one pass: the same as black laid over it, one full-screen layer instead of two) */
         if (pgSnapOk) gfx_image(pgSnap.tex, 0, 0, SB_W, SB_H, 0, RGBA(g, g, g, 255), 0, 1, 1, 0);
         else { if (pa > 0.003f) page_draw(); if (pa < 0.999f) gfx_rect(0, 0, SB_W, SB_H, BLACK_A(255 - g)); } }
-      else { if (pa < 0.999f) gfx_opacity_push(pa); if (pa > 0.003f) page_draw(); if (pa < 0.999f) gfx_opacity_pop(); } } sx_layer(1); player_draw(); whos_player_badge(); streams_over_frame(app_dt()); sx_layer(0); sx_flush(); toast_draw(); saver_draw(); return; }
+      else { float zx = 0, zy = 0, z = player_page_zoom(&zx, &zy); if (z != 1) gfx_scale_push(z, z, zx, zy); /* (Home's trailer opening full screen: the page comes nearer as it goes) */
+        if (pa < 0.999f) gfx_opacity_push(pa); if (pa > 0.003f) page_draw(); if (pa < 0.999f) gfx_opacity_pop(); if (z != 1) gfx_scale_pop(); player_zoom_window(); } } sx_layer(1); player_draw(); whos_player_badge(); streams_over_frame(app_dt()); sx_layer(0); sx_flush(); toast_draw(); saver_draw(); return; }
   if (saver_covers()) { saver_draw(); return; } /* nothing under it is seen: not drawn */
   page_draw();
   btr_hint_draw(); sx_flush(); /* a logo or poster on its way from the last page */
