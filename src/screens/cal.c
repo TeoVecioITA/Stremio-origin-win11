@@ -174,7 +174,7 @@ static void draw(void) {
     float pw = 82, ph = 123, px = rtl ? lx + PW - pw : lx, tx2 = rtl ? lx + PW - pw - 20 : lx + pw + 20; int al = rtl ? ALIGN_RIGHT : ALIGN_LEFT;
     poster(e, px, ry, pw, ph, 8, 120, 180);
     const char *tag = e->kind == CAL_FILM ? T("Film release") : e->kind == CAL_NEXT ? T("Next of a collection") : e->s == 1 && e->e == 1 ? T("Series premiere") : e->e == 1 ? T("Season premiere") : NULL;
-    float yy = ry + 6; char in[96]; air_in(e->at, e->air, (double)time(NULL), 0, in, sizeof in); if (e->air != AIR_AT) in[0] = 0; /* (only a day known: said over the list already) */ uint32_t inC = col_mix(ACC2 | 0xff000000u, 0xffffffffu, 0.35f);
+    float yy = ry + 6; char in[96]; air_in(e->at, e->air, (double)time(NULL), 0, in, sizeof in); if (e->air != AIR_AT || e->at - (double)time(NULL) >= 7 * 86400.0) in[0] = 0; /* (counted in days: said over the list already) */ uint32_t inC = col_mix(ACC2 | 0xff000000u, 0xffffffffu, 0.35f);
     if (tag) { float tw = text_width(tag, 17, 800, 0.3f) + 20, tgx = rtl ? tx2 - tw : tx2; gfx_rrect(tgx, yy, tw, 28, 14, col_alpha(ACC | 0xff000000u, e->e == 1 || e->kind != CAL_EP ? 0.9f : 0.5f)); text_draw(tag, tgx + tw / 2, yy + (28 - text_line_height(17)) / 2, 17, 800, WHITE_A(255), 0.3f, 0, ALIGN_CENTER); if (in[0]) text_draw(in, tgx + tw + 14, yy + 1, 20, 700, inC, 0, PW - pw - 24 - tw - 14, ALIGN_LEFT); yy += 36; }
     else if (in[0]) text_draw(in, tx2, yy + 72, 20, 700, inC, 0, PW - pw - 24, al);
     text_draw(e->name, tx2, yy, 28, 800, WHITE_A(255), -0.2f, PW - pw - 24, al);

@@ -43,6 +43,6 @@ int main(int argc, char **argv) {
   enter(NULL); CHECK(C.sd == 31 && C.sm == 12 && C.cnt[31] == 2 && C.cnt[20] == 1, "today picked, its two"); CHECK(cal_next(a) == &E[1], "the soonest"); C.fade.on = 0; show(dir, "cal-1-dicembre");
   key(K_OK); CHECK(C.mode == 1, "into the list"); show(dir, "cal-2-lista"); key(K_OK); CHECK(!strcmp(opened, "tt2:5:8"), "opens %s", opened); key(K_BACK); CHECK(C.mode == 0, "out of it");
   key(K_CH_UP); C.fade.on = 0; CHECK(C.sm == 1 && C.sy == 2027 && C.sd == 31 && C.cnt[2] == 1 && C.cnt[8] == 6, "January"); for (int i = 0; i < 23; i++) key(K_LEFT); CHECK(C.sd == 8, "the 8th"); C.fade.on = 0; key(K_OK); for (int i = 0; i < 9; i++) key(K_DOWN); CHECK(C.li == 5 && C.top == 1, "its last"); show(dir, "cal-3-gennaio");
-  key(K_BACK); for (int i = 0; i < 3; i++) key(K_UP); CHECK(toBar == 1 && C.sd == 1, "Up from the first week: the bar (%d %d)", toBar, C.sd);
+  key(K_BACK); for (int i = 0; i < 2; i++) key(K_UP); CHECK(toBar == 1 && C.sd == 1, "Up from the first week: the bar (%d %d)", toBar, C.sd);
   unsigned r = 3; static const int KS[] = { K_LEFT, K_RIGHT, K_UP, K_DOWN, K_OK, K_BACK, K_CH_UP, K_CH_DOWN }; for (int i = 0; i < 4000; i++) { r = r * 1103515245u + 12345; key(KS[(r >> 16) & 7]); CHECK(C.sm >= 1 && C.sm <= 12 && C.sd >= 1 && C.sd <= dim(C.sy, C.sm) && C.vy == C.sy && C.vm == C.sm, "a day that is"); if (i % 40 == 0) { C.fade.on = 0; show(NULL, "any"); } }
   printf("%d checks, %d failed\n", checks, fails); return fails != 0; }
