@@ -50,3 +50,10 @@ void hit_shield(float x, float y, float w, float h) { (void)x; (void)y; (void)w;
 void sound_focus(void) {} void sound_play(int w) { (void)w; }
 double app_now(void) { return nowT; } float app_dt(void) { return 1 / 60.0f; } int app_rtl(void) { return rtlOn; }
 static int nudged; void nudge_start(Nudge *n, int k) { (void)n; (void)k; nudged++; } void nudge_tick(Nudge *n, float dt) { (void)n; (void)dt; } float nudge_x(const Nudge *n) { (void)n; return 0; } float nudge_y(const Nudge *n) { (void)n; return 0; }
+/* pictures: one address stands for the texture; GL's own names are never asked for */
+static const char *picHref = "picture.jpg";
+void gfx_image(GLuint t, float x, float y, float w, float h, float r, uint32_t c, float u0, float v0, float u1, float v1) { (void)t; (void)c; (void)u0; (void)v0; (void)u1; (void)v1; keep('i', x, y, w, h); out("<clipPath id=\"c%d\"><rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" rx=\"%.1f\"/></clipPath><image clip-path=\"url(#c%d)\" href=\"%s\" x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" preserveAspectRatio=\"none\"/>\n", nclip, x, y, w, h, r, nclip, picHref, x, y, w, h); nclip++; }
+void gfx_ring_out(float x, float y, float w, float h, float r, float t, uint32_t c) { gfx_ring(x - t, y - t, w + 2 * t, h + 2 * t, r + t, t, c); }
+void gfx_scale_push(float sx, float sy, float ox, float oy) { out("<g transform=\"translate(%.2f %.2f) scale(%.4f %.4f)\">\n", ox * (1 - sx), oy * (1 - sy), sx, sy); }
+void gfx_scale_pop(void) { out("</g>\n"); }
+int gfx_live_shapes(int on) { return on; }
