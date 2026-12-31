@@ -75,8 +75,8 @@ typedef struct Img {
   struct Img *next;
 } Img;
 /* a picture in a frame (img_get_framed): the frame is in its key, "400x400:4:2000|<x>,<y>,<z>|<address>" */
-static int frame_of_key(const Img *im, PicFrame *f) { const char *b = strchr(im->url, '|'); int x, y, z; if (im->fit != 4 || !b || sscanf(b + 1, "%d,%d,%d|", &x, &y, &z) != 3 || z <= 0) return 0; f->x = (short)x; f->y = (short)y; f->z = (short)z; return 1; }
-static float frame_zoom(const Img *im) { PicFrame f; return frame_of_key(im, &f) && f.z > 100 ? f.z / 100.0f : 1; } /* (closer: more of its pixels are needed) */
+static int frame_of_key(const Img *im, FaceFrame *f) { const char *b = strchr(im->url, '|'); int x, y, z; if (im->fit != 4 || !b || sscanf(b + 1, "%d,%d,%d|", &x, &y, &z) != 3 || z <= 0) return 0; f->x = (short)x; f->y = (short)y; f->z = (short)z; return 1; }
+static float frame_zoom(const Img *im) { FaceFrame f; return frame_of_key(im, &f) && f.z > 100 ? f.z / 100.0f : 1; } /* (closer: more of its pixels are needed) */
 #define BUCKETS 1024
 static Img *table[BUCKETS];
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
@@ -313,7 +313,7 @@ static void decode_part(Img *im, unsigned char *data, size_t len, int fromNet, c
   if (im->fit >= 0) { /* the exact box: crop (or stretch), scale, round the corners (fit 10 + shape: softened too) */
     int shape = im->fit % 10; float cx = 0, cy = 0, cw = (float)w, ch = (float)h, ba = (float)im->w / im->h, ta = (float)w / h;
     if (shape > 0) { if (ta > ba) { cw = h * ba; cx = (w - cw) / 2; } else if (ta < ba) { ch = w / ba; cy = shape == 2 ? 0 : (h - ch) / 2; } }
-    PicFrame fr; unsigned char *out; if (shape == 4 && frame_of_key(im, &fr)) { float side; pf_box(&fr, (float)w, (float)h, &cx, &cy, &side); out = sb_resample_square(px, w, h, cx, cy, side, im->w); }
+    FaceFrame fr; unsigned char *out; if (shape == 4 && frame_of_key(im, &fr)) { float side; pf_box(&fr, (float)w, (float)h, &cx, &cy, &side); out = sb_resample_square(px, w, h, cx, cy, side, im->w); }
     else out = resample(px, w, h, cx, cy, cw, ch, im->w, im->h);
     free(px); if (!out) { im->state = 3; return; }
     if (im->fit >= 10) soften(out, im->w, im->h);
@@ -411,7 +411,7 @@ GLuint img_get_shaped(const char *url, int w, int h, float radius, int fit) {
   return im ? im->tex : 0;
 }
 /* a square of it as the frame says (core/profpics.h), s x s, cut round; state: 1 in, 0 on its way, -1 it won't come */
-GLuint img_get_framed(const char *url, int s, const PicFrame *f, int ask, int *state) {
+GLuint img_get_framed(const char *url, int s, const FaceFrame *f, int ask, int *state) {
   if (state) *state = 0; if (!url || !*url || s <= 0) return 0; char u[2100], k[2300]; int fit = f && f->z > 0 ? 4 : 2; const char *q = url;
   if (fit == 4) { snprintf(u, sizeof u, "%d,%d,%d|%s", f->x, f->y, f->z, url); q = u; }
   shaped_key(k, sizeof k, q, s, s, s / 2.0f, fit); Img *im = ask ? request_as(k, url, s, s, fit, s / 2.0f) : find(k, fnv(k));

@@ -13,9 +13,9 @@ static int fails, checks;
 static Profile me; static const float AS = 230.0f / 345;
 const Profile *profiles_get(const char *id) { return !strcmp(id, me.id) ? &me : NULL; } const Profile *profiles_at(int i) { return i ? NULL : &me; } int profiles_count(void) { return 1; } int profiles_locked(const char *id) { (void)id; return 0; }
 void profiles_short(const char *in, char *o, size_t cap) { snprintf(o, cap, "%s", in); }
-static int kept; int profiles_set_frame(const char *id, PicFrame f) { (void)id; me.fr = f; kept++; return 1; }
+static int kept; int profiles_set_frame(const char *id, FaceFrame f) { (void)id; me.fr = f; kept++; return 1; }
 GLuint img_get(const char *u, int w, int h, float *a) { (void)u; (void)w; (void)h; if (a) *a = AS; return 7; }
-GLuint img_get_framed(const char *u, int s, const PicFrame *f, int ask, int *st) { (void)u; (void)s; (void)f; (void)ask; if (st) *st = 1; return 7; }
+GLuint img_get_framed(const char *u, int s, const FaceFrame *f, int ask, int *st) { (void)u; (void)s; (void)f; (void)ask; if (st) *st = 1; return 7; }
 float gfx_tex_fade(GLuint t) { (void)t; return 1; }
 void face_draw(unsigned s, int p, float x, float y, float d, const FaceLife *l, float a) { (void)s; (void)p; (void)l; (void)a; gfx_circle(x, y, d / 2, 0xff775533u); }
 void face_colors(int p, uint32_t *a, uint32_t *b) { (void)p; if (a) *a = 0xff775533u; if (b) *b = 0xff553322u; } uint32_t face_glow(unsigned a, int b) { (void)a; (void)b; return 0xff9a7bf5u; }
@@ -36,9 +36,9 @@ int main(int argc, char **argv) { const char *dir = argc > 1 ? argv[1] : NULL; p
   CHECK(fabsf(shotW / shotH - AS) < 0.001f, "not stretched"); CHECK(fabsf(shotX + shotW * 0.5f - 520) < 1 && fabsf(shotY + shotH * 0.4f - 470) < 1, "the face in the circle's middle"); CHECK(fabsf(shotW - ED_FACE * 1.25f) < 1, "as close as said");
   float w0 = shotW, x0, y0; for (int i = 0; i < 5; i++) key(K_RIGHT); pass(); CHECK(shotW > w0 * 1.2f, "closer"); key(K_DOWN); x0 = shotX; for (int i = 0; i < 3; i++) key(K_RIGHT); pass(); CHECK(shotX < x0 - 10, "right: what is at the right comes in"); key(K_DOWN); y0 = shotY; for (int i = 0; i < 4; i++) key(K_RIGHT); pass(); CHECK(shotY < y0 - 10, "down: what is below comes in"); show(dir, "3-spostata");
   /* the crop kept is the one seen */
-  PicFrame f = W.fr; float bx, by, bs; pf_box(&f, AS, 1, &bx, &by, &bs); CHECK(fabsf(shotX - (520 - ED_FACE / 2 - bx * ED_FACE / bs)) < 0.5f && fabsf(shotY - (470 - ED_FACE / 2 - by * ED_FACE / bs)) < 0.5f, "seen and kept differ");
+  FaceFrame f = W.fr; float bx, by, bs; pf_box(&f, AS, 1, &bx, &by, &bs); CHECK(fabsf(shotX - (520 - ED_FACE / 2 - bx * ED_FACE / bs)) < 0.5f && fabsf(shotY - (470 - ED_FACE / 2 - by * ED_FACE / bs)) < 0.5f, "seen and kept differ");
   key(K_BACK); CHECK(!W.sub && !memcmp(&me.fr, &f, sizeof f), "Back keeps it"); pass(); key(K_OK); pass(); W.ai = AR_ZOOM; for (int i = 0; i < 60; i++) key(K_LEFT); pass(); show(dir, "4-intera"); CHECK(W.fr.z == PF_FAR, "as far as it goes"); CHECK(hypotf(shotW, shotH) <= ED_FACE + 1, "all of it inside the circle: %.0f x %.0f", shotW, shotH);
   key(K_DOWN); key(K_DOWN); key(K_DOWN); CHECK(W.ai == AR_RESET, "Reset"); key(K_OK); CHECK(W.fr.z == 125 && W.fr.y == 400, "the list's framing back"); key(K_DOWN); key(K_OK); CHECK(!W.sub && me.fr.z == 125, "Done"); pass();
-  { key(K_OK); pass(); int h = -1; for (int i = 0; i < nhit; i++) if (hits[i].a == AR_ZOOM && hits[i].b == 1) h = i; CHECK(h >= 0, "a sign to click"); PicFrame a = W.fr; act_adj(AR_ZOOM, 1); CHECK(W.fr.z > a.z, "clicked: closer"); key(K_BACK); }
+  { key(K_OK); pass(); int h = -1; for (int i = 0; i < nhit; i++) if (hits[i].a == AR_ZOOM && hits[i].b == 1) h = i; CHECK(h >= 0, "a sign to click"); FaceFrame a = W.fr; act_adj(AR_ZOOM, 1); CHECK(W.fr.z > a.z, "clicked: closer"); key(K_BACK); }
   W.pic[0] = 0; me.pic[0] = 0; W.row = ER_FACE; key(K_DOWN); CHECK(W.row == ER_COL, "no picture: no such row"); key(K_UP); CHECK(W.row == ER_FACE, "and back up"); pass(); show(dir, "5-senza-foto");
   printf("%d checks, %d failed\n", checks, fails); return fails != 0; }

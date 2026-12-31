@@ -51,7 +51,7 @@ static struct {
   /* the lock */
   char lockId[12]; int lockFor, nd, pad; char dig[5]; Timer1 shake; Tween squint;
   /* the editor */
-  char edId[12]; int isNew, row, sub, gsel; double delArm, edAt; float efx, efy, efd; char name[64]; unsigned seed; int pal; char pic[PIC_URL]; int anim; PicFrame fr; Osk osk; int typing; double delAt; int delHold; Tween subK;
+  char edId[12]; int isNew, row, sub, gsel; double delArm, edAt; float efx, efy, efd; char name[64]; unsigned seed; int pal; char pic[PIC_URL]; int anim; FaceFrame fr; Osk osk; int typing; double delAt; int delHold; Tween subK;
   /* choosing: the face flies to the top bar */
   int choosing; double chooseAt; float fx, fy, fd; char chosen[12];
   int prev; double modeAt; double lockAt; float lfx, lfy, lfd; /* the page before (crossfading out), since when; the lock's face from where it was */
@@ -189,10 +189,10 @@ static void sec_set(int i) { int a, b, c; W.sec = i; W.tr = W.tc = 0; W.restAt =
   W.scY = row_y(); if (i == FS_LINK) { W.qrOk = 0; W.qrAt = 0; W.picSt = PS_WAIT; W.picSeq = httpd_pic(0, NULL, 0); } } /* (a link sent before this visit stays out) */
 static void faces_open(void) { int a = 0, b, c, own = W.pic[0] && !pp_find(facepic_list(), W.pic, &a, &b, &c); W.gsel = face_kind(W.seed); W.onTabs = own; sec_set(!W.pic[0] ? FS_DRAWN : own ? FS_LINK : FS_FILM + a); }
 static void sub_close(void) { W.sub = 0; tween_to(&W.subK, 0, 0.3f, EASE_OUT); }
-static void face_take(const char *pic, int anim, PicFrame f) { char u[PIC_URL]; snprintf(u, sizeof u, "%s", pic); if (!profiles_set_pic(W.edId, u, anim)) return; if (u[0]) profiles_set_frame(W.edId, f); memcpy(W.pic, u, sizeof u); W.anim = anim; W.fr = f; orbs_push(&W.co, ORB_DONE, 0.8f); }
+static void face_take(const char *pic, int anim, FaceFrame f) { char u[PIC_URL]; snprintf(u, sizeof u, "%s", pic); if (!profiles_set_pic(W.edId, u, anim)) return; if (u[0]) profiles_set_frame(W.edId, f); memcpy(W.pic, u, sizeof u); W.anim = anim; W.fr = f; orbs_push(&W.co, ORB_DONE, 0.8f); }
 static void on_link(int kind, const char *url, void *ud) { int sq = (int)(intptr_t)ud, ok = kind == PIC_STILL || kind == PIC_GIF;
   if (sq != W.picSeq || !W.open || W.closing || W.mode != M_EDIT || !W.sub || W.row != ER_FACE || W.sec != FS_LINK || strcmp(W.picId, W.edId)) { httpd_pic_said(sq, PS_LEFT); return; }
-  if (ok) face_take(url, kind == PIC_GIF, (PicFrame){ 0, 0, 0 }); W.picSt = ok ? PS_DONE : kind == PIC_FAR ? PS_FAR : PS_NONE; httpd_pic_said(sq, W.picSt); }
+  if (ok) face_take(url, kind == PIC_GIF, (FaceFrame){ 0, 0, 0 }); W.picSt = ok ? PS_DONE : kind == PIC_FAR ? PS_FAR : PS_NONE; httpd_pic_said(sq, W.picSt); }
 static void link_tick(void) { double now = app_now(); char u[1024];
   if (now - W.qrAt > (W.qrOk ? 20 : 2.5)) { W.qrAt = now; W.qrOk = httpd_url("/pic", W.qrUrl, sizeof W.qrUrl); } /* (while the code shows: the server kept up, the code following the TV's address) */
   int sq = httpd_pic(W.picSeq, u, sizeof u); if (sq > W.picSeq) { W.picSeq = sq; W.picSt = PS_ASK; snprintf(W.picId, sizeof W.picId, "%s", W.edId); facepic_check(u, on_link, (void *)(intptr_t)sq); } }
@@ -207,7 +207,7 @@ static int faces_key(int k) { const PpSet *s = pset(); int g = W.gsel;
     return 1; }
   if (W.sec == FS_DRAWN) {
     if (k == K_LEFT && g % 4) g--; else if (k == K_RIGHT && g % 4 < 3 && g + 1 < FACE_KINDS) g++; else if (k == K_UP) { if (g >= 4) g -= 4; else W.onTabs = 1; } else if (k == K_DOWN && g + 4 < FACE_KINDS) g += 4;
-    else if (k == K_OK) { W.seed = face_starters[g]; profiles_set_face(W.edId, W.seed, W.pal); face_take("", 0, (PicFrame){ 0, 0, 0 }); sub_close(); }
+    else if (k == K_OK) { W.seed = face_starters[g]; profiles_set_face(W.edId, W.seed, W.pal); face_take("", 0, (FaceFrame){ 0, 0, 0 }); sub_close(); }
     else nudge_start(&W.nudge, k);
     W.gsel = g; return 1; }
   if (!s || W.tr >= s->n) { W.onTabs = 1; return 1; } /* (the list made again meanwhile, shorter) */
@@ -221,14 +221,14 @@ static int faces_key(int k) { const PpSet *s = pset(); int g = W.gsel;
 /* ---- the picture moved in its circle: closer, sideways, up and down; Reset gives the app's own framing back (a
    character's: where its face was found). Kept as the page closes, by Done or by Back ---- */
 enum { AR_ZOOM, AR_X, AR_Y, AR_RESET, AR_DONE, AR_N };
-static PicFrame own_frame(const char *pic) { int a, b, c; const PpList *l = facepic_list(); PicFrame f = { 0, 0, 0 }; if (pp_find(l, pic, &a, &b, &c)) f = l->s[a].t[b].c[c].f; return f; }
+static FaceFrame own_frame(const char *pic) { int a, b, c; const PpList *l = facepic_list(); FaceFrame f = { 0, 0, 0 }; if (pp_find(l, pic, &a, &b, &c)) f = l->s[a].t[b].c[c].f; return f; }
 static void adj_open(void) { W.ai = AR_ZOOM; W.asp = 0; W.sub = 1; tween_to(&W.subK, 1, 0.35f, EASE_OUT); }
 static void adj_step(int r, int d) { if (W.asp <= 0) return; W.fr = pf_move(W.fr, W.asp, 1, r == AR_X ? d : 0, r == AR_Y ? d : 0, r == AR_ZOOM ? d : 0); }
 static void adj_done(void) { profiles_set_frame(W.edId, W.fr); orbs_push(&W.co, ORB_DONE, 0.8f); sub_close(); }
 static int adj_key(int k) {
   if (k == K_BACK) { adj_done(); return 1; }
   if (k == K_UP && W.ai > 0) W.ai--; else if (k == K_DOWN && W.ai < AR_N - 1) W.ai++;
-  else if ((k == K_LEFT || k == K_RIGHT) && W.ai <= AR_Y) { PicFrame o = W.fr; adj_step(W.ai, k == K_RIGHT ? 1 : -1); if (!memcmp(&o, &W.fr, sizeof o)) nudge_start(&W.nudge, k); }
+  else if ((k == K_LEFT || k == K_RIGHT) && W.ai <= AR_Y) { FaceFrame o = W.fr; adj_step(W.ai, k == K_RIGHT ? 1 : -1); if (!memcmp(&o, &W.fr, sizeof o)) nudge_start(&W.nudge, k); }
   else if (k == K_OK && W.ai == AR_RESET) { W.fr = own_frame(W.pic); orbs_push(&W.co, ORB_OK, 0.6f); }
   else if (k == K_OK) { if (W.ai == AR_DONE) adj_done(); else W.ai++; }
   else nudge_start(&W.nudge, k);
@@ -236,7 +236,7 @@ static int adj_key(int k) {
 /* a character picked before its face was found: framed as the list says now, once a visit */
 static void frames_catch_up(void) { if (W.fitSeen || W.sub) return; int any = 0; for (int i = 0; i < profiles_count(); i++) { const Profile *p = profiles_at(i); any |= p->pic[0] && p->fr.z <= 0; }
   if (!any) { W.fitSeen = 1; return; } if (!facepic_list()) { W.fitSeen = facepic_list_failed(); return; } W.fitSeen = 1;
-  for (int i = 0; i < profiles_count(); i++) { const Profile *p = profiles_at(i); if (!p->pic[0] || p->fr.z > 0) continue; PicFrame f = own_frame(p->pic); if (f.z > 0) { char id[12]; snprintf(id, sizeof id, "%s", p->id); profiles_set_frame(id, f); if (!strcmp(id, W.edId)) W.fr = f; } } }
+  for (int i = 0; i < profiles_count(); i++) { const Profile *p = profiles_at(i); if (!p->pic[0] || p->fr.z > 0) continue; FaceFrame f = own_frame(p->pic); if (f.z > 0) { char id[12]; snprintf(id, sizeof id, "%s", p->id); profiles_set_frame(id, f); if (!strcmp(id, W.edId)) W.fr = f; } } }
 
 /* ---- keys ---- */
 static void pick_ok(int i) {
@@ -417,7 +417,7 @@ static void hit_adj(int i, int b) { (void)b; if (W.sub && W.row == ER_ADJ) W.ai 
 static void act_adj(int i, int d) { if (!W.sub || W.row != ER_ADJ) return; W.ai = i; adj_step(i, d); }
 /* its rows: what each arrow does between two signs, then Reset and Done */
 static void draw_adjust(float rx, float ty, float rw) { static const char *const N[AR_N] = { "Zoom", "Left / right", "Up / down", "Reset", "Done" }; int rtl = app_rtl(); const float rh = 88, rg = 14; float y0 = ty - (AR_N * rh + (AR_N - 1) * rg) / 2;
-  float as = W.asp > 0 ? W.asp : 1; PicFrame f = pf_said(&W.fr, as, 1);
+  float as = W.asp > 0 ? W.asp : 1; FaceFrame f = pf_said(&W.fr, as, 1);
   for (int i = 0; i < AR_N; i++) { float y = y0 + i * (rh + rg), fk = fa(&W.fA[i], i == W.ai && W.sub), x = rx + (i == W.ai ? nudge_x(&W.nudge) : 0);
     gfx_rrect(x, y, rw, rh, rh / 2, col_mix(WHITE_A(14), th_a(0.24f), fk)); if (fk > 0.01f) gfx_ring(x, y, rw, rh, rh / 2, 1.5f, col_alpha(TH, fk));
     uint32_t tc = WHITE_A((int)(190 + 65 * fk)); hit_add(x, y, rw, rh, hit_adj, NULL, i, 0);
@@ -433,7 +433,7 @@ static void draw_adjust(float rx, float ty, float rw) { static const char *const
 static void draw_edit(int outgoing) {
   int rtl = app_rtl(); float lift = W.osk.a.v * (osk_height() + 40) * 0.55f;
   const PpChar *pc = pchar(); int drawn = W.sub && W.row == ER_FACE && W.sec == FS_DRAWN && !W.onTabs;
-  unsigned seed = drawn ? face_starters[W.gsel] : W.seed; const char *pic = drawn ? "" : !pc ? W.pic : app_now() - W.restAt > 0.45 && facepic_ready(pc->pic, &pc->f) ? pc->pic : pc->small; int anim = pc ? 0 : W.anim; const PicFrame *fr = pc ? &pc->f : &W.fr; int adj = W.row == ER_ADJ && W.pic[0] && (W.sub || !facepic_ready(W.pic, &W.fr)); /* (left: until the picture as it is now framed is in) */ /* (a character passed by: its small picture; stayed on, the good one) */
+  unsigned seed = drawn ? face_starters[W.gsel] : W.seed; const char *pic = drawn ? "" : !pc ? W.pic : app_now() - W.restAt > 0.45 && facepic_ready(pc->pic, &pc->f) ? pc->pic : pc->small; int anim = pc ? 0 : W.anim; const FaceFrame *fr = pc ? &pc->f : &W.fr; int adj = W.row == ER_ADJ && W.pic[0] && (W.sub || !facepic_ready(W.pic, &W.fr)); /* (left: until the picture as it is now framed is in) */ /* (a character passed by: its small picture; stayed on, the good one) */
   int pal = W.sub && W.row == ER_COL ? W.gsel : W.pal; /* (the highlight shows it large at once) */
   float tx = rtl ? SB_W - 520 : 520, ty = 470 - lift, k = stag(W.edAt, 0, 0), kf = mv(W.edAt, 0.42f);
   float out = outgoing ? xf_t() : 0; if (outgoing) { kf = W.mode == M_LOCK ? 1 : 1 - mv(W.modeAt, (float)XF); k = 1 - out; } /* (going: the same way back, the face into its tile; to the lock: it stays, the lock takes it) */

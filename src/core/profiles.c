@@ -122,7 +122,7 @@ int profiles_set_pic(const char *id, const char *url, int anim) { Profile *p = r
   char u[sizeof p->pic]; memset(u, 0, sizeof u); if (url) snprintf(u, sizeof u, "%s", url); anim = u[0] && anim; if (!strcmp(u, p->pic) && p->anim == anim) return 1; /* (the whole room written: records are compared whole) */
   if (strcmp(u, p->pic)) memset(&p->fr, 0, sizeof p->fr);
   memcpy(p->pic, u, sizeof u); p->anim = anim; stamp(p); save(); return 1; }
-int profiles_set_frame(const char *id, PicFrame f) { Profile *p = rec(id); if (!p || p->del || !p->pic[0]) return 0; if (f.z <= 0) memset(&f, 0, sizeof f); else if (pf_make(f.x / 1000.0, f.y / 1000.0, f.z / 100.0).z != f.z) return 0;
+int profiles_set_frame(const char *id, FaceFrame f) { Profile *p = rec(id); if (!p || p->del || !p->pic[0]) return 0; if (f.z <= 0) memset(&f, 0, sizeof f); else if (pf_make(f.x / 1000.0, f.y / 1000.0, f.z / 100.0).z != f.z) return 0;
   if (!memcmp(&f, &p->fr, sizeof f)) return 1; p->fr = f; stamp(p); save(); return 1; }
 int profiles_set_pin(const char *id, const char *pin4) { Profile *p = rec(id); if (!p || p->del) return 0;
   if (!pin4) p->pin[0] = 0; else { if (!pin_ok_form(pin4)) return 0; unsigned char b[6]; if (!rnd(b, 6)) return 0; char salt[16]; hexs(b, 6, salt); char h[40]; pin_hash(salt, pin4, h); snprintf(p->pin, sizeof p->pin, "%s$%s", salt, h); }

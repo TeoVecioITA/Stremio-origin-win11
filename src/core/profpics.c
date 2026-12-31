@@ -39,13 +39,13 @@ int pp_find(const PpList *l, const char *pic, int *set, int *title, int *chr) {
 
 /* ---- how a picture sits in its circle ---- */
 static float clampd(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
-PicFrame pf_make(double x, double y, double z) { PicFrame f = { 0, 0, 0 }; if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1 && z >= PF_FAR / 100.0 && z <= PF_NEAR / 100.0)) return f;
+FaceFrame pf_make(double x, double y, double z) { FaceFrame f = { 0, 0, 0 }; if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1 && z >= PF_FAR / 100.0 && z <= PF_NEAR / 100.0)) return f;
   f.x = (short)(x * 1000 + 0.5); f.y = (short)(y * 1000 + 0.5); f.z = (short)(z * 100 + 0.5); return f; }
-PicFrame pf_said(const PicFrame *f, float w, float h) { if (f && f->z > 0) return *f; PicFrame r = { 500, 500, 100 }; if (h > w && h > 0) r.y = (short)(500 * w / h + 0.5f); return r; }
-void pf_box(const PicFrame *f, float w, float h, float *x0, float *y0, float *side) { float m = w < h ? w : h;
+FaceFrame pf_said(const FaceFrame *f, float w, float h) { if (f && f->z > 0) return *f; FaceFrame r = { 500, 500, 100 }; if (h > w && h > 0) r.y = (short)(500 * w / h + 0.5f); return r; }
+void pf_box(const FaceFrame *f, float w, float h, float *x0, float *y0, float *side) { float m = w < h ? w : h;
   if (!f || f->z <= 0) { *side = m; *x0 = (w - m) / 2; *y0 = 0; return; }
   *side = m * 100 / f->z; *x0 = w * f->x / 1000 - *side / 2; *y0 = h * f->y / 1000 - *side / 2; }
-PicFrame pf_move(PicFrame f, float w, float h, int dx, int dy, int dz) { f = pf_said(&f, w, h); if (w <= 0 || h <= 0) return f;
+FaceFrame pf_move(FaceFrame f, float w, float h, int dx, int dy, int dz) { f = pf_said(&f, w, h); if (w <= 0 || h <= 0) return f;
   if (dz) { float z = f.z * (dz > 0 ? 1.06f : 1 / 1.06f); if (dz > 0 ? z < f.z + 1 : z > f.z - 1) z = (float)(f.z + dz); f.z = (short)(clampd(z, PF_FAR, PF_NEAR) + 0.5f); }
   float st = 35.0f * (w < h ? w : h) * 100 / f.z; /* (a step looks as long however close it is) */
   float sx = st / w, sy = st / h; if (sx < 1) sx = 1; if (sy < 1) sy = 1;
