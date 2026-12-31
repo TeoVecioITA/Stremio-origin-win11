@@ -38,6 +38,7 @@ void bgt_release_now(void) {
 void bgt_key(void) { if (idleOn || st != S_OFF) { if (st == S_LOAD || st == S_SHOW) fprintf(stderr, "[btr] stop: input\n"); idleOn = 0; stop_soft(); } }
 void bgt_now(void) { lastCheck = 0; }
 const Trailer *bgt_handoff(void) { if (st != S_SHOW) return NULL; gen++; st = S_OFF; kept = 0; return &cur; }
+void bgt_handed_now(const Trailer *t) { if (t) cur = *t; }
 static void keep(void) { st = S_SHOW; idleOn = 1; kept = 1; keptAt = now_s(); }
 void bgt_handed_end(int back) { idleOn = 1; if (back) keep(); }
 int bgt_halt(void) { if (st != S_SHOW) return 0; st = S_HALT; idleOn = 1; kept = 1; keptAt = now_s(); fprintf(stderr, "[btr] stopped by Back, where it is\n"); return 1; }

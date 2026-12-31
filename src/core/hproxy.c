@@ -30,7 +30,7 @@ static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static int paceN; static double paceLen, paceWall, paceRead; /* (under mu) */
 void hls_conv_pace(int *made, double *len, double *wall, double *reading) { pthread_mutex_lock(&mu); *made = paceN; *len = paceLen; *wall = paceWall; *reading = paceRead; pthread_mutex_unlock(&mu); }
 static int lsock = -1, port;
-#define NTXT 6
+#define NTXT 16
 static struct { unsigned id; char *text; } txts[NTXT]; static int txtAt; /* playlists the app wrote (hproxy_text); under mu */
 
 static int send_all(int fd, const void *p, size_t n) { const char *c = p; while (n) { ssize_t k = send(fd, c, n, MSG_NOSIGNAL); if (k <= 0) return 0; c += k; n -= (size_t)k; } return 1; }

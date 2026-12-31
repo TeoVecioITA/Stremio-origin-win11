@@ -48,6 +48,7 @@ static int let(const char *part) { int k = 0, m = nq; Rq w[64]; memcpy(w, q, siz
   return k; }
 static Trailer got; static int nGot; static char gotErr[32];
 static void cb(const Trailer *t, const char *err, void *ud) { (void)ud; nGot++; memset(&got, 0, sizeof got); gotErr[0] = 0; if (t) got = *t; else snprintf(gotErr, sizeof gotErr, "%s", err ? err : "?"); }
+static void orig_cb(const char *t, void *ud) { snprintf(ud, 9, "+%s", t); }
 static void drain(void) { for (int i = 0; i < 40 && (nq || jobs); i++) { let(""); clockNow += 0.3; trailer_tick(); } }
 static void fresh(void) { Memo *all[] = { imdbCache, imdbFail, ytCache, ytFail, ytCap, cineYt, trCache, amIds, amUrls, amMeta }; for (size_t a = 0; a < sizeof all / sizeof *all; a++) for (int i = 0; i < MEMO_N; i++) { cJSON_Delete(all[a][i].v); all[a][i].v = NULL; }
   nq = asked = amAsks = nGot = nList = 0; meta = "{\"meta\":{}}"; list = NULL; page2 = NULL; memset(&got, 0, sizeof got); ui = "it"; l1 = "auto"; l2 = "eng"; l3 = "orig"; imdb = IMDB(VID("Official Trailer", "en", "en")); ids = "tt000004 m no1 it\ntt0000042 m ab1 frit\n";
@@ -100,6 +101,18 @@ int main(void) {
   { fresh(); ids = NULL; unsigned k = GO(1); let(""); let(""); let(""); trailer_cancel(k); drain(); CK(!nGot && !jobs); }
   /* an English app: as it always was, nobody else asked */
   fresh(); ui = "en"; imdb = IMDB(VID("Official Trailer", "ja", "ja") "," VID("Trailer", "en", "en")); GO(1); drain(); CK(IS("https://imdb/ja1080.mp4") && !amAsks);
+  /* one language alone: its page, else IMDb's in it, never another; what each is in is said */
+#define ONE(l) (nGot = 0, trailer_find_lang("tt0000042", l, cb, NULL))
+  fresh(); GO(1); drain(); CK(!strcmp(got.lang, "it")); fresh(); imdb = IMDB(VID("Trailer", "en-US", "en")); ids = ""; GO(1); drain(); CK(!strcmp(got.lang, "en"));
+  fresh(); ONE("it"); drain(); CK(IS(DUBBED) && !strcmp(got.lang, "it") && !jobs); asked = 0; ONE("it"); drain(); CK(IS(DUBBED) && !asked);
+  fresh(); ONE("en"); drain(); CK(IS("https://imdb/best/v.m3u8") && !strcmp(got.lang, "en") && !strcmp(got.alt, "https://imdb/en1080.mp4")); /* (no page there: IMDb's, its stream first) */
+  fresh(); ONE("ja"); drain(); CK(nGot == 1 && gotErr[0] && !jobs);                                    /* none in it: none */
+  fresh(); imdb = IMDB(VID("Official Trailer", "en", "en") "," VID("Trailer", "ja", "ja")); ONE("ja"); drain(); CK(nGot == 1 && !strcmp(got.lang, "ja") && !strcmp(got.alt, "https://imdb/ja1080.mp4"));
+  fresh(); ONE("ru"); drain(); CK(nGot == 1 && gotErr[0] && !amAsks && !jobs);                           /* no store speaks it */
+  fresh(); ONE("it"); let("trailer-pages"); let("tv.apple"); let("itunes"); trailer_tick(); CK(IS(DUBBED)); drain(); CK(nGot == 1 && !jobs); /* its page is enough: IMDb is not waited for */
+  fresh(); imdb = NULL; ids = NULL; ONE("it"); drain(); CK(nGot == 1 && gotErr[0] && !jobs);
+  fresh(); { unsigned k = ONE("it"); let("trailer-pages"); trailer_cancel(k); drain(); CK(!nGot && !jobs); }
+  { static char o[9]; fresh(); ids = "tt0000042 m ab1 frit\ntt0000042 o ja\n"; trailer_orig_lang("tt0000042", orig_cb, o); CK(!o[0]); drain(); let(""); CK(!strcmp(o, "+ja")); o[0] = 0; ids = NULL; trailer_orig_lang("tt0000042", orig_cb, o); let(""); CK(!strcmp(o, "+")); }
   /* let go half-way; nothing at all */
   fresh(); { unsigned k = GO(1); let("cinemeta"); trailer_cancel(k); drain(); CK(!nGot && !jobs); }
   fresh(); imdb = "{\"data\":{\"title\":{}}}"; ids = ""; GO(1); drain(); CK(nGot == 1 && gotErr[0]); CK(!jobs);

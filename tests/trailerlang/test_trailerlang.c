@@ -73,5 +73,11 @@ int main(void) {
   CK(trl_page_is(PG("2025", NOLAN), 2026, "") && !trl_page_is(PG("2024", NOLAN), 2026, "") && trl_page_is(PG("2026", ""), 2026, "Christopher Nolan"));
   CK(!trl_page_is("<html>", 2026, "") && !trl_page_is(NULL, 2026, "") && !trl_page_is(PG("2026", NOLAN), 0, "") && !trl_page_is("\"datePublished\"", 2026, ""));
   CK(trl_page_is("\"datePublished\":\"2026\",\"director\":[{\"name\":\"Al", 2026, "Al") && !trl_page_is("\"datePublished\":\"2026\",\"director\":[{\"name\":\"Al]", 2026, "Bo"));
+  /* a clip's tag as one of ours; the languages worth looking for */
+  CK(!strcmp(trl_tag("it-IT"), "it") && !strcmp(trl_tag("en-US"), "en") && !strcmp(trl_tag("pt-BR"), "pt-BR") && !strcmp(trl_tag("es-MX"), "es-419") && !strcmp(trl_tag("cmn"), "zh") && !trl_tag("xx")[0] && !trl_tag("")[0] && !trl_tag(NULL)[0]);
+  { char w[TRL_MAX][8] = { "it", "en", "orig" }, a[TRL_ALT][8]; CK(trl_alts(w, 3, "ja", a) == 3 && !strcmp(a[0], "it") && !strcmp(a[1], "en") && !strcmp(a[2], "ja")); CK(trl_alts(w, 3, "", a) == 2 && trl_alts(w, 3, "it", a) == 2);
+    char x[TRL_MAX][8] = { "fr", "de", "es" }; CK(trl_alts(x, 3, "ja", a) == 5 && !strcmp(a[3], "ja") && !strcmp(a[4], "en")); CK(trl_alts(w, 0, "ko", a) == 2 && !strcmp(a[0], "ko") && !strcmp(a[1], "en")); }
+  { char o[8]; static const char LS[] = "tt12 m aaa1 it\ntt123 o ko\ntt12 o ja\r\ntt9 o xx\ntt7 o fr"; CK(trl_list_orig(LS, "tt12", o) && !strcmp(o, "ja")); CK(trl_list_orig(LS, "tt7", o) && !strcmp(o, "fr")); CK(!trl_list_orig(LS, "tt9", o) && !trl_list_orig(LS, "tt1", o) && !trl_list_orig(LS, "", o) && !trl_list_orig(NULL, "tt12", o) && !o[0]);
+    char c[2][64]; CK(!trl_list_find("tt12 o ja\n", "tt12", 0, "ja", c, 2) && !trl_list_find("tt12 o ja\n", "tt12", 1, "ja", c, 2)); } /* (an app that doesn't know these lines passes over them) */
   printf("trailerlang: %d checks, %d failed\n", n, bad); return bad != 0;
 }

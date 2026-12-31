@@ -15,8 +15,9 @@ void  btr_release(void);      /* the player is about to load: the decoder is let
 /* full screen (Play/Pause while one plays on Home): the player takes it as it plays, and Back gives it back the same way */
 const Trailer *btr_handoff(void);        /* what plays, for the player; NULL when none does. Nothing is loaded again */
 int   btr_handed(void);                  /* the player has it: the page over it fades off */
+void  btr_handed_now(const Trailer *t);  /* in another language now: Back brings that one back */
 int   btr_can_return(const char *id);    /* that title's trailer can go back behind Home as it plays */
-int   btr_take_back(const char *id);
+int   btr_take_back(const char *id, int landed); /* landed: its picture is in its place on the page already */
 int   btr_zoom_from(TzGeom *g);          /* where its picture is on the page (0: not known, no zoom); 2 in a poster, 1 behind the page */
 void  btr_return_begin(void);            /* Back pressed full screen: the page as it was with it playing, for the player to zoom out onto; its sound to Home's level */
 void  btr_return_off(void);              /* it won't come back after all (it ended on the way) */

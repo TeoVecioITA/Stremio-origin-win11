@@ -1082,7 +1082,7 @@ static int trailer_full(void) {
   const Trailer *t = btr_handoff(); if (!t) return 0;
   Stream s; memset(&s, 0, sizeof s); snprintf(s.url, sizeof s.url, "%s", t->url); snprintf(s.name, sizeof s.name, "%s", T(t->name[0] ? t->name : "Trailer"));
   char id[SB_ID]; snprintf(id, sizeof id, "%s", bgt_last_title());
-  if (t->alt[0]) player_fallback(t->alt); player_trailer_subs(t->subs, t->nsubs); player_adopt_next(s.url, 0, 0, SB_W, SB_H, 0);
+  if (t->alt[0]) player_fallback(t->alt); player_trailer_next(t); player_adopt_next(s.url, 0, 0, SB_W, SB_H, 0);
   app_play_hook(&s, "other", id, id, 0); if (player_open()) video_set_volume(100, 500); else video_unload(); /* (not taken: never left playing with nobody holding it) */ return 1; }
 static void key_core(int k, int down, int repeat) {
   { static int held; /* (that press, still held: not the player's Pause) */ if (down && !repeat) held = 0;

@@ -125,14 +125,16 @@ int video_init(const char *appId) {
 
 /* Fill / Zoom: a part of the frame (source pixels) shown in a box of the screen; set by video_set_crop, kept until a
    plain window is asked for (each new stream gets it again) */
-static int cropOn, csx, csy, csw, csh; static float cdx, cdy, cdw, cdh;
+static int cropOn; static double csx, csy, csw, csh; static float cdx, cdy, cdw, cdh;
 static int cropFull; /* a TV without the source crop: Fill / Zoom as the TV's own "cropped full screen" (the frame kept in proportion, its edges past the screen cut) */
 static void place_on(void *h, int step) { /* (the worker; step: one of a glide, the display mode is the same already) */
   if (!h) return; int sw, sh; screen(&sw, &sh);
   if (cropFull && P.set_display_mode) { TC("set_display_mode", P.set_display_mode(h, DM_CROPPED_FULL)); return; }
   if (cropOn && vW > 0 && vH > 0 && P.set_video_roi && P.set_display_roi_area && P.set_display_mode) {
-    if (!step) TC("set_display_mode", P.set_display_mode(h, DM_DST_ROI)); TC("set_display_roi_area", P.set_display_roi_area(h, (int)cdx, (int)cdy, (int)cdw, (int)cdh));
-    TC("set_video_roi", P.set_video_roi(h, (double)csx / vW, (double)csy / vH, (double)csw / vW, (double)csh / vH)); return; }
+    if (!step) TC("set_display_mode", P.set_display_mode(h, DM_DST_ROI));
+    static void *atH; static int at[4]; int b[4] = { (int)lroundf(cdx), (int)lroundf(cdy), (int)lroundf(cdw), (int)lroundf(cdh) }; /* (its box already there: only the part of the frame moves, one order the TV does whole) */
+    if (!step || h != atH || memcmp(at, b, sizeof b)) { TC("set_display_roi_area", P.set_display_roi_area(h, b[0], b[1], b[2], b[3])); atH = h; memcpy(at, b, sizeof b); }
+    TC("set_video_roi", P.set_video_roi(h, csx / vW, csy / vH, csw / vW, csh / vH)); return; }
   if (P.set_video_roi) TC("set_video_roi", P.set_video_roi(h, 0, 0, 1, 1));
   int full = ww >= sw - 1 && wh >= sh - 1 && wx <= 0.5f && wy <= 0.5f;
   if (P.set_display_mode) TC("set_display_mode", P.set_display_mode(h, full ? DM_LETTER_BOX : DM_DST_ROI));
@@ -288,9 +290,11 @@ void video_set_window(float x, float y, float w, float h) {
   if (x == wx && y == wy && w == ww && h == wh && !cropOn && !cropFull) return; wx = x; wy = y; ww = w; wh = h; cropOn = 0; cropFull = 0; q_put(Q_PLACE, pl, 0, 0);
 }
 VidPlaneCaps video_plane_caps(void) { VidPlaneCaps c = { 0, 0, 0, 1 }; return c; }
-/* small steps, one at a time as the worker does them: 30 a second, more than a film's own pictures */
+/* small steps, one at a time as the worker does them, a frame apart at most */
 static int gliding, glideN; /* (the first step sets the mode: the picture may have been in letter box) */
-int video_plane_glide(int on) { gliding = on; glideN = 0; return P.set_video_roi && P.set_display_roi_area && P.set_display_mode ? 33 : -1; }
+int video_plane_glide(int on) { gliding = on; glideN = 0; return P.set_video_roi && P.set_display_roi_area && P.set_display_mode ? 16 : -1; }
+int video_plane_step(const float s[4], const float d[4]) { if (!P.set_video_roi || !P.set_display_roi_area) return 0;
+  cropFull = 0; cropOn = 1; csx = s[0]; csy = s[1]; csw = s[2]; csh = s[3]; cdx = d[0]; cdy = d[1]; cdw = d[2]; cdh = d[3]; q_put(Q_PLACE, pl, gliding && glideN++, 0); return 1; }
 int video_plane_pending(void) { pthread_mutex_lock(&qmu); int r = qOp == Q_PLACE; for (int k = 0; k < qn && !r; k++) r = q[k].op == Q_PLACE; pthread_mutex_unlock(&qmu); return r; }
 int video_partial_plane(void) { return P.set_display_roi_area != NULL; }
 int video_set_crop(int sx, int sy, int sw, int sh, float dx, float dy, float dw, float dh) {
@@ -300,7 +304,7 @@ int video_set_crop(int sx, int sy, int sw, int sh, float dx, float dy, float dw,
       if (!cropFull) fprintf(stderr, "[video-tizen] no source crop on this TV: its own cropped full screen instead\n");
       cropFull = 1; cropOn = 0; wx = 0; wy = 0; ww = (float)scw; wh = (float)sch; q_put(Q_PLACE, pl, 0, 0); return 1; }
     return 0; } /* (else the caller keeps the picture whole) */
-  cropFull = 0; cropOn = 1; csx = sx; csy = sy; csw = sw; csh = sh; cdx = dx; cdy = dy; cdw = dw; cdh = dh; q_put(Q_PLACE, pl, gliding && glideN, 0); if (gliding) { if (glideN++) return 1; }
+  cropFull = 0; cropOn = 1; csx = sx; csy = sy; csw = sw; csh = sh; cdx = dx; cdy = dy; cdw = dw; cdh = dh; q_put(Q_PLACE, pl, 0, 0);
   fprintf(stderr, "[video-tizen] crop %d,%d %dx%d of %dx%d into %.0f,%.0f %.0fx%.0f\n", sx, sy, sw, sh, vW, vH, dx, dy, dw, dh); return 1;
 }
 void video_set_surface(int w, int h) { (void)w; (void)h; }
