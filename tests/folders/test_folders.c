@@ -24,12 +24,13 @@ void icon_draw(const char *name, float x, float y, float s, uint32_t c) { size_t
 Scr SCR = SCR_FOLD; TopNav topNav; static int toBar; void topnav_focus(void) { toBar++; topNav.active = 1; }
 static char opened[SB_ID]; void app_open_item(const Item *it) { snprintf(opened, sizeof opened, "%s", it->id); }
 void app_go(Scr s, const void *p, int noStack) { (void)noStack; SCR = s; if (s == SCR_FOLDER) folderScreen.enter(p); else if (s == SCR_FOLD) foldScreen.enter(p); topNav.active = 0; }
-float app_hold_progress(void) { return 0; } static char bgNow[512]; void bg_set(const char *u, int d, const char *a) { (void)d; (void)a; snprintf(bgNow, sizeof bgNow, "%s", u); } void bg_clear(void) { bgNow[0] = 0; }
+float app_hold_progress(void) { return 0; } static char bgNow[512]; static int bgAsked, bgWait; static double lastIn; float app_idle(void) { return (float)(nowT - lastIn); }
+void bg_set(const char *u, int d, const char *a) { (void)a; bgAsked++; bgWait = d; snprintf(bgNow, sizeof bgNow, "%s", u); } void bg_clear(void) { bgNow[0] = 0; }
 int taste_hidden(const char *id) { return !strcmp(id, "tt666"); } int taste_hide_list(ItemList *l) { int n = 0, was = l->n; for (int i = 0; i < l->n; i++) if (!taste_hidden(l->items[i].id)) l->items[n++] = l->items[i]; l->n = n; return was - n; }
 void itemlist_free(ItemList *l) { if (l) { free(l->items); free(l); } } void itemlist_clear(ItemList *l) { free(l->items); l->items = NULL; l->n = 0; }
 void sb_fill_item(Item *it, const cJSON *m, const char *type) { memset(it, 0, sizeof *it); snprintf(it->id, sizeof it->id, "%s", js_str(m, "id", "")); snprintf(it->type, sizeof it->type, "%s", js_str(m, "type", type)); snprintf(it->name, sizeof it->name, "%s", js_str(m, "name", ""));
   snprintf(it->poster, sizeof it->poster, "%s", js_str(m, "poster", "")); snprintf(it->background, sizeof it->background, "%s", js_str(m, "background", "")); const char *s = js_str(m, "posterShape", ""); it->shape = !strcmp(s, "landscape") ? 1 : !strcmp(s, "square") ? 2 : 0; }
-const char *sb_bg_small(const Item *it, char *b, size_t cap) { snprintf(b, cap, "%s", it->background); return b; } const char *sb_bg_mid(const Item *it, char *b, size_t cap) { snprintf(b, cap, "%s", it->background); return b; }
+const char *sb_bg_small(const Item *it, char *b, size_t cap) { snprintf(b, cap, "%s", it->background); return b; } const char *sb_bg_mid(const Item *it, char *b, size_t cap) { snprintf(b, cap, "%s", it->background); return b; } const char *sb_poster_of(const Item *it, char *b, size_t cap) { snprintf(b, cap, "%s", it->poster); return b; }
 /* ---- drawing ---- */
 void gfx_rrect_v(float x, float y, float w, float h, float r, uint32_t a, uint32_t b) { static int id; id++; out("<linearGradient id=\"g%d\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"rgb(%u,%u,%u)\" stop-opacity=\"%.3f\"/><stop offset=\"1\" stop-color=\"rgb(%u,%u,%u)\" stop-opacity=\"%.3f\"/></linearGradient>\n",
   id, (a >> 16) & 255, (a >> 8) & 255, a & 255, (a >> 24) / 255.0, (b >> 16) & 255, (b >> 8) & 255, b & 255, (b >> 24) / 255.0); out("<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" rx=\"%.1f\" fill=\"url(#g%d)\"/>\n", x, y, w, h, r, id); }
@@ -102,7 +103,7 @@ static Screen *S(void) { return SCR == SCR_FOLDER ? &folderScreen : &foldScreen;
 static void rest(int answers) { for (int i = 0; i < 40; i++) { nowT += 0.05; S()->tick(0.05f); if (answers) pump(); } }
 static void show(const char *dir, const char *name) { char p[400]; snprintf(p, sizeof p, "%s/%s.svg", dir ? dir : "", name); svg_open(dir ? p : NULL); nhit = 0; foc.n = 0; S()->draw(); svg_close(); /* 1 focus at most, whole, in view; no words over the tiles' edges */
   CHECK(foc.n <= 1, "%s: %d focused", name, foc.n); if (foc.n) CHECK(foc.x >= 40 && foc.x + foc.w <= 1880 && foc.y >= 120 && foc.y + foc.h <= 1072, "%s: the focus at %.0f %.0f, %.0f x %.0f", name, foc.x, foc.y, foc.w, foc.h); }
-static int K(int k) { int r = S()->key(k); rest(0); show(NULL, "a key"); return r; }
+static int K(int k) { lastIn = nowT; int r = S()->key(k); rest(0); show(NULL, "a key"); return r; }
 static Fold *find(FoldSec *s, const char *nm) { for (int i = 0; s && i < s->n; i++) if (!strcmp(s->f[i].name, nm)) return &s->f[i]; return NULL; }
 static FoldSec *sec(int kind) { int n; FoldSec *s = folds(&n); for (int i = 0; i < n; i++) if (s[i].kind == kind) return &s[i]; return NULL; }
 static void go_to(int kind, const char *nm) { FoldSec *s = sec(kind); Fold *f = find(s, nm); CHECK(f, "%s is there", nm); if (!f) return; W.pill = 0; W.sec = (int)(s - W.s); W.idx = (int)(f - s->f); rest(1); }
@@ -135,7 +136,12 @@ int main(int argc, char **argv) {
     go_to(FS_GENRE, "Action"); CHECK(P.on < 0, "a genre has none"); foldScreen.enter(NULL); CHECK(P.on < 0, "the wall opened again"); } tiles = "corner"; rest(0);
   /* a folder of two catalogs */
   go_to(FS_PLAT, "Netflix"); nq = 0; asked = 0; K(K_OK); CHECK(SCR == SCR_FOLDER && F.nrow == 2 && bgNow[0], "open, over its cover"); show(dir, "folder-wait"); CHECK(asked == 2, "its two lists asked (%d)", asked); rest(1); show(dir, "folder"); CHECK(F.row[0].items.n == 15, "%d: the one marked Not for me left out", F.row[0].items.n);
-  K(K_RIGHT); K(K_RIGHT); K(K_OK); CHECK(!strcmp(opened, "tt3"), "%s", opened); { int was = F.gen; folderScreen.enter(NULL); CHECK((int)F.gen == was && F.row[0].col == 2, "back from a title: as it was"); }
+  /* the backdrop behind it goes with the highlight */
+  K(K_RIGHT); CHECK(!strcmp(bgNow, "https://b.example/2.jpg"), "the second title's: %s", bgNow); K(K_RIGHT); CHECK(!strcmp(bgNow, "https://b.example/3.jpg"), "the third's: %s", bgNow);
+  { int was = bgAsked; rest(1); CHECK(bgAsked == was, "asked once"); for (int i = 0; i < 6; i++) { lastIn = nowT; folderScreen.key(i % 2 ? K_LEFT : K_RIGHT); nowT += 0.1; folderScreen.tick(0.1f); } CHECK(bgAsked == was, "none while it runs");
+    lastIn = nowT; folderScreen.key(K_RIGHT); nowT += 0.25; folderScreen.tick(0.1f); CHECK(bgAsked == was + 1 && bgWait > 100 && bgWait < 200, "at rest: 0.4 s after the move (%d ms more)", bgWait); K(K_LEFT);
+    K(K_DOWN); CHECK(F.r == 1 && !strcmp(bgNow, F.f.bg) && strcmp(bgNow, "https://b.example/3.jpg"), "a title with no picture: the folder's, not the one before (%s)", bgNow); K(K_UP); CHECK(!strcmp(bgNow, "https://b.example/3.jpg"), "and back: %s", bgNow); }
+  K(K_OK); CHECK(!strcmp(opened, "tt3"), "%s", opened); { snprintf(bgNow, sizeof bgNow, "a title page's"); int was = F.gen; folderScreen.enter(NULL); CHECK(!strcmp(bgNow, "https://b.example/3.jpg") && !bgWait, "its backdrop again, at once: %s", bgNow); CHECK((int)F.gen == was && F.row[0].col == 2, "back from a title: as it was"); } { int was = F.gen; folderScreen.enter(NULL); CHECK((int)F.gen == was && F.row[0].col == 2, "back from a title: as it was"); }
   for (int i = 0; i < 60; i++) { folderScreen.key(K_RIGHT); rest(1); } CHECK(F.row[0].items.n == 75 && F.row[0].col == 62, "it goes on (%d, at %d)", F.row[0].items.n, F.row[0].col); show(NULL, "far along"); for (int i = 0; i < 80; i++) { folderScreen.key(K_RIGHT); rest(1); } CHECK(!F.row[0].more && F.row[0].items.n == 135 && F.row[0].col == 134, "to its end (%d of %d)", F.row[0].col, F.row[0].items.n);
   K(K_DOWN); CHECK(F.r == 1, "the second row"); show(dir, "folder-down"); K(K_UP); K(K_UP); CHECK(toBar == 2, "the bar"); topNav.active = 0; CHECK(K(K_BACK) == 0, "out"); SCR = SCR_FOLD; foldScreen.enter(NULL); CHECK(!strcmp(W.s[W.sec].f[W.idx].name, "Netflix"), "the wall as it was");
   /* of one: a grid, wide pictures as they come */

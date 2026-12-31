@@ -2,7 +2,8 @@
    its first title over a colour of its own, one made in an addon its own picture. Few requests: two covers at a time, for
    the tiles in view only. "All catalogs", by the first section, is the page with every catalog and its filters.
    An open folder: the folders in it as a row of tiles, then a row for each catalog, asked for as it comes near; a folder
-   of one catalog shows it as a grid. Back: the folder it is in, then the wall, as they were left. */
+   of one catalog shows it as a grid. Behind it, the backdrop of the title the highlight rests on, as on Home.
+   Back: the folder it is in, then the wall, as they were left. */
 #include "screens/folders.h"
 #include "core/addons.h"
 #include "core/folders.h"
@@ -143,7 +144,7 @@ Screen foldScreen = { wall_enter, NULL, wall_key, wall_tick, wall_draw, NULL, NU
 #define FROW 40.0f /* between a row's foot and the next title */
 #define DEEP 8
 typedef struct { int subs, shape, asked, had, more, paging, skipAt, skipAlt, col; double pageAt; ItemList items; Tween off; char title[200]; } FRow;
-static struct { Fold f; Fold *sub; int nsub; FRow *row; int nrow, r, loading, flying, depth; unsigned gen; double t0; Tween sy; Timer1 fade; Nudge nudge; struct { Fold f; int r, col; } back[DEEP]; int wantR, wantCol; } F;
+static struct { Fold f; Fold *sub; int nsub; FRow *row; int nrow, r, loading, flying, depth; unsigned gen; double t0; Tween sy; Timer1 fade; Nudge nudge; struct { Fold f; int r, col; } back[DEEP]; int wantR, wantCol; char bgu[512]; } F; /* bgu: the backdrop asked for the title in focus */
 
 static void fd_clear(void) { for (int i = 0; i < F.nrow; i++) itemlist_clear(&F.row[i].items); free(F.row); F.row = NULL; F.nrow = 0; folds_free(F.sub, F.nsub); F.sub = NULL; F.nsub = 0; F.gen++; F.flying = 0; F.r = 0; tween_set(&F.sy, 0); }
 static int fd_grid(void) { return F.nrow == 1 && !F.row[0].subs; }
@@ -161,11 +162,13 @@ static void fd_rows(void) { /* the folder's contents known: its rows, nothing in
   F.loading = 0; F.r = F.wantR < F.nrow ? F.wantR : 0; if (F.nrow) { FRow *r = &F.row[F.r]; r->col = r->subs && F.wantCol < F.nsub ? F.wantCol : 0; } timer_start(&F.fade, 0.3f); }
 static void on_fmeta(cJSON *m, void *ud) { if ((unsigned)(uintptr_t)ud != F.gen || !F.loading) return; /* (its kept copy came first: the page is not made again under the focus) */
   if (m) fold_meta(m, F.f.ai, &F.f, &F.sub, &F.nsub); fd_rows(); }
+static void fd_bg(void) { F.bgu[0] = 0; if (F.f.bg[0]) bg_set(F.f.bg, 0, NULL); else bg_clear(); } /* the folder's own, until its titles are there */
+static int fd_follow(int now);
 static void fd_show(void) { /* F.f: the folder to show */
-  if (F.f.bg[0]) bg_set(F.f.bg, 0, NULL); else bg_clear(); F.t0 = app_now(); F.loading = 1;
+  fd_bg(); F.t0 = app_now(); F.loading = 1;
   if (F.f.id[0]) sb_meta("collection", F.f.id, on_fmeta, (void *)(uintptr_t)F.gen); else fd_rows(); }
 static void fd_enter(const void *p) {
-  if (!p) { if (F.f.bg[0]) bg_set(F.f.bg, 0, NULL); else bg_clear(); timer_start(&F.fade, 0.3f); return; } /* back from a title: as it was */
+  if (!p) { if (!fd_follow(1)) fd_bg(); timer_start(&F.fade, 0.3f); return; } /* back from a title: as it was */
   fd_clear(); while (F.depth) fold_free(&F.back[--F.depth].f); fold_free(&F.f); fold_copy(&F.f, p); F.wantR = F.wantCol = 0; fd_show(); }
 int folder_open_item(const Item *it) {
   if (strcmp(it->type, "collection") || !it->id[0] || !strncmp(it->id, "coll:", 5)) return 0; /* (coll: a film's own collection, core/coll.h) */
@@ -194,6 +197,16 @@ static void fd_pump(void) { static CatalogDef d; int s = F.nsub > 0;
   if (F.r < F.nrow) { FRow *r = &F.row[F.r]; if (!r->subs && r->had && r->more && !r->paging && r->items.n - r->col <= (fd_grid() ? 3 * fd_cols() : 8) && app_now() >= r->pageAt) { const FoldSrc *q = &F.f.src[F.r - s];
       if (!sb_disc_def_at(q->ai, q->ci, q->genre, &d) || !d.skip) r->more = 0; else { r->paging = 1; sb_catalog_page(&d, r->skipAt, on_fpage, fd_tok(F.r)); } } } }
 static const Item *fd_focused(void) { if (F.r >= F.nrow) return NULL; const FRow *r = &F.row[F.r]; return !r->subs && r->col < r->items.n ? &r->items.items[r->col] : NULL; }
+/* The backdrop follows the highlight: asked for once it has rested (nothing is fetched while it runs along a row), shown
+   0.4 s after the last move, Home's own pace. Once for each address: one that fails is not asked again every frame. A
+   folder in this one wears its own picture; whatever has none, this folder's, never the title before. A row still on
+   its way: the one there stays (0) */
+static int fd_follow(int now) {
+  if (F.loading || F.r >= F.nrow || (!now && (topNav.active || app_idle() < 0.2f))) return 0;
+  const FRow *r = &F.row[F.r]; char u[512] = "", pu[512] = ""; const Item *it = fd_focused();
+  if (it) { sb_bg_mid(it, u, sizeof u); sb_poster_of(it, pu, sizeof pu); } else if (r->subs && r->col < F.nsub) snprintf(u, sizeof u, "%s", F.sub[r->col].bg); else return 0;
+  if (!u[0]) snprintf(u, sizeof u, "%s", F.f.bg); if (!now && !strcmp(u, F.bgu)) return 1;
+  snprintf(F.bgu, sizeof F.bgu, "%s", u); int wait = now ? 0 : (int)((0.4f - app_idle()) * 1000); bg_set(u, wait > 0 ? wait : 0, pu); return 1; }
 static int fd_key(int k) {
   if (k == K_BACK) return fd_out(); if (F.r >= F.nrow) { if (k == K_UP) topnav_focus(); return 1; }
   FRow *r = &F.row[F.r]; int n = fd_n(r), g = fd_grid(), c = g ? fd_cols() : 0;
@@ -208,6 +221,7 @@ static int fd_key(int k) {
 static void fd_tick(float dt) {
   if (F.loading && app_now() - F.t0 > 30) fd_rows(); /* (no answer at all) */
   fd_pump(); if (F.r < F.nrow && !fd_shown(&F.row[F.r])) { int to = fd_step(F.r, 1); if (to < 0) to = fd_step(F.r, -1); if (to >= 0) F.r = to; } /* its row turned out empty */
+  fd_follow(0);
   float w, h, to = 0; if (F.r < F.nrow) { if (fd_grid()) { fd_size(&F.row[0], &w, &h); int l = F.row[0].col / fd_cols(); to = l > 0 ? (l - 1) * (h + FGAP) + h * 0.35f : 0; }
     else { float all = fd_y(F.nrow), view = SB_H - FTOP; to = fd_y(F.r); if (to > all - view) to = all - view; if (to < 0) to = 0; } }
   tween_to(&F.sy, to, 0.3f, EASE_OUT); tween_tick(&F.sy, dt); timer_tick(&F.fade, dt); nudge_tick(&F.nudge, dt);
