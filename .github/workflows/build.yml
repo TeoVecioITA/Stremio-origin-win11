@@ -27,6 +27,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: SB_ASAN=1 bash tests/trailerlang/run.sh
       - run: SB_ASAN=1 bash tests/trailerfind/run.sh
+      - run: SB_ASAN=1 bash tests/trailerzoom/run.sh
+      - name: Without the fix for Back (must fail, or the test proves nothing)
+        run: |
+          cp src/core/bgtrailer.c keep.c; sed -i 's/int idle = (kept || /int idle = (/' src/core/bgtrailer.c; ! cmp -s keep.c src/core/bgtrailer.c
+          if bash tests/trailerzoom/run.sh; then echo "::error::the test passes without the fix"; exit 1; fi; mv keep.c src/core/bgtrailer.c
       - name: Tools for the rest
         timeout-minutes: 4
         run: for i in 1 2 3; do timeout 75 sudo apt-get update -q && timeout 75 sudo apt-get install -yq --no-install-recommends ffmpeg zlib1g-dev && exit 0; done; exit 1
