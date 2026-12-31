@@ -49,6 +49,7 @@ typedef struct { int sec, first, n, shape, cap; float y, w, h; } WRow;
 static struct { int up, sec, idx, pill, nr, ncov, flying, still; unsigned gen; FoldSec *s; int ns; int base[64]; WRow row[MAXR]; float ty[64], total; Cover *cov; Tween sy; Nudge nudge; Timer1 fade; double sigAt; float px, pw; } W;
 
 /* a service's logo opening over its tile: each time the highlight comes on it, once; it goes as the highlight leaves */
+static int row_at(int sec, int idx);
 static struct { int on, off; Timer1 play, leave; float wasT; } P = { .on = -1, .off = -1 };
 static void play_tick(float dt) {
   int r = topNav.active || W.pill || plat_tiles() != PLT_PLAY ? -1 : row_at(W.sec, W.idx), k = r >= 0 && W.s[W.sec].f[W.idx].plat ? W.sec * 4096 + W.idx : -1;
