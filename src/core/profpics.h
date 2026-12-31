@@ -1,5 +1,5 @@
 /* A profile's picture instead of its drawn face: the characters it can be chosen from (films, series, anime: a list of
-   addresses made every week, tools/characters/build.mjs) and what a link typed on the phone leads to. Nothing here
+   addresses made every week, tools/characters) and what a link typed on the phone leads to. Nothing here
    draws or asks the network (ui/facepic.c does): text and bytes in, answers out. */
 #ifndef SB_PROFPICS_H
 #define SB_PROFPICS_H
@@ -22,14 +22,14 @@ FaceFrame pf_said(const FaceFrame *f, float w, float h);     /* the app's own, s
 FaceFrame pf_move(FaceFrame f, float w, float h, int dx, int dy, int dz); /* moved by steps, or closer / further: the centre stays on the picture */
 FaceFrame pf_make(double x, double y, double z);            /* from parts (0..1) and times; z 0 when they are no frame */
 
-typedef struct { char name[64]; char *pic, *small; FaceFrame f; } PpChar;  /* f: where the face is (z 0: not found); small: the grid's (the same as pic when there is no other) */
+typedef struct { char name[64]; char *pic, *small; FaceFrame f; } PpChar;  /* name: "" when the picture does not say who it is; f: where the face is (z 0: not found); small: the grid's (the same as pic when there is no other) */
 typedef struct { char name[96]; int n; PpChar c[PP_CHARS]; } PpTitle;
 typedef struct { int n; PpTitle t[PP_TITLES]; } PpSet;
 typedef struct { PpSet s[PP_SETS]; char *text; } PpList;       /* text: what the addresses point into */
 
 PpList *pp_parse(const char *json, const char *lang);  /* titles in lang when it has them; NULL: not a list */
 void    pp_free(PpList *l);
-int     pp_find(const PpList *l, const char *pic, int *set, int *title, int *chr); /* where a picture is in the list */
+int     pp_find(const PpList *l, const char *pic, const FaceFrame *f, int *set, int *title, int *chr); /* where a picture is in the list; several of the same one, each framed on another face: the nearest to f */
 
 int pic_url_ok(const char *u);                         /* http(s)://, no spaces or control characters, short enough to keep */
 enum { PIC_NONE, PIC_STILL, PIC_GIF, PIC_PAGE, PIC_WEBPS }; /* WEBPS: a moving WebP, which the app does not draw */

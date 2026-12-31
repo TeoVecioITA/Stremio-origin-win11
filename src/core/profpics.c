@@ -32,10 +32,14 @@ PpList *pp_parse(const char *json, const char *lang) {
   if (l && !l->s[0].n && !l->s[1].n && !l->s[2].n) { pp_free(l); l = NULL; }
   return l; }
 void pp_free(PpList *l) { if (l) { free(l->text); free(l); } }
-int pp_find(const PpList *l, const char *pic, int *set, int *title, int *chr) {
+int pp_find(const PpList *l, const char *pic, const FaceFrame *f, int *set, int *title, int *chr) {
   if (!l || !pic || !*pic) return 0;
-  for (int s = 0; s < PP_SETS; s++) for (int t = 0; t < l->s[s].n; t++) for (int c = 0; c < l->s[s].t[t].n; c++) if (!strcmp(l->s[s].t[t].c[c].pic, pic)) { *set = s; *title = t; *chr = c; return 1; }
-  return 0; }
+  long best = -1;
+  for (int s = 0; s < PP_SETS; s++) for (int t = 0; t < l->s[s].n; t++) for (int c = 0; c < l->s[s].t[t].n; c++) {
+    const PpChar *h = &l->s[s].t[t].c[c]; if (strcmp(h->pic, pic)) continue;
+    long dx = f && f->z > 0 ? f->x - h->f.x : 0, dy = f && f->z > 0 ? f->y - h->f.y : 0, d = dx * dx + dy * dy; /* (one picture may have several of them in it: the nearest) */
+    if (best < 0 || d < best) { best = d; *set = s; *title = t; *chr = c; } }
+  return best >= 0; }
 
 /* ---- how a picture sits in its circle ---- */
 static float clampd(float v, float a, float b) { return v < a ? a : v > b ? b : v; }

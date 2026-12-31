@@ -17,7 +17,9 @@ static void test_list(void) {
   CHECK(l->s[2].t[0].n == 3 && !strcmp(l->s[2].t[0].c[1].name, "Levi"), "an address that is not one left out");
   CHECK(!strcmp(l->s[2].t[0].c[1].small, "https://a.b/ls.jpg") && l->s[2].t[0].c[0].small == l->s[2].t[0].c[0].pic && !strcmp(l->s[2].t[0].c[2].small, "https://a.b/o.jpg"), "the small one, or the same");
   CHECK(l->s[0].n == 1 && l->s[1].n == 0, "films in their place, no series");
-  CHECK(pp_find(l, "https://a.b/l.jpg", &s, &t, &c) && s == 2 && t == 0 && c == 1, "found by its picture"); CHECK(!pp_find(l, "https://a.b/none.jpg", &s, &t, &c) && !pp_find(l, "", &s, &t, &c) && !pp_find(NULL, "x", &s, &t, &c), "another is not");
+  CHECK(pp_find(l, "https://a.b/l.jpg", NULL, &s, &t, &c) && s == 2 && t == 0 && c == 1, "found by its picture"); CHECK(!pp_find(l, "https://a.b/none.jpg", NULL, &s, &t, &c) && !pp_find(l, "", NULL, &s, &t, &c) && !pp_find(NULL, "x", NULL, &s, &t, &c), "another is not");
+  { PpList *m = pp_parse("{\"v\":2,\"sets\":[{\"k\":\"film\",\"t\":[{\"n\":\"A\",\"c\":[{\"n\":\"\",\"p\":\"https://a.b/x.jpg\",\"f\":[0.2,0.3,3]},{\"n\":\"\",\"p\":\"https://a.b/x.jpg\",\"f\":[0.8,0.3,3]},{\"p\":\"https://a.b/y.jpg\"}]}]}]}", "it"); FaceFrame f = { 700, 350, 280 }, none = { 0, 0, 0 };
+    CHECK(m && m->s[0].t[0].n == 3 && !m->s[0].t[0].c[0].name[0], "nobody's name said"); CHECK(m && pp_find(m, "https://a.b/x.jpg", &f, &s, &t, &c) && c == 1, "two faces of one picture: the nearest, moved a little"); CHECK(m && pp_find(m, "https://a.b/x.jpg", &none, &s, &t, &c) && c == 0 && pp_find(m, "https://a.b/x.jpg", NULL, &s, &t, &c) && c == 0, "with no frame: the first"); pp_free(m); }
   pp_free(l); l = pp_parse(j, "de"); CHECK(l && !strcmp(l->s[2].t[0].name, "Attack on Titan"), "no title in German: its own"); pp_free(l);
   CHECK(!pp_parse(NULL, "it") && !pp_parse("", "it") && !pp_parse("<html>", "it") && !pp_parse("{}", "it") && !pp_parse("{\"sets\":[]}", "it") && !pp_parse("{\"sets\":[1,{\"k\":\"film\",\"t\":[2,{\"c\":3}]}]}", NULL), "not a list");
   char *big = malloc(200000), *p = big; p += sprintf(p, "{\"sets\":[{\"k\":\"film\",\"t\":["); /* more than there is room for, names longer than theirs */
@@ -69,7 +71,7 @@ static void test_gif(void) { int w, h, ms; const unsigned char *f;
   CHECK(!gif_open((const unsigned char *)"\x89PNG\r\n\x1a\n0123456789", 18) && !gif_open(G, 5) && !gif_open(NULL, 0), "not a GIF"); gif_close(NULL); }
 
 static int real(const char *file) { FILE *f = fopen(file, "rb"); if (!f) return 1; char *b = malloc(4 << 20); size_t n = fread(b, 1, (4 << 20) - 1, f); fclose(f); b[n] = 0; PpList *l = pp_parse(b, "it"); free(b); CHECK(l, "the list"); if (!l) return 1;
-  for (int s = 0; s < PP_SETS; s++) { CHECK(l->s[s].n >= 6, "titles enough"); for (int t = 0; t < l->s[s].n; t++) { CHECK(l->s[s].t[t].n >= 4, "characters enough"); printf("  %d %s: %d, %s\n", s, l->s[s].t[t].name, l->s[s].t[t].n, l->s[s].t[t].c[0].name); } } pp_free(l); return 0; }
+  for (int s = 0; s < PP_SETS; s++) { CHECK(l->s[s].n >= 6, "titles enough"); for (int t = 0; t < l->s[s].n; t++) { CHECK(l->s[s].t[t].n >= 2, "faces enough"); for (int c = 0; c < l->s[s].t[t].n; c++) CHECK(l->s[s].t[t].c[c].f.z > 0, "each framed on its face"); printf("  %d %s: %d, %s\n", s, l->s[s].t[t].name, l->s[s].t[t].n, l->s[s].t[t].c[0].name); } } pp_free(l); return 0; }
 /* how a picture sits in its circle */
 static void test_frame(void) {
   PpList *l = pp_parse("{\"sets\":[{\"k\":\"film\",\"t\":[{\"n\":\"A\",\"c\":[{\"n\":\"x\",\"p\":\"https://a.b/1\",\"f\":[0.4,0.25,1.5]},{\"n\":\"y\",\"p\":\"https://a.b/2\"},{\"n\":\"z\",\"p\":\"https://a.b/3\",\"f\":[0.4,7,1.5]},{\"n\":\"w\",\"p\":\"https://a.b/4\",\"f\":\"no\"}]}]}]}", "it");
