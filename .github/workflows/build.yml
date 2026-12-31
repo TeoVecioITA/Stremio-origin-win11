@@ -93,6 +93,9 @@ jobs:
       - name: Pick for me
         if: always()
         run: SB_ASAN=1 bash tests/pick/run.sh pages
+      - name: Pick for me on real catalogs
+        if: always()
+        run: SB_ASAN=1 bash tests/pick/real.sh
       - name: Still watching
         if: always()
         run: SB_ASAN=1 bash tests/still/run.sh pages
