@@ -74,10 +74,10 @@ static int real(const char *file) { FILE *f = fopen(file, "rb"); if (!f) return 
 static void test_frame(void) {
   PpList *l = pp_parse("{\"sets\":[{\"k\":\"film\",\"t\":[{\"n\":\"A\",\"c\":[{\"n\":\"x\",\"p\":\"https://a.b/1\",\"f\":[0.4,0.25,1.5]},{\"n\":\"y\",\"p\":\"https://a.b/2\"},{\"n\":\"z\",\"p\":\"https://a.b/3\",\"f\":[0.4,7,1.5]},{\"n\":\"w\",\"p\":\"https://a.b/4\",\"f\":\"no\"}]}]}]}", "it");
   CHECK(l && l->s[0].t[0].n == 4, "frame"); if (l) { const PpChar *c = l->s[0].t[0].c; CHECK(c[0].f.x == 400 && c[0].f.y == 250 && c[0].f.z == 150, "frame"); CHECK(!c[1].f.z && !c[2].f.z && !c[3].f.z, "frame"); pp_free(l); }
-  float x, y, s; PicFrame none = { 0, 0, 0 }; pf_box(&none, 200, 300, &x, &y, &s); CHECK(x == 0 && y == 0 && s == 200, "frame"); pf_box(NULL, 300, 200, &x, &y, &s); CHECK(x == 50 && y == 0 && s == 200, "frame");
+  float x, y, s; FaceFrame none = { 0, 0, 0 }; pf_box(&none, 200, 300, &x, &y, &s); CHECK(x == 0 && y == 0 && s == 200, "frame"); pf_box(NULL, 300, 200, &x, &y, &s); CHECK(x == 50 && y == 0 && s == 200, "frame");
   static const float W[] = { 200, 1600, 500, 230 }, H[] = { 300, 900, 500, 1000 };
-  for (int i = 0; i < 4; i++) { float w = W[i], h = H[i], a, b, c; PicFrame f = pf_said(&none, w, h); pf_box(&none, w, h, &a, &b, &c); pf_box(&f, w, h, &x, &y, &s); CHECK(x - a < w / 500 && a - x < w / 500 && y - b < h / 500 && b - y < h / 500 && s == c, "frame"); /* (said in numbers: the same place) */
-    unsigned r = 5; for (int k = 0; k < 3000; k++) { r = r * 1103515245u + 12345; int d = (int)(r >> 16) % 6; PicFrame o = f; f = pf_move(f, w, h, d == 0 ? 1 : d == 1 ? -1 : 0, d == 2 ? 1 : d == 3 ? -1 : 0, d == 4 ? 1 : d == 5 ? -1 : 0);
+  for (int i = 0; i < 4; i++) { float w = W[i], h = H[i], a, b, c; FaceFrame f = pf_said(&none, w, h); pf_box(&none, w, h, &a, &b, &c); pf_box(&f, w, h, &x, &y, &s); CHECK(x - a < w / 500 && a - x < w / 500 && y - b < h / 500 && b - y < h / 500 && s == c, "frame"); /* (said in numbers: the same place) */
+    unsigned r = 5; for (int k = 0; k < 3000; k++) { r = r * 1103515245u + 12345; int d = (int)(r >> 16) % 6; FaceFrame o = f; f = pf_move(f, w, h, d == 0 ? 1 : d == 1 ? -1 : 0, d == 2 ? 1 : d == 3 ? -1 : 0, d == 4 ? 1 : d == 5 ? -1 : 0);
       CHECK(f.x >= 0 && f.x <= 1000 && f.y >= 0 && f.y <= 1000 && f.z >= PF_FAR && f.z <= PF_NEAR, "frame"); CHECK(pf_make(f.x / 1000.0, f.y / 1000.0, f.z / 100.0).z == f.z, "frame"); /* (one that can always be kept) */
       if (d == 0 && o.x < 1000) CHECK(f.x > o.x, "frame");
       if (d == 3 && o.y > 0) CHECK(f.y < o.y, "frame");
