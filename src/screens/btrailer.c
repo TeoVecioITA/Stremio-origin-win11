@@ -16,6 +16,7 @@
 #include "screens/livepeek.h"
 #include "core/i18n.h"
 #include "ui/icon.h"
+#include "ui/widgets.h"
 #include "ui/text.h"
 #include <stdio.h>
 #include <string.h>
@@ -23,7 +24,7 @@
 /* own = the decoder holds the trailer (the player takes it over the moment it opens) */
 static double castHold; /* until when a phone's play is awaited (no trailer meanwhile) */
 void btr_cast_hold(double secs) { castHold = app_now() + secs; fprintf(stderr, "[btr] held for a phone's play (%.0f s)\n", secs); }
-static struct { int own, under, live, backing, held, resumes, byKey, quiet, endFade, unloadLater; double holdAt, pauseAt; unsigned holdGen; double backAt, resumeAt, coverAt; int handed; double shownAt; Tween cover, zoom, melt, card, hint; double reAt; int reN; int shownCard, swPh; double swAt; } B; /* shownCard / swPh / swAt: the place it shows in, and a move between the two under way */ /* reAt / reN: the poster's crop sent again a few times after it opens (a TV can drop one) */ /* held: we paused it ourselves */
+static struct { int own, under, live, backing, held, resumes, byKey, quiet, endFade, unloadLater; double holdAt, pauseAt; unsigned holdGen; double backAt, resumeAt, coverAt; int handed, back; double shownAt; int hintGo; Tween cover, zoom, melt, card, hint; double reAt; int reN; int shownCard, swPh; double swAt; } B; /* shownCard / swPh / swAt: the place it shows in, and a move between the two under way */ /* reAt / reN: the poster's crop sent again a few times after it opens (a TV can drop one) */ /* held: we paused it ourselves */
 
 /* Settings › Trailers on Home › Where: behind the page (the backdrop gives way to it) or in the poster the focus
    rests on (it grows into a 16:9 card once the trailer plays; the page stays as it is) */
@@ -92,14 +93,37 @@ const Trailer *btr_handoff(void) {
   const Trailer *t = bgt_handoff(); if (!t) return NULL;
   B.own = 0; B.handed = 1; B.pauseAt = 0; B.swPh = 0; B.unloadLater = 0; tween_to(&B.hint, 0, 0.15f, EASE_CSS_EASE); fprintf(stderr, "[btr] full screen: the player takes it as it plays\n"); return t; }
 int btr_handed(void) { return B.handed; }
+int btr_zoom_from(TzGeom *g) { int vw = video_width(), vh = video_height(); if (!vw || !vh || !video_partial_plane()) return 0;
+  if (!card_mode()) { *g = tz_page(vw, vh); return 1; }
+  float x, y, w, h; if (!board_trailer_rect(&x, &y, &w, &h) || w < 2 || h < 2) return 0; *g = tz_card(vw, vh, x, y, w, h); return 2; }
+void btr_return_begin(void) { B.back = 1; B.under = 1; B.backing = 0; B.holdGen = 0; B.coverAt = 0;
+  if (card_mode()) { tween_set(&B.card, 1); tween_set(&B.cover, 1); tween_set(&B.melt, 0); tween_set(&B.zoom, 1); } else { tween_set(&B.card, 0); tween_set(&B.cover, 0); tween_set(&B.zoom, 1.025f); tween_set(&B.melt, 1); }
+  video_set_volume(vol_set(), 600); if (video_state() == VID_PAUSED) video_play(); }
+void btr_return_off(void) { if (!B.back) return; B.back = 0; tween_to(&B.cover, 1, 0.3f, EASE_CSS_EASE); tween_to(&B.zoom, 1, 0.3f, EASE_STD); tween_to(&B.melt, 0, 0.3f, EASE_CSS_EASE); tween_to(&B.card, 0, 0.3f, EASE_CSS_EASE); }
+/* Back stops the one playing and Back goes on with it: stopped, the page comes back over it as when it ends, its sound
+   fading first, and the video waits on that moment; any other key lets it go (h_hide) */
+int btr_halted(void) { return bgt_state() == BGT_HALT; }
+int btr_back(int repeat) {
+  if (player_open() || !B.own || !(btr_halted() || (btr_playing() && B.live && bgt_state() == BGT_SHOW))) return 0;
+  if (repeat) return 1; /* (held, or still held from the player: one press, one turn) */
+  if (!btr_halted()) { if (!bgt_halt()) return 0; h_hide(0, NULL); B.hintGo = 1; B.shownAt = app_now() - 1.2; return 1; }
+  if (!bgt_go_on()) return 0;
+  B.pauseAt = 0; B.held = 0; B.resumes = 0; B.backing = 0; B.coverAt = 0; B.holdGen = 0; B.byKey = 0; B.endFade = 0; B.swPh = 0; B.under = 1; B.shownCard = card_mode(); B.reAt = app_now(); B.reN = 0; B.hintGo = 0; B.shownAt = app_now();
+  place(); video_play(); video_set_volume(vol_set(), 700);
+  if (card_mode()) tween_to(&B.card, 1, 0.5f, EASE_CSS_EASE); else { tween_to(&B.cover, 0, 0.6f, EASE_STD); tween_to(&B.zoom, 1.025f, 0.6f, EASE_STD); tween_to(&B.melt, 1, 0.6f, EASE_CSS_EASE); }
+  return 1; }
 int btr_can_return(const char *id) { return B.handed && id && !strcmp(id, bgt_last_title()) && app_is_board(SCR); }
 int btr_take_back(const char *id) { if (!btr_can_return(id)) return 0;
-  B.handed = 0; B.own = 1; B.live = 1; B.under = 1; B.backing = 0; B.held = 0; B.quiet = 0; B.byKey = 0; B.endFade = 0; B.pauseAt = 0; B.holdGen = 0; B.coverAt = 0; B.swPh = 0; B.shownCard = card_mode(); bgt_handed_end(1);
-  if (card_mode()) { tween_set(&B.card, 1); B.reAt = app_now(); B.reN = 0; } else { tween_set(&B.cover, 0); tween_set(&B.zoom, 1.025f); tween_set(&B.melt, 0); tween_to(&B.melt, 1, 0.5f, EASE_CSS_EASE); }
-  place(); video_set_volume(vol_set(), 600); if (video_state() == VID_PAUSED) video_play(); fprintf(stderr, "[btr] back on Home, playing on\n"); return 1; }
+  B.handed = 0; B.own = 1; B.live = 1; B.under = 1; B.backing = 0; B.held = 0; B.quiet = 0; B.byKey = 0; B.endFade = 0; B.pauseAt = 0; B.holdGen = 0; B.coverAt = 0; B.swPh = 0; B.shownCard = card_mode(); B.resumes = 0; bgt_handed_end(1);
+  if (!B.back) { btr_return_begin(); if (!card_mode()) { tween_set(&B.melt, 0); tween_to(&B.melt, 1, 0.5f, EASE_CSS_EASE); } } B.back = 0; B.reAt = app_now(); B.reN = 0;
+  place(); if (video_state() == VID_PAUSED) video_play(); fprintf(stderr, "[btr] back on Home, playing on\n"); return 1; }
 #define HINT_S 7.0
 void btr_hint_draw(void) {
-  float a = B.hint.v; if (a <= 0.01f) return; const char *s = T("Full screen"); float tw = text_width(s, 24, 600, 0), ic = 24, w = 24 + ic + 4 + ic + 14 + tw + 26, h = 52, x = app_rtl() ? 60 : SB_W - 60 - w, y = SB_H - 48 - h;
+  float a = B.hint.v; if (a <= 0.01f) return; const char *s = T("Full screen"); float ic = 24, h = 52, y = SB_H - 48 - h;
+  /* Back's own, beside it: stops it; once stopped, alone: goes on with it */
+  { const char *bs = B.hintGo ? T("Resume") : T("Stop trailer"); float bw = 8 + 38 + 10 + text_width(bs, 22, 600, 0) + 26, ow = B.hintGo ? 0 : 24 + ic + 4 + ic + 14 + text_width(s, 24, 600, 0) + 26 + 14, bx = app_rtl() ? 60 + ow : SB_W - 60 - ow - bw;
+    gfx_opacity_push(a); gfx_rrect(bx, y, bw, h, h / 2, BLACK_A(150)); gfx_ring(bx, y, bw, h, h / 2, 1.5f, WHITE_A(46)); key_hint(bx + 8, y + h / 2, K_BACK, bs, WHITE_A(235), 0); gfx_opacity_pop(); if (B.hintGo) return; }
+  float tw = text_width(s, 24, 600, 0), w = 24 + ic + 4 + ic + 14 + tw + 26, x = app_rtl() ? 60 : SB_W - 60 - w;
   gfx_opacity_push(a); gfx_rrect(x, y, w, h, h / 2, BLACK_A(150)); gfx_ring(x, y, w, h, h / 2, 1.5f, WHITE_A(46));
   float ix = app_rtl() ? x + w - 24 - 2 * ic - 4 : x + 24; icon_draw("p_play", ix, y + (h - ic) / 2, ic, WHITE_A(235)); icon_draw("p_pause", ix + ic + 4, y + (h - ic) / 2, ic, WHITE_A(235));
   text_draw(s, app_rtl() ? x + 26 : ix + 2 * ic + 4 + 14, y + (h - text_line_height(24)) / 2, 24, 600, WHITE_A(235), 0, 0, ALIGN_LEFT); gfx_opacity_pop(); }
@@ -172,7 +196,7 @@ void btr_tick(float dt) {
   if (B.holdGen && B.coverAt && app_bg_gen() == B.holdGen && !app_bg_pending() && app_now() - B.holdAt > 0.6 && app_idle() > 0.6) B.coverAt = app_now(); /* no other title's picture on its way (a move along the edge): its own comes back; else it waits for that one (5 s at most), never showing its own between */
   if (B.coverAt && app_now() >= B.coverAt) { B.coverAt = 0; if (B.backing) tween_to(&B.cover, 1, 0.45f, EASE_CSS_EASEOUT); B.backAt = app_now() + 0.46; }
   tween_tick(&B.cover, dt); tween_tick(&B.zoom, dt); tween_tick(&B.melt, dt); tween_tick(&B.card, dt);
-  { int on = btr_playing() && B.live && !player_open() && !homeedit_on(); if (!on) B.shownAt = 0; else if (!B.shownAt) B.shownAt = app_now(); /* the hint: a moment after it shows, for a few seconds */
+  { int halt = btr_halted(), on = ((btr_playing() && B.live) || halt) && !player_open() && !homeedit_on(); if (on && !halt) B.hintGo = 0; if (!on) B.shownAt = 0; else if (!B.shownAt) B.shownAt = app_now(); /* the hint: a moment after it shows, for a few seconds */
     int up = on && app_now() - B.shownAt > 1.2 && app_now() - B.shownAt < 1.2 + HINT_S; tween_to(&B.hint, up ? 1 : 0, up ? 0.4f : 0.3f, EASE_CSS_EASE); tween_tick(&B.hint, dt); }
   if (B.unloadLater && (!B.under || B.cover.v >= 0.999f)) unload_now(); /* covered now */
 }
