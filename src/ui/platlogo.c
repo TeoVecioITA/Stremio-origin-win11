@@ -61,7 +61,7 @@ void plat_play(const char *name, uint32_t tint, float x, float y, float w, float
   gfx_rrect_v(x, y, w, h, r, col_mix(l.bg, 0xffffffffu, 0.07f) | 0xff000000u, col_mix(l.bg, 0xff000000u, 0.40f) | 0xff000000u); gfx_ring(x, y, w, h, r, 1, WHITE_A(24));
   float in = span(t, 0.02f, 0.26f, EASE_OUT), mv = span(t, 0.36f, 0.60f, EASE_IN_OUT), op = span(t, 0.54f, 0.94f, EASE_IN_OUT); /* it comes, goes to its place, the name opens */
   if (l.mark && !l.word && !l.say) { /* one piece: it comes nearer as it is written, from its first letter */
-    float lh = fminf(H, W / l.mr), lw = lh * l.mr, k = 1.10f - 0.10f * span(t, 0, 0.90f, EASE_OUT), p = span(t, 0.08f, 0.80f, EASE_IN_OUT);
+    float lh = fminf(l.mr < 2.2f ? H * 1.35f : H, W / l.mr), lw = lh * l.mr, k = 1.10f - 0.10f * span(t, 0, 0.90f, EASE_OUT), p = span(t, 0.04f, 0.72f, EASE_IN_OUT);
     if (p < 1) showing(x, cx - lw * k / 2 + lw * k * p, y, h);
     gfx_scale_push(k, k, cx, cy); pic(l.mark, l.mr, cx, cy, lh, l.fg); gfx_scale_pop(); if (p < 1) gfx_clip_pop();
     gfx_opacity_pop(); return; }
