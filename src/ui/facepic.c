@@ -25,19 +25,19 @@
 #define NG 6
 #define GS 240             /* a frame as shown: GS x GS */
 enum { G_FREE, G_READ, G_ASK, G_NET, G_TAKE, G_ON, G_BAD }; /* read: from the disk (the thread); ask, net: from the network; take: the bytes just came (the thread keeps a copy); on; bad: not a moving one */
-typedef struct { int st, busy, want, ready, ms; char url[PIC_URL]; unsigned char *data; size_t len; Gif *g; unsigned char *px; GLuint tex; double due, seen; unsigned gen; } Anim;
+typedef struct { int st, busy, want, ready, ms; char url[PIC_URL]; PicFrame f; unsigned char *data; size_t len; Gif *g; unsigned char *px; GLuint tex; double due, seen; unsigned gen; } Anim;
 static Anim A[NG]; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t cv = PTHREAD_COND_INITIALIZER; static int thOn; static unsigned genN;
 static void gkey(const char *url, char *out, size_t cap) { snprintf(out, cap, "gif|%s", url); }
-static unsigned char *frame_of(Gif *g, int *ms) { /* the next one, cut to a square from the top as the still one is, at the size it shows */
-  int w, h; const unsigned char *f = gif_next(g, &w, &h, ms); if (!f) return NULL; float s = (float)(w < h ? w : h);
-  return sb_resample_rgba(f, w, h, (w - s) / 2, 0, s, s, GS, GS); }
+static unsigned char *frame_of(Gif *g, const PicFrame *pf, int *ms) { /* the next one, cut to a square as the still one is, at the size it shows */
+  int w, h; const unsigned char *f = gif_next(g, &w, &h, ms); if (!f) return NULL; float x, y, s; pf_box(pf, (float)w, (float)h, &x, &y, &s);
+  return sb_resample_square(f, w, h, x, y, s, GS); }
 static void *worker(void *arg) { (void)arg; plat_thread_background(5); pthread_mutex_lock(&mu);
   for (;;) { Anim *a = NULL; for (int i = 0; i < NG && !a; i++) if (!A[i].busy && (A[i].st == G_READ || A[i].st == G_TAKE || (A[i].st == G_ON && A[i].want && !A[i].ready))) a = &A[i];
     if (!a) { pthread_cond_wait(&cv, &mu); continue; }
-    a->busy = 1; int st = a->st; char key[PIC_URL + 8]; gkey(a->url, key, sizeof key); Gif *g = a->g; unsigned char *data = a->data, *px = NULL; size_t len = a->len; int ms = 0; pthread_mutex_unlock(&mu);
+    a->busy = 1; int st = a->st; char key[PIC_URL + 8]; gkey(a->url, key, sizeof key); Gif *g = a->g; unsigned char *data = a->data, *px = NULL; size_t len = a->len; PicFrame pf = a->f; int ms = 0; pthread_mutex_unlock(&mu);
     if (st == G_READ) data = cache_read(key, 0, &len); else if (st == G_TAKE) cache_write(key, data, len);
     if (data && !g && pic_kind(data, len) == PIC_GIF) g = gif_open(data, len);
-    if (g) px = frame_of(g, &ms);
+    if (g) px = frame_of(g, &pf, &ms);
     pthread_mutex_lock(&mu); a->busy = 0; a->data = data; a->len = len; a->g = g; a->want = 0;
     if (st == G_READ && !data) a->st = G_ASK; else if (!px || !gif_moves(g)) { free(px); a->st = G_BAD; } else { a->st = G_ON; a->px = px; a->ms = ms; a->ready = 1; } } /* (one frame only: the still picture is it) */
   return NULL; }
@@ -46,10 +46,10 @@ typedef struct { unsigned gen; int i; } GAsk;
 static void on_gif(int st, const unsigned char *body, size_t len, void *ud) { GAsk *q = ud; pthread_mutex_lock(&mu); Anim *a = &A[q->i];
   if (a->st == G_NET && a->gen == q->gen) { unsigned char *c = st == 200 && len && len <= PIC_BYTES ? malloc(len) : NULL; if (c) { memcpy(c, body, len); a->data = c; a->len = len; a->st = G_TAKE; pthread_cond_signal(&cv); } else { a->st = G_BAD; a->due = app_now() + 60; } }
   pthread_mutex_unlock(&mu); free(q); }
-static GLuint gif_tex(const char *url) { /* its frame now; 0: none yet */
-  Anim *a = NULL, *fr = NULL; pthread_mutex_lock(&mu);
-  for (int i = 0; i < NG; i++) { if (A[i].st && !strcmp(A[i].url, url)) a = &A[i]; else if (!A[i].st && !fr) fr = &A[i]; }
-  if (!a && fr) { a = fr; memset(a, 0, sizeof *a); snprintf(a->url, sizeof a->url, "%s", url); a->st = G_READ; a->gen = ++genN;
+static GLuint gif_tex(const char *url, const PicFrame *pf) { /* its frame now; 0: none yet */
+  Anim *a = NULL, *fr = NULL; PicFrame f = { 0, 0, 0 }; if (pf && pf->z > 0) f = *pf; pthread_mutex_lock(&mu);
+  for (int i = 0; i < NG; i++) { if (A[i].st && !memcmp(&A[i].f, &f, sizeof f) && !strcmp(A[i].url, url)) a = &A[i]; else if (!A[i].st && !fr) fr = &A[i]; }
+  if (!a && fr) { a = fr; memset(a, 0, sizeof *a); snprintf(a->url, sizeof a->url, "%s", url); a->f = f; a->st = G_READ; a->gen = ++genN;
     if (!thOn) { pthread_t t; if (!pthread_create(&t, NULL, worker, NULL)) { pthread_detach(t); thOn = 1; } else a->st = G_BAD; }
     pthread_cond_signal(&cv); }
   if (a) a->seen = app_now(); GLuint t = a && a->st == G_ON ? a->tex : 0; pthread_mutex_unlock(&mu); return t; }
@@ -65,25 +65,33 @@ void facepic_tick(void) { double now = app_now(); int wake = 0; pthread_mutex_lo
   if (wake) pthread_cond_signal(&cv); pthread_mutex_unlock(&mu); }
 
 /* ---- a face ---- */
-static GLuint still(const char *u, int s) { return img_get_shaped(u, s, s, s / 2.0f, 2); }
-void facepic_draw(const char *pic, int anim, unsigned seed, int pal, float cx, float cy, float d, const FaceLife *l, float alpha) {
+static GLuint still(const char *u, const PicFrame *f, int s) { return img_get_framed(u, s, f, 1, NULL); }
+static int state(const char *u, const PicFrame *f, int s) { int st; img_get_framed(u, s, f, 0, &st); return st; }
+void facepic_draw(const char *pic, int anim, const PicFrame *f, unsigned seed, int pal, float cx, float cy, float d, const FaceLife *l, float alpha) {
   if (!pic || !*pic) { face_draw(seed, pal, cx, cy, d, l, alpha); return; }
   if (alpha <= 0.001f || d < 1) return;
   int s = d > SMALL * 1.1f ? BIG : SMALL, o = s == BIG ? SMALL : BIG; float x = cx - d / 2, y = cy - d / 2;
-  GLuint g = anim && d >= ANIM_FROM ? gif_tex(pic) : 0, t = g ? 0 : still(pic, s);
-  if (!g && !t && img_shaped_loaded(pic, o, o, o / 2.0f, 2)) t = still(pic, o); /* (growing or flying: the other size until this one is in) */
-  if (!g && !t && img_shaped_failed(pic, s, s, s / 2.0f, 2)) { face_draw(seed, pal, cx, cy, d, l, alpha); return; } /* (it won't come: the drawn face) */
+  GLuint g = anim && d >= ANIM_FROM ? gif_tex(pic, f) : 0, t = g ? 0 : still(pic, f, s);
+  if (!g && !t && state(pic, f, o) > 0) t = still(pic, f, o); /* (growing or flying: the other size until this one is in) */
+  if (!g && !t && state(pic, f, s) < 0) { face_draw(seed, pal, cx, cy, d, l, alpha); return; } /* (it won't come: the drawn face) */
   gfx_opacity_push(alpha);
   if (g) { gfx_circle(cx, cy, d / 2 - 1, RGB(24, 22, 32)); gfx_image(g, x, y, d, d, d / 2, 0xffffffffu, 0, 0, 1, 1); } /* (dark behind a see-through one) */
   else { if (!t || gfx_tex_fade(t) < 1) ph_circle(cx, cy, d / 2 - 1); else gfx_circle(cx, cy, d / 2 - 1, RGB(24, 22, 32)); if (t) gfx_image(t, x, y, d, d, 0, 0xffffffffu, 0, 0, 1, 1); }
   gfx_opacity_pop(); }
-void facepic_of(const Profile *p, float cx, float cy, float d, const FaceLife *l, float alpha) { facepic_draw(p->pic, p->anim, p->seed, p->pal, cx, cy, d, l, alpha); }
-int facepic_cell_state(const char *pic) { return still(pic, SMALL) ? 1 : img_shaped_failed(pic, SMALL, SMALL, SMALL / 2.0f, 2) ? -1 : 0; }
-int facepic_ready(const char *pic) { return still(pic, BIG) != 0; }
-int facepic_cell(const char *pic, float cx, float cy, float d) {
-  GLuint t = still(pic, SMALL); if (!t) { if (img_shaped_failed(pic, SMALL, SMALL, SMALL / 2.0f, 2)) return -1; ph_circle(cx, cy, d / 2 - 1); return 0; }
+void facepic_of(const Profile *p, float cx, float cy, float d, const FaceLife *l, float alpha) { facepic_draw(p->pic, p->anim, &p->fr, p->seed, p->pal, cx, cy, d, l, alpha); }
+int facepic_cell_state(const char *pic, const PicFrame *f) { return still(pic, f, SMALL) ? 1 : state(pic, f, SMALL); }
+int facepic_ready(const char *pic, const PicFrame *f) { return still(pic, f, BIG) != 0; }
+int facepic_cell(const char *pic, const PicFrame *f, float cx, float cy, float d) {
+  GLuint t = still(pic, f, SMALL); if (!t) { if (state(pic, f, SMALL) < 0) return -1; ph_circle(cx, cy, d / 2 - 1); return 0; }
   if (gfx_tex_fade(t) < 1) ph_circle(cx, cy, d / 2 - 1); else gfx_circle(cx, cy, d / 2 - 1, RGB(24, 22, 32)); /* (some are cut out, on nothing) */
   gfx_image(t, cx - d / 2, cy - d / 2, d, d, 0, 0xffffffffu, 0, 0, 1, 1); return 1; }
+int facepic_adjust(const char *pic, const PicFrame *f, float cx, float cy, float d, float alpha, float *aspect) {
+  float as = 0, x0, y0, side, b = d * 1.3f; GLuint t = img_get(pic, 800, 800, &as); if (!t || as <= 0) return 0; if (aspect) *aspect = as;
+  pf_box(f, as, 1, &x0, &y0, &side); float k = d / side;
+  gfx_opacity_push(alpha); gfx_clip_push(cx - b / 2, cy - b / 2, b, b); gfx_rect(cx - b / 2, cy - b / 2, b, b, RGB(24, 22, 32));
+  gfx_image(t, cx - d / 2 - x0 * k, cy - d / 2 - y0 * k, as * k, k, 0, 0xffffffffu, 0, 0, 1, 1);
+  gfx_ring_out(cx - d / 2, cy - d / 2, d, d, d / 2, d * 0.45f, RGBA(12, 11, 17, 190)); /* (over the square's corners too) */
+  gfx_ring(cx - d / 2, cy - d / 2, d, d, d / 2, 3, WHITE_A(230)); gfx_clip_pop(); gfx_opacity_pop(); return 1; }
 
 /* ---- the characters' list: a day old at most, an older one when the network has none ---- */
 #ifndef PP_LIST

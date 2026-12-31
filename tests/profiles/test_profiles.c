@@ -325,6 +325,9 @@ static void test_pic(void) {
   CHECK(profiles_set_pic(b, u, 1) && profiles_get(b)->r == r0, "the same again: nothing to tell"); CHECK(!profiles_set_pic(b, "file:///etc/passwd", 0) && !profiles_set_pic(b, "ciao", 0) && !strcmp(profiles_get(b)->pic, u), "not an address: refused");
   CHECK(profiles_set_face(b, 3, 7) && !strcmp(profiles_get(b)->pic, u), "another colour: the picture stays");
   cJSON *l = profiles_list_json(); char *x = cJSON_PrintUnformatted(l); CHECK(strstr(x, "\"u\":\"https://a.b/c.gif?x=1&y=2\"") && strstr(x, "\"a\":1"), "told to other devices"); CHECK(profiles_merge(l) == 0, "our own back: nothing changes"); free(x);
+  { PicFrame f = pf_make(0.4, 0.25, 1.5), far = { 500, 500, 9000 }, none = { 0, 0, 0 }; long long r1 = profiles_get(b)->r; CHECK(profiles_get(b)->fr.z == 0 && profiles_set_frame(b, f) && profiles_get(b)->r > r1, "its picture framed"); r1 = profiles_get(b)->r;
+    CHECK(profiles_get(b)->fr.x == 400 && profiles_get(b)->fr.y == 250 && profiles_get(b)->fr.z == 150, "the frame read back"); CHECK(profiles_set_frame(b, f) && profiles_get(b)->r == r1, "the same frame: nothing to tell"); CHECK(!profiles_set_frame(b, far) && profiles_get(b)->fr.z == 150, "no such frame");
+    CHECK(profiles_set_pic(b, "https://a.b/d.png", 0) && profiles_get(b)->fr.z == 0, "another picture: its frame is not the last one's"); CHECK(profiles_set_frame(b, f) && profiles_set_frame(b, none) && profiles_get(b)->fr.z == 0, "Reset"); }
   CHECK(profiles_set_pic(b, "", 1) && !profiles_get(b)->pic[0] && !profiles_get(b)->anim, "back to the drawn one");
   cJSON *e; cJSON_ArrayForEach(e, l) if (!strcmp(cJSON_GetObjectItem(e, "id")->valuestring, b)) { cJSON_SetNumberValue(cJSON_GetObjectItem(e, "r"), 900000); }
   CHECK(profiles_merge(l) == 1 && !strcmp(profiles_get(b)->pic, u) && profiles_get(b)->anim == 1, "a newer record from another device: its picture"); 

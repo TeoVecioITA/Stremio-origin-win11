@@ -6,16 +6,21 @@
 #include "core/profiles.h"
 #include "core/profpics.h"
 
-void facepic_draw(const char *pic, int anim, unsigned seed, int pal, float cx, float cy, float d, const FaceLife *life, float alpha);
+/* f: how it sits in the circle (core/profpics.h), NULL: the app's own */
+void facepic_draw(const char *pic, int anim, const PicFrame *f, unsigned seed, int pal, float cx, float cy, float d, const FaceLife *life, float alpha);
 void facepic_of(const Profile *p, float cx, float cy, float d, const FaceLife *life, float alpha);
 void facepic_tick(void);               /* once a frame */
 
 const PpList *facepic_list(void);      /* the characters to choose from; NULL: not here yet (asked for) */
 int  facepic_list_failed(void);        /* 1: it did not come (asked again in a while) */
-int  facepic_cell(const char *pic, float cx, float cy, float d); /* one in the grid: 1 drawn, 0 on its way, -1 it won't come */
+int  facepic_cell(const char *pic, const PicFrame *f, float cx, float cy, float d); /* one in the grid: 1 drawn, 0 on its way, -1 it won't come */
 
-int  facepic_cell_state(const char *pic); /* the same, without drawing it */
-int  facepic_ready(const char *pic);      /* 1: its large size is in (asked for) */
+int  facepic_cell_state(const char *pic, const PicFrame *f); /* the same, without drawing it */
+int  facepic_ready(const char *pic, const PicFrame *f);      /* 1: its large size is in (asked for) */
+
+/* the picture being moved in its circle: the circle as it will be, what is left out around it darkened; 0: not in yet.
+   aspect: its width over its height */
+int  facepic_adjust(const char *pic, const PicFrame *f, float cx, float cy, float d, float alpha, float *aspect);
 
 /* a link typed on the phone: what it leads to (a page: the picture it shows for itself). The answer on the main thread:
    the picture's own address, kind PIC_STILL or PIC_GIF; PIC_NONE: not one the app can draw; PIC_FAR: it could not be opened */
