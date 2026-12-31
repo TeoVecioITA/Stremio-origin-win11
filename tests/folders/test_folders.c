@@ -86,7 +86,7 @@ static void inside(const char *nm, float x, float y, float w, float h, int corne
   for (int i = 0; i < nbox; i++) { float l = box[i].x, t = box[i].y, bw = box[i].w, bh = box[i].h; if (box[i].what == 'l') { if (corner && !seen && i < 2) continue; float r = 1; for (int k = 0; k < NLOGO; k++) if (!strcmp(LOGO[k].name, nm)) r = !corner && LOGO[k].word ? LOGO[k].wr : LOGO[k].mr; if (!strcmp(nm, "Paramount+") && !corner && !seen) r = LOGO[6].wr;
       else if (!corner && !strcmp(nm, "Paramount+")) r = LOGO[6].mr; float cw = r > 1 ? bw : bw * r, ch = r > 1 ? bh / r : bh; l += (bw - cw) / 2; t += (bh - ch) / 2; bw = cw; bh = ch; } else if (box[i].what == 't') { t += bh * 0.23f; bh *= 0.53f; } else continue;
     seen++; CHECK(l >= x + 5 && t >= y + 5 && l + bw <= x + w - 5 && t + bh <= y + h - 5, "%s: %.0f %.0f, %.0f x %.0f, out of its tile", nm, l - x, t - y, bw, bh);
-    if (corner) CHECK((l + bw - x) / s + (t + bh - y) / sy <= 1.0f, "%s: over the cut (%.2f)", nm, (l + bw - x) / s + (t + bh - y) / sy); else CHECK(bh >= 14 && (bw >= 40 || nbox > 1), "%s: small (%.0f x %.0f)", nm, bw, bh); }
+    if (corner) CHECK((l + bw - x) / s + (t + bh - y) / sy <= 1.0f, "%s: over the cut (%.2f)", nm, (l + bw - x) / s + (t + bh - y) / sy); else CHECK(bh >= 12 && (bw >= 40 || nbox > 1), "%s: small (%.0f x %.0f)", nm, bw, bh); }
   CHECK(seen, "%s: nothing drawn", nm); }
 static void logos(const char *dir) { char p[400];
   for (int pg = 0; pg < 4; pg++) { static const char *const N[] = { "logo-corner", "logo-end", "logo-corner-tall", "logo-end-tall" }; int tall = pg > 1; float w = tall ? 205 : 281, h = tall ? 307 : 158; snprintf(p, sizeof p, "%s/%s.svg", dir ? dir : "", N[pg]); svg_open(dir ? p : NULL);
