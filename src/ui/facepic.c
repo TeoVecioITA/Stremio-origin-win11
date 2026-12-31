@@ -18,7 +18,7 @@
 #include <string.h>
 
 #define BIG 400
-#define SMALL 128
+#define SMALL 160          /* (the grid's are 137 across under the highlight) */
 #define ANIM_FROM 80.0f    /* moving from this size up */
 
 /* ---- GIFs ---- */
@@ -95,7 +95,7 @@ int facepic_adjust(const char *pic, const FaceFrame *f, float cx, float cy, floa
 
 /* ---- the characters' list: a day old at most, an older one when the network has none ---- */
 #ifndef PP_LIST
-#define PP_LIST "https://raw.githubusercontent.com/TeoVecioITA/tizen/characters/v1.json"
+#define PP_LIST "https://raw.githubusercontent.com/TeoVecioITA/tizen/characters/v2.json"
 #endif
 static PpList *list; static char listLang[12]; static int asking; static double failAt = -1;
 static int list_take(const char *json) { PpList *l = pp_parse(json, i18n_lang()); if (!l) return 0; pp_free(list); list = l; snprintf(listLang, sizeof listLang, "%s", i18n_lang()); return 1; }
