@@ -58,6 +58,16 @@ jobs:
               ./live page page.html > url.txt && curl -fsSL -m 20 -A "$UA" -o master.m3u8 "$(cat url.txt)" && ./live playlist master.m3u8 it > own.m3u8 && echo "$id: IN ITALIAN" && n=$((n+1)); break; done; done
           echo "=== by IMDb id"; k=0; for i in tt1375666 tt1160419 tt15398776 tt11280740; do curl -fsSL -m 20 "https://raw.githubusercontent.com/TeoVecioITA/tizen/trailer-pages/v1/$(./live file $i).txt" | grep "^$i " && k=$((k+1)); done
           echo "$n of 3 by name, $k of 4 by id"; [ "$n" -ge 1 ] && [ "$k" -ge 1 ]
+  pictures:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: SB_ASAN=1 bash tests/profpics/run.sh
+      - run: SB_ASAN=1 bash tests/picpage/run.sh
+      - name: This week's characters, as published
+        run: curl -fsSL -m 20 -o v1.json https://raw.githubusercontent.com/TeoVecioITA/tizen/characters/v1.json && build/profpics_test v1.json
+      - uses: actions/upload-artifact@v4
+        with: { name: picpage, path: build/picpage.html }
   package:
     runs-on: ubuntu-24.04
     env:
