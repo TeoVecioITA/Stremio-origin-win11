@@ -40,7 +40,7 @@
 enum { M_PICK, M_LOCK, M_EDIT };
 enum { LP_CHOOSE, LP_EDIT, LP_SET, LP_ACT };               /* what a right code opens (LP_ACT: an action asked for elsewhere, whos_lock_then) */
 static void (*lockThen)(void); /* (LP_ACT: what the right code does, the page closed) */
-enum { ER_NAME = -1, ER_FACE, ER_COL, ER_LOCK, ER_DEL, ER_N };  /* the editor's rows; ER_NAME: the name under the big face */
+enum { ER_NAME = -1, ER_FACE, ER_ADJ, ER_COL, ER_LOCK, ER_DEL, ER_N };  /* the editor's rows; ER_NAME: the name under the big face; ER_ADJ: only with a picture */
 typedef struct { float s, v; } Spring;
 static void spring_step(Spring *p, float to, float dt) { const float k = 210, c = 19; if (dt > 0.05f) dt = 0.05f; p->v += (k * (to - p->s) - c * p->v) * dt; p->s += p->v * dt; }
 static struct {
@@ -51,12 +51,13 @@ static struct {
   /* the lock */
   char lockId[12]; int lockFor, nd, pad; char dig[5]; Timer1 shake; Tween squint;
   /* the editor */
-  char edId[12]; int isNew, row, sub, gsel; double delArm, edAt; float efx, efy, efd; char name[64]; unsigned seed; int pal; char pic[PIC_URL]; int anim; Osk osk; int typing; double delAt; int delHold; Tween subK;
+  char edId[12]; int isNew, row, sub, gsel; double delArm, edAt; float efx, efy, efd; char name[64]; unsigned seed; int pal; char pic[PIC_URL]; int anim; PicFrame fr; Osk osk; int typing; double delAt; int delHold; Tween subK;
   /* choosing: the face flies to the top bar */
   int choosing; double chooseAt; float fx, fy, fd; char chosen[12];
   int prev; double modeAt; double lockAt; float lfx, lfy, lfd; /* the page before (crossfading out), since when; the lock's face from where it was */
   Tween fT[PROF_MAX + 1], fR[ER_N], fName, fC[FACE_PALETTES], fK[12]; /* focus, each in its place: tiles, rows, the name, grid cells, pad keys */
   int startShown;
+  int ai, fitSeen; float asp; Tween fA[5]; /* the picture moved in its circle: the row of its page; its width over its height (0: not known yet) */
   /* the faces' sections: the drawn ones, films', series' and anime's characters, a link from the phone */
   int sec, onTabs, tr, tc, qrOk, picSeq, picSt; double restAt, qrAt; float scY, scX[PP_TITLES]; char qrUrl[300], picId[12]; Tween fSec[5], fP[PP_TITLES][PP_CHARS];
 } W;
@@ -84,7 +85,7 @@ static float fa(Tween *t, int on) { tween_to(t, on ? 1.0f : 0.0f, on ? 0.16f : 0
 /* ---- opening, closing ---- */
 static void start_text(int on) { if (plat_text_input()) { if (on) SDL_StartTextInput(); else SDL_StopTextInput(); } else if (on) osk_open(&W.osk); else osk_close(&W.osk); W.typing = on; }
 static void open_page(int mode) {
-  if (!W.open) { memset(&W.grow, 0, sizeof W.grow); W.openAt = app_now(); tween_set(&W.in, 0); orbs_place(&W.co, 0, 1.8f); uint32_t g = face_glow(0, profiles_at(0)->pal); W.glow[0] = (g >> 16) & 255; W.glow[1] = (g >> 8) & 255; W.glow[2] = g & 255; }
+  if (!W.open) { W.fitSeen = 0; memset(&W.grow, 0, sizeof W.grow); W.openAt = app_now(); tween_set(&W.in, 0); orbs_place(&W.co, 0, 1.8f); uint32_t g = face_glow(0, profiles_at(0)->pal); W.glow[0] = (g >> 16) & 255; W.glow[1] = (g >> 8) & 255; W.glow[2] = g & 255; }
   W.open = 1; W.closing = 0; W.choosing = 0; W.mode = W.prev = mode; W.modeAt = 0; W.holding = 0; tween_to(&W.in, 1, 0.45f, EASE_OUT); tween_set(&W.modeK, 0); tween_to(&W.modeK, 1, 0.4f, EASE_OUT);
   for (int i = 0; i <= PROF_MAX; i++) W.blinkAt[i] = app_now() + 1.5 + i * 0.7;
   app_overlay = &page; }
@@ -121,8 +122,8 @@ static void lock_open(const char *id, int forWhat) { W.lockAt = app_now(); W.lfx
 static void edit_open(const char *id) {
   /* the face grows out of where it was (its tile, the lock's face, the Add tile) into the editor's */
   if (W.mode == M_LOCK) { W.efx = SB_W / 2; W.efy = 300; W.efd = FD; } else { int i = id ? index_of(id) : profiles_count(); W.efx = tile_x(i); W.efy = ROWY; W.efd = FD * (i <= PROF_MAX && W.grow[i].s > 0.5f ? W.grow[i].s : 1); }
-  W.edAt = app_now(); W.isNew = !id; W.row = id ? ER_FACE : ER_NAME; W.sub = 0; W.delHold = 0; W.edId[0] = 0;
-  if (id) { const Profile *p = profiles_get(id); if (!p) return; snprintf(W.edId, sizeof W.edId, "%s", id); profiles_short(p->name, W.name, sizeof W.name); W.seed = p->seed; W.pal = p->pal; snprintf(W.pic, sizeof W.pic, "%s", p->pic); W.anim = p->anim; }
+  W.edAt = app_now(); W.isNew = !id; W.row = id ? ER_FACE : ER_NAME; W.sub = 0; W.delHold = 0; W.edId[0] = 0; memset(&W.fr, 0, sizeof W.fr);
+  if (id) { const Profile *p = profiles_get(id); if (!p) return; snprintf(W.edId, sizeof W.edId, "%s", id); profiles_short(p->name, W.name, sizeof W.name); W.seed = p->seed; W.pal = p->pal; snprintf(W.pic, sizeof W.pic, "%s", p->pic); W.anim = p->anim; W.fr = p->fr; }
   else { /* a new one: the next starter no one has, a palette no one has */
     W.name[0] = 0; W.pic[0] = 0; W.anim = 0; W.seed = face_starters[0]; W.pal = 0;
     for (int s = 0; s < FACE_STARTERS; s++) { int used = 0; for (int i = 0; i < profiles_count(); i++) if (face_kind(profiles_at(i)->seed) == (int)face_starters[s]) used = 1; if (!used) { W.seed = face_starters[s]; break; } }
@@ -151,6 +152,7 @@ void whos_edit(const char *id) { if (player_open()) return; int fresh = !W.open;
   if (fresh) { W.prev = W.mode; W.modeAt = 0;
     if (W.mode == M_LOCK) { W.lfx = fromD > 0 ? fromX : SB_W / 2; W.lfy = fromD > 0 ? fromY : 300; W.lfd = fromD > 0 ? fromD : FD; }
     else { W.efx = fromD > 0 ? fromX : app_rtl() ? SB_W - 520 : 520; W.efy = fromD > 0 ? fromY : 470; W.efd = fromD > 0 ? fromD : ED_FACE; } } }
+static int row_on(int r) { return r != ER_ADJ || W.pic[0]; }
 static int edit_rows(void) { return W.isNew ? 0 : !strcmp(W.edId, PROF_MAIN) ? ER_DEL : ER_N; } /* (a new one: its name first, the rows once it is made) */
 static void edit_back(void) { if (W.typing) start_text(0); if (W.edId[0]) W.sel = index_of(W.edId); W.sub = 0; tween_set(&W.subK, 0);
   W.efx = tile_x(W.sel); W.efy = ROWY; W.efd = FD * 1.18f; /* (the face goes back into its tile as the page crossfades) */
@@ -187,10 +189,10 @@ static void sec_set(int i) { int a, b, c; W.sec = i; W.tr = W.tc = 0; W.restAt =
   W.scY = row_y(); if (i == FS_LINK) { W.qrOk = 0; W.qrAt = 0; W.picSt = PS_WAIT; W.picSeq = httpd_pic(0, NULL, 0); } } /* (a link sent before this visit stays out) */
 static void faces_open(void) { int a = 0, b, c, own = W.pic[0] && !pp_find(facepic_list(), W.pic, &a, &b, &c); W.gsel = face_kind(W.seed); W.onTabs = own; sec_set(!W.pic[0] ? FS_DRAWN : own ? FS_LINK : FS_FILM + a); }
 static void sub_close(void) { W.sub = 0; tween_to(&W.subK, 0, 0.3f, EASE_OUT); }
-static void face_take(const char *pic, int anim) { char u[PIC_URL]; snprintf(u, sizeof u, "%s", pic); if (!profiles_set_pic(W.edId, u, anim)) return; memcpy(W.pic, u, sizeof u); W.anim = anim; orbs_push(&W.co, ORB_DONE, 0.8f); }
+static void face_take(const char *pic, int anim, PicFrame f) { char u[PIC_URL]; snprintf(u, sizeof u, "%s", pic); if (!profiles_set_pic(W.edId, u, anim)) return; if (u[0]) profiles_set_frame(W.edId, f); memcpy(W.pic, u, sizeof u); W.anim = anim; W.fr = f; orbs_push(&W.co, ORB_DONE, 0.8f); }
 static void on_link(int kind, const char *url, void *ud) { int sq = (int)(intptr_t)ud, ok = kind == PIC_STILL || kind == PIC_GIF;
   if (sq != W.picSeq || !W.open || W.closing || W.mode != M_EDIT || !W.sub || W.row != ER_FACE || W.sec != FS_LINK || strcmp(W.picId, W.edId)) { httpd_pic_said(sq, PS_LEFT); return; }
-  if (ok) face_take(url, kind == PIC_GIF); W.picSt = ok ? PS_DONE : kind == PIC_FAR ? PS_FAR : PS_NONE; httpd_pic_said(sq, W.picSt); }
+  if (ok) face_take(url, kind == PIC_GIF, (PicFrame){ 0, 0, 0 }); W.picSt = ok ? PS_DONE : kind == PIC_FAR ? PS_FAR : PS_NONE; httpd_pic_said(sq, W.picSt); }
 static void link_tick(void) { double now = app_now(); char u[1024];
   if (now - W.qrAt > (W.qrOk ? 20 : 2.5)) { W.qrAt = now; W.qrOk = httpd_url("/pic", W.qrUrl, sizeof W.qrUrl); } /* (while the code shows: the server kept up, the code following the TV's address) */
   int sq = httpd_pic(W.picSeq, u, sizeof u); if (sq > W.picSeq) { W.picSeq = sq; W.picSt = PS_ASK; snprintf(W.picId, sizeof W.picId, "%s", W.edId); facepic_check(u, on_link, (void *)(intptr_t)sq); } }
@@ -205,16 +207,36 @@ static int faces_key(int k) { const PpSet *s = pset(); int g = W.gsel;
     return 1; }
   if (W.sec == FS_DRAWN) {
     if (k == K_LEFT && g % 4) g--; else if (k == K_RIGHT && g % 4 < 3 && g + 1 < FACE_KINDS) g++; else if (k == K_UP) { if (g >= 4) g -= 4; else W.onTabs = 1; } else if (k == K_DOWN && g + 4 < FACE_KINDS) g += 4;
-    else if (k == K_OK) { W.seed = face_starters[g]; profiles_set_face(W.edId, W.seed, W.pal); face_take("", 0); sub_close(); }
+    else if (k == K_OK) { W.seed = face_starters[g]; profiles_set_face(W.edId, W.seed, W.pal); face_take("", 0, (PicFrame){ 0, 0, 0 }); sub_close(); }
     else nudge_start(&W.nudge, k);
     W.gsel = g; return 1; }
   if (!s || W.tr >= s->n) { W.onTabs = 1; return 1; } /* (the list made again meanwhile, shorter) */
   int n = s->t[W.tr].n; const PpChar *c = pchar();
   if (k == K_LEFT && W.tc > 0) W.tc--; else if (k == K_RIGHT && W.tc < n - 1) W.tc++;
   else if (k == K_UP) { if (W.tr > 0) W.tr--; else W.onTabs = 1; } else if (k == K_DOWN && W.tr < s->n - 1) W.tr++;
-  else if (k == K_OK && c && facepic_cell_state(c->small) >= 0) { face_take(c->pic, 0); sub_close(); return 1; }
+  else if (k == K_OK && c && facepic_cell_state(c->small, &c->f) >= 0) { face_take(c->pic, 0, c->f); sub_close(); return 1; }
   else { nudge_start(&W.nudge, k); return 1; }
   if (W.tc >= s->t[W.tr].n) W.tc = s->t[W.tr].n - 1; W.restAt = app_now(); return 1; }
+
+/* ---- the picture moved in its circle: closer, sideways, up and down; Reset gives the app's own framing back (a
+   character's: where its face was found). Kept as the page closes, by Done or by Back ---- */
+enum { AR_ZOOM, AR_X, AR_Y, AR_RESET, AR_DONE, AR_N };
+static PicFrame own_frame(const char *pic) { int a, b, c; const PpList *l = facepic_list(); PicFrame f = { 0, 0, 0 }; if (pp_find(l, pic, &a, &b, &c)) f = l->s[a].t[b].c[c].f; return f; }
+static void adj_open(void) { W.ai = AR_ZOOM; W.asp = 0; W.sub = 1; tween_to(&W.subK, 1, 0.35f, EASE_OUT); }
+static void adj_step(int r, int d) { if (W.asp <= 0) return; W.fr = pf_move(W.fr, W.asp, 1, r == AR_X ? d : 0, r == AR_Y ? d : 0, r == AR_ZOOM ? d : 0); }
+static void adj_done(void) { profiles_set_frame(W.edId, W.fr); orbs_push(&W.co, ORB_DONE, 0.8f); sub_close(); }
+static int adj_key(int k) {
+  if (k == K_BACK) { adj_done(); return 1; }
+  if (k == K_UP && W.ai > 0) W.ai--; else if (k == K_DOWN && W.ai < AR_N - 1) W.ai++;
+  else if ((k == K_LEFT || k == K_RIGHT) && W.ai <= AR_Y) { PicFrame o = W.fr; adj_step(W.ai, k == K_RIGHT ? 1 : -1); if (!memcmp(&o, &W.fr, sizeof o)) nudge_start(&W.nudge, k); }
+  else if (k == K_OK && W.ai == AR_RESET) { W.fr = own_frame(W.pic); orbs_push(&W.co, ORB_OK, 0.6f); }
+  else if (k == K_OK) { if (W.ai == AR_DONE) adj_done(); else W.ai++; }
+  else nudge_start(&W.nudge, k);
+  return 1; }
+/* a character picked before its face was found: framed as the list says now, once a visit */
+static void frames_catch_up(void) { if (W.fitSeen || W.sub) return; int any = 0; for (int i = 0; i < profiles_count(); i++) { const Profile *p = profiles_at(i); any |= p->pic[0] && p->fr.z <= 0; }
+  if (!any) { W.fitSeen = 1; return; } if (!facepic_list()) { W.fitSeen = facepic_list_failed(); return; } W.fitSeen = 1;
+  for (int i = 0; i < profiles_count(); i++) { const Profile *p = profiles_at(i); if (!p->pic[0] || p->fr.z > 0) continue; PicFrame f = own_frame(p->pic); if (f.z > 0) { char id[12]; snprintf(id, sizeof id, "%s", p->id); profiles_set_frame(id, f); if (!strcmp(id, W.edId)) W.fr = f; } } }
 
 /* ---- keys ---- */
 static void pick_ok(int i) {
@@ -247,6 +269,7 @@ static int key(int k) {
         else { start_text(0); if (W.isNew) edit_back(); } } /* (empty: Back leaves the name) */
       return 1; }
     if (W.sub && W.row == ER_FACE) return faces_key(k);
+    if (W.sub && W.row == ER_ADJ) return adj_key(k);
     if (W.sub) { /* the grid of colours (4 x 5) */
       int n = FACE_PALETTES, cols = 4, g = W.gsel;
       if (k == K_BACK) { sub_close(); return 1; }
@@ -259,9 +282,9 @@ static int key(int k) {
     if (k == K_BACK) { edit_back(); return 1; }
     if (W.row == ER_NAME) { if ((k == K_RIGHT || k == K_DOWN) && n) W.row = ER_FACE; else if (k == K_OK) start_text(1); else nudge_start(&W.nudge, k); return 1; } /* (the name under the face: OK to type) */
     if (k == K_LEFT || (k == K_UP && W.row == 0)) W.row = ER_NAME;
-    else if (k == K_UP && W.row > 0) W.row--; else if (k == K_DOWN && W.row < n - 1) W.row++;
+    else if (k == K_UP && W.row > 0) { do W.row--; while (!row_on(W.row)); } else if (k == K_DOWN && W.row < n - 1) { do W.row++; while (!row_on(W.row)); }
     else if (k == K_OK) {
-      if (0) {}
+      if (W.row == ER_ADJ) adj_open();
       else if (W.row == ER_FACE || W.row == ER_COL) { W.sub = 1; if (W.row == ER_COL) W.gsel = W.pal; else faces_open(); tween_to(&W.subK, 1, 0.35f, EASE_OUT); }
       else if (W.row == ER_LOCK) { if (profiles_locked(W.edId)) { profiles_set_pin(W.edId, NULL); orbs_push(&W.co, ORB_OK, 0.8f); } else lock_open(W.edId, LP_SET); /* (as every lock opens: the face rises from the editor, the pad comes in) */ }
       else if (W.row == ER_DEL) { W.delHold = 1; W.delAt = app_now(); sound_play(SND_HOLD); } } /* (only a long hold deletes: a press just shows how) */
@@ -277,11 +300,11 @@ static int key(int k) {
 static void text_in(const char *u) {
   if (W.mode == M_EDIT) { edit_text(u); return; }
   if (W.mode == M_LOCK) for (const char *p = u; *p; p++) if (*p >= '0' && *p <= '9') lock_digit(*p - '0'); } /* (the remote's number keys) */
-static int origin(float *x, float *y) { if (W.mode == M_PICK) { *x = tile_x(W.sel); *y = ROWY; return 1; } if (W.mode == M_LOCK) { *x = (float)W.pad; *y = 700; return 1; } if (W.sub && W.row == ER_FACE) { *x = (float)(W.sec * 1000 + (W.onTabs ? 900 : W.sec ? W.tr * 20 + W.tc : W.gsel)); *y = 2; return 1; } *x = (float)(W.row * 100 + W.gsel); *y = W.sub ? 1 : 0; return 1; }
+static int origin(float *x, float *y) { if (W.mode == M_PICK) { *x = tile_x(W.sel); *y = ROWY; return 1; } if (W.mode == M_LOCK) { *x = (float)W.pad; *y = 700; return 1; } if (W.sub && W.row == ER_ADJ) { *x = (float)W.ai; *y = 3; return 1; } if (W.sub && W.row == ER_FACE) { *x = (float)(W.sec * 1000 + (W.onTabs ? 900 : W.sec ? W.tr * 20 + W.tc : W.gsel)); *y = 2; return 1; } *x = (float)(W.row * 100 + W.gsel); *y = W.sub ? 1 : 0; return 1; }
 
 static void tick(float dt) {
   if (W.choosing && W.chooseAt == 0 && !profiles_switching()) choose_go();
-  tween_tick(&W.in, dt); tween_tick(&W.modeK, dt); tween_tick(&W.manK, dt); tween_tick(&W.squint, dt); tween_tick(&W.subK, dt); timer_tick(&W.shake, dt); nudge_tick(&W.nudge, dt); osk_tick(&W.osk, dt); faces_tick(dt);
+  tween_tick(&W.in, dt); tween_tick(&W.modeK, dt); tween_tick(&W.manK, dt); tween_tick(&W.squint, dt); tween_tick(&W.subK, dt); timer_tick(&W.shake, dt); nudge_tick(&W.nudge, dt); osk_tick(&W.osk, dt); faces_tick(dt); if (W.open && !W.closing && !W.choosing) frames_catch_up();
   orbs_step(&W.co, dt, 0, W.closing ? 1.6f : 1 + (1 - W.in.v) * 0.8f, 2.6f);
   int n = tiles(); double now = app_now();
   for (int i = 0; i < n && i <= PROF_MAX; i++) { int f = W.mode == M_PICK && i == W.sel; spring_step(&W.grow[i], f ? 1.18f : 1.0f, dt);
@@ -356,7 +379,7 @@ static void draw_lock(void) {
     else { char d[4]; snprintf(d, sizeof d, "%d", i == 10 ? 0 : i + 1); text_draw(d, x + bw / 2, y + bh / 2 - text_line_height(36) / 2.0f, 36, 600, WHITE_A(f ? 255 : 210), 0, 0, ALIGN_CENTER); }
     gfx_scale_pop(); gfx_opacity_pop(); hit_add(x, y, bw, bh, hit_pad, hit_pad_act, i, 0); }
   gfx_opacity_pop(); }
-static const char *ROWN[ER_N] = { "Face", "Colour", "Lock", "Delete" };
+static const char *ROWN[ER_N] = { "Face", "Adjust picture", "Colour", "Lock", "Delete" };
 /* a row's words: "Name" is a person's here (several languages say a title's name otherwise: its own key) */
 static const char *row_t(int r) { if (r != ER_NAME) return T(ROWN[r]); /* (the name's own words, for the fit check) */ const char *t = T("Name (of a person)"); return strcmp(t, "Name (of a person)") ? t : "Name"; }
 static void hit_row(int i, int b) { (void)b; if (W.mode == M_EDIT && !W.sub && !W.typing && i < edit_rows()) W.row = i; }
@@ -382,7 +405,7 @@ static void draw_chars(void) { const PpSet *s = pset(); int rtl = app_rtl(); flo
     for (int c = 0; c < t->n; c++) { float x = PX0 + c * PCS - W.scX[r]; if (x < PX0 - 30 - PCD || x > PX0 + PXW + 30) continue; int f = on && c == W.tc; float X = pxm(x, PCD) + PCD / 2 + (f ? nudge_x(&W.nudge) : 0), Y = cy + (f ? nudge_y(&W.nudge) : 0);
       float ck = fa(&W.fP[r][c], f), cd = PCD * (1 + 0.07f * ck); const PpChar *h = &t->c[c];
       if (ck > 0.01f) gfx_ring_out(X - cd / 2 - 5, Y - cd / 2 - 5, cd + 10, cd + 10, cd / 2 + 5, 3, col_alpha(TH, ck)); else if (!strcmp(W.pic, h->pic)) gfx_ring_out(X - cd / 2 - 3, Y - cd / 2 - 3, cd + 6, cd + 6, cd / 2 + 3, 2, WHITE_A(200)); /* (the one it has now: a thin white ring) */
-      if (facepic_cell(h->small, X, Y, cd) < 0) { char a[5] = ""; int k = 0; do a[k] = h->name[k]; while (a[k] && ++k < 4 && ((unsigned char)h->name[k] & 0xc0) == 0x80); a[k] = 0; gfx_circle(X, Y, cd / 2, WHITE_A(20)); text_draw(a, X, Y - text_line_height(44) / 2.0f, 44, 700, WHITE_A(120), 0, 0, ALIGN_CENTER); } /* (its picture won't come: its first letter) */
+      if (facepic_cell(h->small, &h->f, X, Y, cd) < 0) { char a[5] = ""; int k = 0; do a[k] = h->name[k]; while (a[k] && ++k < 4 && ((unsigned char)h->name[k] & 0xc0) == 0x80); a[k] = 0; gfx_circle(X, Y, cd / 2, WHITE_A(20)); text_draw(a, X, Y - text_line_height(44) / 2.0f, 44, 700, WHITE_A(120), 0, 0, ALIGN_CENTER); } /* (its picture won't come: its first letter) */
       if (cy > PVY && cy < PVY + PVH && x > PX0 - PCD / 2 && x < PX0 + PXW - PCD / 2) hit_add(pxm(x, PCD), cy - PCD / 2, PCD, PCD, hit_char, NULL, r, c); } }
   gfx_clip_pop(); }
 static void draw_link(void) { static const char *const M[] = { NULL, "Done", "That link has no image or GIF the TV can show.", "The TV couldn\xe2\x80\x99t open that link.", NULL, "Checking\xe2\x80\xa6" };
@@ -390,17 +413,34 @@ static void draw_link(void) { static const char *const M[] = { NULL, "Done", "Th
   if (W.qrOk && qr_draw(W.qrUrl, mid - q / 2, y, q, 28, 26)) { httpd_url_shown(W.qrUrl, u, sizeof u); text_draw(u, mid, y + q + 18, 22, 500, WHITE_A(120), 0, 900, ALIGN_CENTER); } else ph_box(mid - q / 2, y, q, q, 28);
   text_draw_wrapped(T("Scan with your phone and paste the link to an image or a GIF"), mid, y + q + 70, 760, 2, 30, 600, WHITE_A(235), 0, ALIGN_CENTER, 42);
   if (M[W.picSt]) text_draw_wrapped(T(M[W.picSt]), mid, y + q + 170, 760, 2, 28, 600, W.picSt == PS_NONE || W.picSt == PS_FAR ? RGB(0xff, 0x8b, 0x8b) : TH, 0, ALIGN_CENTER, 40); }
+static void hit_adj(int i, int b) { (void)b; if (W.sub && W.row == ER_ADJ) W.ai = i; }
+static void act_adj(int i, int d) { if (!W.sub || W.row != ER_ADJ) return; W.ai = i; adj_step(i, d); }
+/* its rows: what each arrow does between two signs, then Reset and Done */
+static void draw_adjust(float rx, float ty, float rw) { static const char *const N[AR_N] = { "Zoom", "Left / right", "Up / down", "Reset", "Done" }; int rtl = app_rtl(); const float rh = 88, rg = 14; float y0 = ty - (AR_N * rh + (AR_N - 1) * rg) / 2;
+  float as = W.asp > 0 ? W.asp : 1; PicFrame f = pf_said(&W.fr, as, 1);
+  for (int i = 0; i < AR_N; i++) { float y = y0 + i * (rh + rg), fk = fa(&W.fA[i], i == W.ai && W.sub), x = rx + (i == W.ai ? nudge_x(&W.nudge) : 0);
+    gfx_rrect(x, y, rw, rh, rh / 2, col_mix(WHITE_A(14), th_a(0.24f), fk)); if (fk > 0.01f) gfx_ring(x, y, rw, rh, rh / 2, 1.5f, col_alpha(TH, fk));
+    uint32_t tc = WHITE_A((int)(190 + 65 * fk)); hit_add(x, y, rw, rh, hit_adj, NULL, i, 0);
+    if (i > AR_Y) { text_draw(T(N[i]), x + rw / 2, y + rh / 2 - text_line_height(32) / 2.0f, 32, fk > 0.5f ? 700 : 500, tc, 0, rw - 80, ALIGN_CENTER); continue; }
+    text_draw(T(N[i]), rtl ? x + rw - 40 : x + 40, y + rh / 2 - text_line_height(32) / 2.0f, 32, fk > 0.5f ? 700 : 500, tc, 0, 236, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
+    /* where it is between its two ends, a sign at each: drawn left to right in every language, as the picture moves */
+    float bx = rtl ? x + 88 : x + 340, bw = 172, by = y + rh / 2, v = i == AR_ZOOM ? logf(f.z / (float)PF_FAR) / logf(PF_NEAR / (float)PF_FAR) : (i == AR_X ? f.x : f.y) / 1000.0f;
+    gfx_rrect(bx, by - 3, bw, 6, 3, WHITE_A(50)); gfx_circle(bx + bw * clampf(v, 0, 1), by, 11, col_mix(WHITE_A(200), TH | 0xff000000u, fk));
+    for (int s = -1; s <= 1; s += 2) { float cx = s < 0 ? bx - 34 : bx + bw + 34; uint32_t c = WHITE_A((int)(130 + 125 * fk));
+      if (i == AR_ZOOM) { gfx_rrect(cx - 11, by - 2, 22, 4, 2, c); if (s > 0) gfx_rrect(cx - 2, by - 11, 4, 22, 2, c); }
+      else { int d = s; for (int q = 0; q <= 8; q++) { float t = q / 8.0f, a = -4 + 8 * t, b = 9 * (1 - t); for (int e = -1; e <= 1; e += 2) if (i == AR_X) gfx_circle(cx + d * a, by + e * b, 2, c); else gfx_circle(cx + e * b, by + d * a, 2, c); } } /* (a chevron) */
+      hit_add(cx - 30, y, 60, rh, hit_adj, act_adj, i, s); } } }
 static void draw_edit(int outgoing) {
   int rtl = app_rtl(); float lift = W.osk.a.v * (osk_height() + 40) * 0.55f;
   const PpChar *pc = pchar(); int drawn = W.sub && W.row == ER_FACE && W.sec == FS_DRAWN && !W.onTabs;
-  unsigned seed = drawn ? face_starters[W.gsel] : W.seed; const char *pic = drawn ? "" : !pc ? W.pic : app_now() - W.restAt > 0.45 && facepic_ready(pc->pic) ? pc->pic : pc->small; int anim = pc ? 0 : W.anim; /* (a character passed by: its small picture; stayed on, the good one) */
+  unsigned seed = drawn ? face_starters[W.gsel] : W.seed; const char *pic = drawn ? "" : !pc ? W.pic : app_now() - W.restAt > 0.45 && facepic_ready(pc->pic, &pc->f) ? pc->pic : pc->small; int anim = pc ? 0 : W.anim; const PicFrame *fr = pc ? &pc->f : &W.fr; int adj = W.row == ER_ADJ && W.pic[0] && (W.sub || !facepic_ready(W.pic, &W.fr)); /* (left: until the picture as it is now framed is in) */ /* (a character passed by: its small picture; stayed on, the good one) */
   int pal = W.sub && W.row == ER_COL ? W.gsel : W.pal; /* (the highlight shows it large at once) */
   float tx = rtl ? SB_W - 520 : 520, ty = 470 - lift, k = stag(W.edAt, 0, 0), kf = mv(W.edAt, 0.42f);
   float out = outgoing ? xf_t() : 0; if (outgoing) { kf = W.mode == M_LOCK ? 1 : 1 - mv(W.modeAt, (float)XF); k = 1 - out; } /* (going: the same way back, the face into its tile; to the lock: it stays, the lock takes it) */
   float fx = W.efx + (tx - W.efx) * kf, fy = W.efy + (ty - W.efy) * kf, fd = W.efd + (ED_FACE - W.efd) * kf; FaceLife l = { 0, 0.15f, 0, 0 }; /* (it grows out of its tile into its place) */
   float fa_ = outgoing && !W.edId[0] ? 1 - out : 1; /* (a new one left before it was made: it has no tile to land in, it fades as it goes) */
   if (outgoing && W.mode == M_LOCK) fa_ = 0; /* (going to the lock: the lock draws this face rising, from here) */
-  if (fa_ > 0.001f) { gfx_shadow(fx - fd / 2, fy - fd / 2 + 18, fd, fd, fd / 2, 50, BLACK_A((int)(100 * kf * fa_))); facepic_draw(pic, anim, seed, pal, fx, fy, fd, &l, fa_); }
+  if (fa_ > 0.001f) { gfx_shadow(fx - fd / 2, fy - fd / 2 + 18, fd, fd, fd / 2, 50, BLACK_A((int)(100 * kf * fa_))); if (!adj || !facepic_adjust(W.pic, &W.fr, fx, fy, fd, fa_, &W.asp)) facepic_draw(pic, anim, fr, seed, pal, fx, fy, fd, &l, fa_); }
   /* the name under it: focused like a row (OK types), a pencil beside it */
   { const char *nm = W.name; float py = fy + fd / 2 + 36, ph = 72, tw = text_width(nm, 40, 800, -0.3f), pw = fmaxf(tw, 120) + 48 + 40, px = fx - pw / 2; int f = W.row == ER_NAME && !W.sub; float nk = fa(&W.fName, f || W.typing);
     gfx_opacity_push(k); if (f) px += nudge_x(&W.nudge); if (nk > 0.01f) { gfx_rrect(px, py, pw, ph, ph / 2, th_a(0.24f * nk)); gfx_ring(px, py, pw, ph, ph / 2, 1.5f, col_alpha(TH, nk)); }
@@ -409,22 +449,24 @@ static void draw_edit(int outgoing) {
     if (W.typing && fmodf((float)app_now(), 1.0f) < 0.6f) gfx_rect(nx + tw / 2 + 4, py + 14, 3, ph - 28, TH);
     hit_add(px, py, pw, ph, hit_name, NULL, 0, 0); gfx_opacity_pop(); }
   /* the rows (or, opened, the grid of faces / the colours), centred on the face's line */
-  float rw = 600, rh = 88, rg = 14; int n = edit_rows(); float rx = rtl ? 180 : SB_W - 180 - rw, ry = ty - (n * rh + (n - 1) * rg) / 2;
+  float rw = 600, rh = 88, rg = 14; int n = edit_rows(); int nv = 0; for (int i = 0; i < n; i++) nv += row_on(i); float rx = rtl ? 180 : SB_W - 180 - rw, ry = ty - (nv * rh + (nv - 1) * rg) / 2;
   float sk = ease_apply(EASE_OUT, W.subK.v);
   if (sk < 0.99f) { gfx_opacity_push(1 - sk);
-    for (int i = 0; i < n; i++) { float e = stag(W.edAt, i, 0.12f) * (1 - out); if (e <= 0.001f) continue; float y = ry + i * (rh + rg) + 10 * (1 - e); int f = i == W.row && !W.sub; float fk = fa(&W.fR[i], f && !outgoing), x = rx + (f ? nudge_x(&W.nudge) : 0); uint32_t red = RGB(0xff, 0x6b, 0x6b), tc = i == ER_DEL ? red : WHITE_A(255);
+    for (int i = 0, vi = -1; i < n; i++) { if (!row_on(i)) continue; vi++; float e = stag(W.edAt, vi, 0.12f) * (1 - out); if (e <= 0.001f) continue; float y = ry + vi * (rh + rg) + 10 * (1 - e); int f = i == W.row && !W.sub; float fk = fa(&W.fR[i], f && !outgoing), x = rx + (f ? nudge_x(&W.nudge) : 0); uint32_t red = RGB(0xff, 0x6b, 0x6b), tc = i == ER_DEL ? red : WHITE_A(255);
       gfx_opacity_push(e); float sc = 1 + 0.02f * fk; gfx_scale_push(sc, sc, x + rw / 2, y + rh / 2); /* (the row it is on lifts a little and lights, in place: nothing travels) */
       gfx_rrect(x, y, rw, rh, rh / 2, col_mix(WHITE_A(14), i == ER_DEL ? col_alpha(red, 0.22f) : th_a(0.24f), fk)); if (fk > 0.01f) gfx_ring(x, y, rw, rh, rh / 2, 1.5f, col_alpha(i == ER_DEL ? red : TH, fk));
       text_draw(row_t(i), rtl ? x + rw - 40 : x + 40, y + rh / 2 - text_line_height(32) / 2.0f, 32, fk > 0.5f ? 700 : 500, col_mix(col_alpha(tc, 0.75f), tc, fk), 0, rw * 0.5f, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
       float vx = rtl ? x + 36 : x + rw - 36; /* what it is now, at the row's end */
-      if (i == ER_FACE) facepic_draw(W.pic, 0, W.seed, W.pal, rtl ? vx + 26 : vx - 26, y + rh / 2, 56, NULL, 1);
+      if (i == ER_FACE) facepic_draw(W.pic, 0, &W.fr, W.seed, W.pal, rtl ? vx + 26 : vx - 26, y + rh / 2, 56, NULL, 1);
+      else if (i == ER_ADJ) icon_draw("pf_edit", rtl ? vx : vx - 34, y + rh / 2 - 17, 34, WHITE_A(150));
       else if (i == ER_COL) { uint32_t g; face_colors(W.pal, &g, NULL); gfx_circle(rtl ? vx + 22 : vx - 22, y + rh / 2, 22, g); }
       else if (i == ER_LOCK) icon_draw(W.edId[0] && profiles_locked(W.edId) ? "pf_lock" : "pf_unlock", rtl ? vx : vx - 34, y + rh / 2 - 17, 34, WHITE_A(profiles_locked(W.edId) ? 255 : 120));
       else if (i == ER_DEL) { if (W.delArm > 0) { key_hint(rtl ? x + rw - 40 : x + 40, y + rh + 34, K_OK, T("Hold OK"), WHITE_A(220), rtl); } /* (let go too early: Hold OK, a moment) */
         icon_draw("pf_delete", rtl ? vx : vx - 34, y + rh / 2 - 17, 34, red); if (W.delHold) { float hp = del_k(); if (hp > 0) hold_trace_draw(x, y, rw, rh, rh / 2, ease_apply(EASE_IN_OUT, hp)); } }
       gfx_scale_pop(); hit_add(x, y, rw, rh, hit_row, NULL, i, 0); gfx_opacity_pop(); }
     gfx_opacity_pop(); }
-  if (sk > 0.01f) { gfx_opacity_push(sk); int faces = W.row == ER_FACE, cnt = faces ? FACE_KINDS : FACE_PALETTES, rows = (cnt + 3) / 4; const float c = faces ? 112 : 84, g = faces ? 22 : 24; if (faces) { draw_tabs(); if (W.sec == FS_LINK) draw_link(); else if (W.sec != FS_DRAWN) draw_chars(); cnt = W.sec == FS_DRAWN ? cnt : 0; } /* (twenty colours: five rows of four, as tall as the faces) */
+  if (sk > 0.01f && W.row == ER_ADJ) { gfx_opacity_push(sk); draw_adjust(rx, ty, rw); gfx_opacity_pop(); }
+  else if (sk > 0.01f) { gfx_opacity_push(sk); int faces = W.row == ER_FACE, cnt = faces ? FACE_KINDS : FACE_PALETTES, rows = (cnt + 3) / 4; const float c = faces ? 112 : 84, g = faces ? 22 : 24; if (faces) { draw_tabs(); if (W.sec == FS_LINK) draw_link(); else if (W.sec != FS_DRAWN) draw_chars(); cnt = W.sec == FS_DRAWN ? cnt : 0; } /* (twenty colours: five rows of four, as tall as the faces) */
     float gw = 4 * c + 3 * g, gh = rows * c + (rows - 1) * g, gx = (faces ? pxm(PX0, PXW) + PXW / 2 : rx + rw / 2) - gw / 2, gy = ty - gh / 2 + 16 * (1 - sk); /* (centred on the face's line) */
     for (int i = 0; i < cnt; i++) { int col = i % 4, r = i / 4; float x = gx + (rtl ? 3 - col : col) * (c + g) + c / 2, y = gy + r * (c + g) + c / 2; int f = i == W.gsel && !(faces && W.onTabs); if (f) { x += nudge_x(&W.nudge); y += nudge_y(&W.nudge); }
       float ck = fa(&W.fC[i], f && W.sub), cd = c * (1 + 0.1f * ck); /* (the cell it is on grows and rings, in place) */
@@ -574,7 +616,7 @@ void whos_player_badge(void) {
    bottom, every word translated; prints each that does not fit, then the count */
 int whos_fit_check(const char *assetDir) {
   int bad = 0, n = i18n_lang_count();
-  static const char *W[] = { "Who's watching?", "Profiles", "Add", "Manage", "Name (of a person)", "Face", "Colour", "Lock", "Delete", "Ask at start" };
+  static const char *W[] = { "Who's watching?", "Profiles", "Add", "Manage", "Name (of a person)", "Face", "Adjust picture", "Colour", "Lock", "Delete", "Ask at start" };
   for (int i = 0; i < n; i++) { const char *lc = i18n_lang_code(i); i18n_init(assetDir, lc); char why[300] = ""; size_t wl = 0;
     if (text_width(T("Who's watching?"), 64, 800, -0.5f) > SB_W - 160) wl += (size_t)snprintf(why + wl, sizeof why - wl, " heading");
     if (text_width(T("Add"), NAMEPX, 700, 0) > FD + FGAP - 8) wl += (size_t)snprintf(why + wl, sizeof why - wl, " Add");

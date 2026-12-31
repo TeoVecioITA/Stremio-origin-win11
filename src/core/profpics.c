@@ -25,7 +25,8 @@ PpList *pp_parse(const char *json, const char *lang) {
       const char *own = lang ? str(cJSON_GetObjectItemCaseSensitive(t, "l"), lang) : ""; copy(o->name, sizeof o->name, *own ? own : str(t, "n")); o->n = 0;
       cJSON_ArrayForEach(c, cJSON_GetObjectItemCaseSensitive(t, "c")) { if (o->n == PP_CHARS) break; const char *p = str(c, "p"), *m = str(c, "s"); if (!pic_url_ok(p)) continue;
         PpChar *h = &o->c[o->n++]; copy(h->name, sizeof h->name, str(c, "n")); size_t n = strlen(p) + 1; h->pic = h->small = memcpy(l->text + used, p, n); used += n;
-        if (pic_url_ok(m)) { n = strlen(m) + 1; h->small = memcpy(l->text + used, m, n); used += n; } }
+        if (pic_url_ok(m)) { n = strlen(m) + 1; h->small = memcpy(l->text + used, m, n); used += n; }
+        const cJSON *f = cJSON_GetObjectItemCaseSensitive(c, "f"), *x = cJSON_GetArrayItem(f, 0), *y = cJSON_GetArrayItem(f, 1), *z = cJSON_GetArrayItem(f, 2); if (cJSON_IsNumber(x) && cJSON_IsNumber(y) && cJSON_IsNumber(z)) h->f = pf_make(x->valuedouble, y->valuedouble, z->valuedouble); }
       if (o->n && o->name[0]) l->s[k].n++; } }
   cJSON_Delete(j);
   if (l && !l->s[0].n && !l->s[1].n && !l->s[2].n) { pp_free(l); l = NULL; }
@@ -35,6 +36,20 @@ int pp_find(const PpList *l, const char *pic, int *set, int *title, int *chr) {
   if (!l || !pic || !*pic) return 0;
   for (int s = 0; s < PP_SETS; s++) for (int t = 0; t < l->s[s].n; t++) for (int c = 0; c < l->s[s].t[t].n; c++) if (!strcmp(l->s[s].t[t].c[c].pic, pic)) { *set = s; *title = t; *chr = c; return 1; }
   return 0; }
+
+/* ---- how a picture sits in its circle ---- */
+static float clampd(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
+PicFrame pf_make(double x, double y, double z) { PicFrame f = { 0, 0, 0 }; if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1 && z >= PF_FAR / 100.0 && z <= PF_NEAR / 100.0)) return f;
+  f.x = (short)(x * 1000 + 0.5); f.y = (short)(y * 1000 + 0.5); f.z = (short)(z * 100 + 0.5); return f; }
+PicFrame pf_said(const PicFrame *f, float w, float h) { if (f && f->z > 0) return *f; PicFrame r = { 500, 500, 100 }; if (h > w && h > 0) r.y = (short)(500 * w / h + 0.5f); return r; }
+void pf_box(const PicFrame *f, float w, float h, float *x0, float *y0, float *side) { float m = w < h ? w : h;
+  if (!f || f->z <= 0) { *side = m; *x0 = (w - m) / 2; *y0 = 0; return; }
+  *side = m * 100 / f->z; *x0 = w * f->x / 1000 - *side / 2; *y0 = h * f->y / 1000 - *side / 2; }
+PicFrame pf_move(PicFrame f, float w, float h, int dx, int dy, int dz) { f = pf_said(&f, w, h); if (w <= 0 || h <= 0) return f;
+  if (dz) { float z = f.z * (dz > 0 ? 1.06f : 1 / 1.06f); if (dz > 0 ? z < f.z + 1 : z > f.z - 1) z = (float)(f.z + dz); f.z = (short)(clampd(z, PF_FAR, PF_NEAR) + 0.5f); }
+  float st = 35.0f * (w < h ? w : h) * 100 / f.z; /* (a step looks as long however close it is) */
+  float sx = st / w, sy = st / h; if (sx < 1) sx = 1; if (sy < 1) sy = 1;
+  f.x = (short)(clampd(f.x + dx * sx, 0, 1000) + 0.5f); f.y = (short)(clampd(f.y + dy * sy, 0, 1000) + 0.5f); return f; }
 
 /* ---- what a link leads to ---- */
 static unsigned be32(const unsigned char *b) { return (unsigned)b[0] << 24 | (unsigned)b[1] << 16 | (unsigned)b[2] << 8 | b[3]; }

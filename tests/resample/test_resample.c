@@ -1,3 +1,4 @@
+#include <string.h>
 #include "ui/resample.h"
 #include <assert.h>
 #include <stdio.h>
@@ -105,5 +106,11 @@ static void shrink_regression(void){
 }
 int main(void) {
   gradient();centre_2d();transparency();reduction();mixed();crop_bounds();shrink_regression();
+  { /* a square that reaches past the picture: see-through there, the picture in its place */
+    unsigned char src[40 * 20 * 4]; for (int i = 0; i < 40 * 20; i++) { src[i * 4] = 200; src[i * 4 + 1] = 100; src[i * 4 + 2] = 50; src[i * 4 + 3] = 255; }
+    unsigned char *o = sb_resample_square(src, 40, 20, 0, -10, 40, 80); if (!o) { puts("FAIL square"); return 1; }
+    for (int y = 0; y < 80; y++) for (int x = 0; x < 80; x++) { int in = y >= 20 && y < 60; const unsigned char *p = o + (y * 80 + x) * 4; if (p[3] != (in ? 255 : 0) || (in && p[0] != 200)) { printf("FAIL square at %d %d: %d\n", x, y, p[3]); return 1; } } free(o);
+    unsigned char *a = sb_resample_square(src, 40, 20, 5, 0, 20, 10), *b = sb_resample_rgba(src, 40, 20, 5, 0, 20, 20, 10, 10); if (!a || !b || memcmp(a, b, 400)) { puts("FAIL square inside"); return 1; } free(a); free(b);
+    for (int k = 0; k < 400; k++) { float side = 1 + (k * 37 % 90); free(sb_resample_square(src, 40, 20, (float)(k * 13 % 80) - 40, (float)(k * 29 % 60) - 30, side, 1 + k % 50)); } free(sb_resample_square(src, 40, 20, 100, 100, 10, 8)); }
   puts("PASS bilinear, premultiplied-alpha, 200 byte-for-byte shrink regressions, mixed-scale, crop and bounds");return 0;
 }
