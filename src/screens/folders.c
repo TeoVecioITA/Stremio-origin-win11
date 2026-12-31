@@ -44,7 +44,7 @@ static void tile_draw(const Fold *f, const char *cover, float x, float y, float 
 typedef struct { int st, tries; char id[SB_ID], art[512], mid[512]; } Cover; /* st: 0 not asked, 1 on its way, 2 had, 3 none */
 typedef struct { int sec, first, n, shape, cap; float y, w, h; } WRow;
 #define MAXR 300
-static struct { int up, sec, idx, pill, nr, ncov, flying; unsigned gen; FoldSec *s; int ns; int base[64]; WRow row[MAXR]; float ty[64], total; Cover *cov; Tween sy; Nudge nudge; Timer1 fade; double sigAt; float px, pw; } W;
+static struct { int up, sec, idx, pill, nr, ncov, flying, still; unsigned gen; FoldSec *s; int ns; int base[64]; WRow row[MAXR]; float ty[64], total; Cover *cov; Tween sy; Nudge nudge; Timer1 fade; double sigAt; float px, pw; } W;
 
 static int sec_shape(const FoldSec *s) { int k[3] = { 0 }; for (int i = 0; i < s->n; i++) k[s->f[i].shape == 1 ? 1 : s->f[i].shape == 2 ? 2 : 0]++; return k[1] >= k[0] && k[1] >= k[2] ? 1 : k[2] > k[0] ? 2 : 0; }
 static void wall_layout(void) {
@@ -60,9 +60,9 @@ static void wall_settle(void) { if (row_at(W.sec, W.idx) >= 0) return; int same 
   int r = same >= 0 ? same : row_step(-1, 1); if (r < 0) { W.sec = W.idx = 0; return; } W.sec = W.row[r].sec; W.idx = same >= 0 ? W.row[r].first + W.row[r].n - 1 : W.row[r].first; }
 static void on_coll(ItemList *l, int cached, void *ud) { (void)cached; uintptr_t u = (uintptr_t)ud; int i = (int)(u & 63);
   if ((u >> 6) != (W.gen & 0xffffff) || i >= W.ns) { itemlist_free(l); return; }
-  if (l->n || W.s[i].asked < 2) { int first = !W.s[i].n; fold_fill(&W.s[i], l); if (first) timer_start(&W.fade, 0.3f); } W.s[i].asked = 2; itemlist_free(l); wall_layout(); wall_settle(); }
+  if (l->n || W.s[i].asked < 2) { int first = !W.s[i].n; fold_fill(&W.s[i], l); if (first) timer_start(&W.fade, 0.3f); } W.s[i].asked = 2; itemlist_free(l); wall_layout(); if (W.still) W.sec = W.idx = -1; wall_settle(); } /* (nobody has moved yet: the first tile, now that it is here) */
 static void wall_make(void) {
-  if (!folds_refresh() && W.up) return; W.up = 1; W.gen++; W.flying = 0; W.s = folds(&W.ns); if (W.ns > 64) W.ns = 64; int n = 0;
+  if (!folds_refresh() && W.up) return; W.up = 1; W.still = 1; W.gen++; W.flying = 0; W.s = folds(&W.ns); if (W.ns > 64) W.ns = 64; int n = 0;
   for (int i = 0; i < W.ns; i++) { W.base[i] = W.s[i].kind == FS_COLL ? -1 : n; if (W.s[i].kind != FS_COLL) n += W.s[i].n; }
   free(W.cov); W.cov = calloc((size_t)(n ? n : 1), sizeof *W.cov); W.ncov = W.cov ? n : 0; wall_layout(); wall_settle();
   for (int i = 0; i < W.ns; i++) if (W.s[i].kind == FS_COLL && !W.s[i].asked) { static CatalogDef d; W.s[i].asked = 1; void *ud = (void *)(uintptr_t)(((uintptr_t)(W.gen & 0xffffff) << 6) | (uintptr_t)i);
@@ -86,6 +86,7 @@ static void wall_enter(const void *p) { (void)p; wall_make(); timer_start(&W.fad
 static float col_x(const WRow *r, int c) { return X0 + c * (r->w + TGAP); }
 static void wall_open(void) { int ri = row_at(W.sec, W.idx); if (ri < 0) return; Fold f; fold_copy(&f, &W.s[W.sec].f[W.idx]); Cover *c = cover_of(W.sec, W.idx); if (c && c->st == 2 && !f.bg[0]) snprintf(f.bg, sizeof f.bg, "%s", c->mid); app_go(SCR_FOLDER, &f, 0); fold_free(&f); }
 static int wall_key(int k) {
+  W.still = 0;
   int r = row_at(W.sec, W.idx);
   if (W.pill) { if (k == K_UP) topnav_focus(); else if (k == K_DOWN) { if (r >= 0) W.pill = 0; } else if (k == K_OK) app_go(SCR_DISC, NULL, 0); else if (k == K_BACK) return 0; else nudge_start(&W.nudge, k); return 1; }
   if (k == K_BACK) { int f = row_step(-1, 1); if (r <= f || f < 0) return 0; W.sec = W.row[f].sec; W.idx = W.row[f].first; return 1; } /* scrolled down: its top first, then the bar */
@@ -102,7 +103,7 @@ static void wall_tick(float dt) {
   if (app_now() - W.sigAt > 3) { W.sigAt = app_now(); wall_make(); } /* (an addon added or set up again elsewhere) */
   int r = row_at(W.sec, W.idx); float view = SB_H - WTOP, to = 0; if (!W.pill && r > 0) { to = W.row[r].y - 210; if (to > W.total - view + 30) to = W.total - view + 30; if (to < 0) to = 0; }
   tween_to(&W.sy, to, 0.3f, EASE_OUT); tween_tick(&W.sy, dt); timer_tick(&W.fade, dt); nudge_tick(&W.nudge, dt); covers_pump(); }
-static void wall_hit(int sec, int idx) { topNav.active = 0; if (sec < 0) { W.pill = 1; return; } W.pill = 0; W.sec = sec; W.idx = idx; }
+static void wall_hit(int sec, int idx) { topNav.active = 0; W.still = 0; if (sec < 0) { W.pill = 1; return; } W.pill = 0; W.sec = sec; W.idx = idx; }
 static int wall_origin(float *x, float *y) { if (topNav.active) return 0; if (W.pill) { *x = mir(W.px, W.pw) + W.pw / 2; *y = WTOP + 24 - W.sy.v; return 1; } int r = row_at(W.sec, W.idx); if (r < 0) return 0;
   const WRow *w = &W.row[r]; *x = mir(col_x(w, W.idx - w->first), w->w) + w->w / 2; *y = WTOP + w->y - W.sy.v + w->h / 2; return 1; }
 static void wall_draw(void) {
