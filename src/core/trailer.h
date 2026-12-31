@@ -17,6 +17,7 @@ typedef struct {
   char mime[32];       /* "application/x-mpegurl" or "video/mp4" */
   char name[128];      /* the clip's own name ("Official Trailer"); "Trailer" when unknown */
   int  runtime;        /* seconds, 0 = unknown */
+  char lang[8];        /* what it is in, as trlang.h's tags ("it"); "" = not known */
   char source[8];      /* "imdb", "youtube", "addon" or "apple" (its page on Apple TV: the ones dubbed in a language) */
   TrailerSub subs[TRAILER_MAX_SUBS]; int nsubs;
 } Trailer;
@@ -28,6 +29,10 @@ typedef void (*TrailerCb)(const Trailer *t, const char *err, void *ud);
 unsigned trailer_find(const char *imdbId, const char *ytIds, int lowQuality, TrailerCb cb, void *ud);
 /* the same from a title's metadata (meta may be NULL: then the id alone) */
 unsigned trailer_find_meta(const cJSON *meta, const char *id, int lowQuality, TrailerCb cb, void *ud);
+/* the same title's trailer in that one language (a tag, "en"), or none: for the viewer to change to while one plays. Full quality */
+unsigned trailer_find_lang(const char *imdbId, const char *tag, TrailerCb cb, void *ud);
+/* the language the title was made in, from the weekly list ("" not known: most often English); never called back inside the call */
+void     trailer_orig_lang(const char *imdbId, void (*cb)(const char *tag, void *ud), void *ud);
 void     trailer_cancel(unsigned tok);   /* its callback never runs */
 void     trailer_tick(void);             /* once a frame: deadlines and retries */
 

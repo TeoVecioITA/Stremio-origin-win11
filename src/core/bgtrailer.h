@@ -42,6 +42,7 @@ void bgt_key(void);                 /* any key or pointer action: it stops at on
 void bgt_now(void);                 /* the next tick decides at once (not on its one-second beat): the Appearance studio's preview starts without the rest delay */
 void bgt_release_now(void);         /* the player is about to load: hidden and unloaded now, no fade */
 const Trailer *bgt_handoff(void);   /* the player takes the one playing as it plays (what it is: url is the one loaded): nothing hidden or let go; NULL when none shows */
+void bgt_handed_now(const Trailer *t);   /* the player changed it for another of the same title (its language): that one from here on */
 void bgt_handed_end(int back);      /* back: the player gave it back, still playing, until a key (the Back that left the player is not one); else it is over (none starts again until a key) */
 int  bgt_halt(void);                /* Back while it shows: stopped where it is (1: done); the backend covers and pauses it */
 int  bgt_go_on(void);               /* Back again: it shows on from there */

@@ -40,6 +40,11 @@ int trl_match(const char *tag, const char *want) {
   if (!strcasecmp(want, "pt-BR")) return !strcasecmp(r, "BR") ? 2 : 1;
   return 2;
 }
+const char *trl_tag(const char *t) { const char *b = ""; int best = 0; for (size_t i = 0; t && i < sizeof L / sizeof *L; i++) { int m = trl_match(t, L[i].tag); if (m > best) { best = m; b = L[i].tag; } } return b; }
+int trl_alts(char want[][8], int nwant, const char *orig, char out[TRL_ALT][8]) {
+  int n = 0; for (int i = 0; i < nwant + 2; i++) { const char *v = trl_tag(i < nwant ? want[i] : i == nwant ? orig : "en"); if (i < nwant && !strcmp(want[i], TRL_ORIG)) continue;
+    int dup = !*v || n >= TRL_ALT; for (int k = 0; k < n; k++) dup |= !strcmp(out[k], v); if (!dup) snprintf(out[n++], 8, "%s", v); }
+  return n; }
 
 /* ---- the page ---- */
 int trl_page_trailer(const char *html, char *out, size_t cap) {
@@ -86,6 +91,12 @@ int trl_list_find(const char *list, const char *key, int show, const char *store
       if (il && il <= 40 && id[il] == ' ') for (const char *c = id + il + 1; c + 2 <= e; c += 2) if (!strncmp(c, store, 2)) { snprintf(out[n++], 64, "umc.cmc.%.*s", (int)il, id); break; } }
     p = e + strspn(e, "\r\n"); }
   return n; }
+int trl_list_orig(const char *list, const char *imdb, char out[8]) {
+  size_t kl = strlen(imdb); out[0] = 0;
+  for (const char *p = kl && list ? list : ""; *p; ) { const char *e = p + strcspn(p, "\r\n");
+    if (!strncmp(p, imdb, kl) && !strncmp(p + kl, " o ", 3)) { char t[8]; snprintf(t, sizeof t, "%.*s", (int)(e - p - kl - 3), p + kl + 3); snprintf(out, 8, "%s", trl_tag(t)); return out[0] != 0; }
+    p = e + strspn(e, "\r\n"); }
+  return 0; }
 /* one of the names in a page's "director" list (or in ours, by commas) */
 static int same_people(const char *p, const char *end, const char *want) {
   static const char K[] = "\"name\""; char a[82], b[82], nm[256];

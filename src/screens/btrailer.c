@@ -21,6 +21,7 @@
 #include "ui/text.h"
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 
 /* own = the decoder holds the trailer (the player takes it over the moment it opens) */
 static double castHold; /* until when a phone's play is awaited (no trailer meanwhile) */
@@ -31,8 +32,7 @@ static struct { int own, under, live, backing, held, resumes, byKey, quiet, endF
    rests on (it grows into a 16:9 card once the trailer plays; the page stays as it is) */
 __attribute__((weak)) void video_plane_again(void) {}
 static int card_mode(void) { return (!home_rows_only() && !strcmp(store_get("trailerPlace", "bg"), "card")) || board_bg_hidden() || board_shelf_card(); } /* (a rows-only face: "In the poster" synced from the LG TV is kept, not applied) */ /* (Unfold has no backdrop to play behind: its trailer is always in its unit's picture, whatever Where says) */
-/* the page frames the video 2.5% larger around (960, 400) inside 1920x799, cover-cropped: the picture zooms
-   to exactly that framing as it fades off */
+/* behind the page: core/trzoom.c's tz_page */
 static void place(void) {
   if (card_mode()) { float x, y, w, h; if (!board_trailer_rect(&x, &y, &w, &h)) return; /* the card as it will be grown (it uncovers the picture as it grows), always filled: */
     int vw = video_width(), vh = video_height(); if (!vw || !vh) { video_set_window(x, y, w, h); return; }
@@ -45,14 +45,11 @@ static void place(void) {
   int vw = video_width(), vh = video_height(); if (!vw || !vh) { fprintf(stderr, "[btr] place: no picture size yet, window 0,0 1920x799\n"); video_set_window(0, 0, SB_W, 799); return; }
   /* a TV whose plane takes the whole screen only (webOS 3/4): the picture fills it and the box shows its top part */
   if (!video_partial_plane()) { fprintf(stderr, "[btr] place: %dx%d on the whole screen (this TV places the plane full-screen only)\n", vw, vh); video_set_window(0, 0, SB_W, SB_H); return; }
-  float bx = -24, by = -10, bw = 1968, bh = 819, k = bw / vw > bh / vh ? bw / vw : bh / vh;
-  float Vw = vw * k, Vh = vh * k, Vx = bx + (bw - Vw) / 2, Vy = by + (bh - Vh) / 2;
-  float x0 = Vx > 0 ? Vx : 0, y0 = Vy > 0 ? Vy : 0, x1 = Vx + Vw < SB_W ? Vx + Vw : SB_W, y1 = Vy + Vh < by + bh ? Vy + Vh : by + bh;
-  if (x1 <= x0 || y1 <= y0) return;
-  int sx = (int)((x0 - Vx) / k), sy = (int)((y0 - Vy) / k), sw = (int)((x1 - x0) / k), sh = (int)((y1 - y0) / k);
-  int crop = video_set_crop(sx, sy, sw, sh, x0, y0, x1 - x0, y1 - y0);
-  fprintf(stderr, "[btr] place: %dx%d, %s %d,%d %dx%d -> %.0f,%.0f %.0fx%.0f\n", vw, vh, crop ? "crop" : "no crop on this TV: window", sx, sy, sw, sh, x0, y0, x1 - x0, y1 - y0);
-  if (!crop) video_set_window(x0, y0, x1 - x0, y1 - y0);
+  TzGeom g = tz_page(vw, vh); float f[4], d[4]; if (!tz_cut(&g, vw, vh, f, d)) return; /* (the very framing the zoom to full screen starts from) */
+  int sx = (int)lroundf(f[0]), sy = (int)lroundf(f[1]), sw = (int)lroundf(f[2]), sh = (int)lroundf(f[3]); if (sx + sw > vw) sw = vw - sx; if (sy + sh > vh) sh = vh - sy;
+  int crop = video_set_crop(sx, sy, sw, sh, d[0], d[1], d[2], d[3]);
+  fprintf(stderr, "[btr] place: %dx%d, %s %d,%d %dx%d -> %.0f,%.0f %.0fx%.0f\n", vw, vh, crop ? "crop" : "no crop on this TV: window", sx, sy, sw, sh, d[0], d[1], d[2], d[3]);
+  if (!crop) video_set_window(d[0], d[1], d[2], d[3]);
 }
 static void h_load(const char *url, const char *mime, const char *titleId, void *ud) {
   (void)mime; (void)titleId; (void)ud; if (player_open()) return;
@@ -113,11 +110,12 @@ int btr_back(int repeat) {
   place(); video_play(); video_set_volume(vol_set(), 700);
   if (card_mode()) tween_to(&B.card, 1, 0.5f, EASE_CSS_EASE); else { tween_to(&B.cover, 0, 0.6f, EASE_STD); tween_to(&B.zoom, 1.025f, 0.6f, EASE_STD); tween_to(&B.melt, 1, 0.6f, EASE_CSS_EASE); }
   return 1; }
+void btr_handed_now(const Trailer *t) { if (B.handed) bgt_handed_now(t); }
 int btr_can_return(const char *id) { return B.handed && id && !strcmp(id, bgt_last_title()) && app_is_board(SCR); }
-int btr_take_back(const char *id) { if (!btr_can_return(id)) return 0;
+int btr_take_back(const char *id, int landed) { if (!btr_can_return(id)) return 0;
   B.handed = 0; B.own = 1; B.live = 1; B.under = 1; B.backing = 0; B.held = 0; B.quiet = 0; B.byKey = 0; B.endFade = 0; B.pauseAt = 0; B.holdGen = 0; B.coverAt = 0; B.swPh = 0; B.shownCard = card_mode(); B.resumes = 0; bgt_handed_end(1);
   if (!B.back) { btr_return_begin(); if (!card_mode()) { tween_set(&B.melt, 0); tween_to(&B.melt, 1, 0.5f, EASE_CSS_EASE); } } B.back = 0; B.reAt = app_now(); B.reN = 0;
-  place(); if (video_state() == VID_PAUSED) video_play(); fprintf(stderr, "[btr] back on Home, playing on\n"); return 1; }
+  if (!landed) place(); if (video_state() == VID_PAUSED) video_play(); fprintf(stderr, "[btr] back on Home, playing on\n"); return 1; }
 #define HINT_S 7.0
 void btr_hint_draw(void) {
   float a = B.hint.v; if (a <= 0.01f) return; const char *s = T("Full screen"); float ic = 24, h = 52, y = SB_H - 48 - h;
