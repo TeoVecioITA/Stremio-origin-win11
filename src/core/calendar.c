@@ -22,6 +22,8 @@
 #define BACK_DAYS 62             /* the window kept: two months back ... */
 #define AHEAD_DAYS 400           /* ... a year and a bit ahead */
 #define INFLIGHT 4               /* film dates asked at once */
+#define MAXOWN 80                /* series no calendar catalog knows (an anime under its own number), asked of their own addon */
+#define OWN_PAR 3                /* of those, at once */
 
 static double iso_time(const char *s) { /* "2026-11-02T10:00:00.000Z" or "2026-11-02" -> seconds (UTC); 0 when it isn't one */
   if (!s || !*s) return 0; struct tm tm; memset(&tm, 0, sizeof tm);
@@ -66,7 +68,8 @@ static void dates_pump(void) {
 /* ---- episodes: the addons' calendar catalogs ---- */
 static struct { int busy, pending, gotAny; double at, retryAt; Arr tmp; } S;
 static int ser_eligible(const cJSON *it) {
-  if (strcmp(js_str(it, "type", ""), "series") || js_bool(it, "temp", 0) || !*js_str(it, "_id", "")) return 0;
+  const char *ty = js_str(it, "type", ""); if (strcmp(ty, "series") && (strncmp(ty, "anime", 5) || strstr(ty, "movie"))) return 0; /* (AIOMetadata's and Kitsu's: "anime", "anime.series") */
+  if (js_bool(it, "temp", 0) || !*js_str(it, "_id", "")) return 0;
   if (*js_str(js_obj(it, "behaviorHints"), "defaultVideoId", "")) return 0; /* a single-video title */
   if (!js_bool(it, "removed", 0)) return 1;
   const cJSON *st = js_obj(it, "state"); /* out of the Library: only one watched before (its new seasons) */
@@ -77,25 +80,62 @@ static void ep_label(CalEnt *c, const cJSON *v) {
   int generic = !*t || !strncmp(t, "Episode ", 8) || !strncmp(t, "Episodio ", 9) || !strcmp(t, "TBA");
   if (generic) snprintf(c->sub, sizeof c->sub, "%s", se); else snprintf(c->sub, sizeof c->sub, "%s \xc2\xb7 %s", se, t);
 }
+/* the series asked about; known: a calendar catalog has its episodes */
+static struct { char id[SB_ID], type[16]; int known; } P[MAXSER]; static int nP;
+static void meta_take(const cJSON *m, const char *id, const char *type, Arr *to);
 static void ser_take(const cJSON *metas) {
   const cJSON *m;
   cJSON_ArrayForEach(m, metas) {
-    const char *id = js_str(m, "id", js_str(m, "imdb_id", "")); if (!*id) continue;
-    const cJSON *l = lib_get(id); const char *nm = js_str(m, "name", l ? js_str(l, "name", "") : ""), *po = js_str(m, "poster", "");
-    if (!*po && l) po = js_str(l, "poster", "");
-    const cJSON *v;
-    cJSON_ArrayForEach(v, js_arr(m, "videos")) {
-      double r; int air = air_time(js_str(v, "released", js_str(v, "firstAired", "")), &r); if (!in_window(r)) continue;
-      int s = (int)js_num(v, "season", -1), e = (int)js_num(v, "episode", js_num(v, "number", -1)); if (s <= 0 || e < 0) continue; /* (specials: not on the calendar) */
-      CalEnt *c = arr_add(&S.tmp); if (!c) return;
-      snprintf(c->id, sizeof c->id, "%s", id); snprintf(c->type, sizeof c->type, "series"); snprintf(c->name, sizeof c->name, "%s", nm); snprintf(c->poster, sizeof c->poster, "%s", po);
-      const char *vid = js_str(v, "id", ""); if (*vid) snprintf(c->videoId, sizeof c->videoId, "%s", vid); else snprintf(c->videoId, sizeof c->videoId, "%s:%d:%d", id, s, e);
-      c->kind = CAL_EP; c->s = s; c->e = e; c->ymd = air_ymd(r, air); c->at = r; c->air = air; ep_label(c, v);
-    }
+    const char *id = js_str(m, "id", js_str(m, "imdb_id", "")), *im = js_str(m, "imdb_id", ""); int i = 0, k = nP;
+    for (; i < nP && strcmp(P[i].id, id); i++) if (*im && !strcmp(P[i].id, im)) k = i;
+    if (i == nP) i = k; /* (answered under another number of the same title) */
+    const cJSON *v = js_arr(m, "videos"); if (i == nP || !v || !v->child) continue; P[i].known = 1; meta_take(m, P[i].id, P[i].type, &S.tmp); }
+}
+static void meta_take(const cJSON *m, const char *id, const char *type, Arr *to) {
+  const cJSON *l = lib_get(id); const char *nm = js_str(m, "name", l ? js_str(l, "name", "") : ""), *po = js_str(m, "poster", "");
+  if (!*po && l) po = js_str(l, "poster", "");
+  const cJSON *v;
+  cJSON_ArrayForEach(v, js_arr(m, "videos")) {
+    double r; int air = air_time(js_str(v, "released", js_str(v, "firstAired", "")), &r); if (!in_window(r)) continue;
+    int s = (int)js_num(v, "season", 1), e = (int)js_num(v, "episode", js_num(v, "number", -1)); if (s <= 0 || e < 0) continue; /* (specials: not on the calendar) */
+    CalEnt *c = arr_add(to); if (!c) return;
+    snprintf(c->id, sizeof c->id, "%s", id); snprintf(c->type, sizeof c->type, "%s", type); snprintf(c->name, sizeof c->name, "%s", nm); snprintf(c->poster, sizeof c->poster, "%s", po);
+    const char *vid = js_str(v, "id", ""); if (*vid) snprintf(c->videoId, sizeof c->videoId, "%s", vid); else snprintf(c->videoId, sizeof c->videoId, "%s:%d:%d", id, s, e);
+    c->kind = CAL_EP; c->s = s; c->e = e; c->ymd = air_ymd(r, air); c->at = r; c->air = air; ep_label(c, v);
   }
 }
+
+/* ---- the ones no calendar catalog knows: their own page's episodes, from the addon that has it ---- */
+static struct { char id[SB_ID], type[16]; double at; int on, busy; } O[MAXOWN]; static int nO, oBusy; static Arr OE;
+static void own_drop(const char *id) { int k = 0; for (int i = 0; i < OE.n; i++) if (strcmp(OE.v[i].id, id)) OE.v[k++] = OE.v[i]; if (k != OE.n) seChanged = 1; OE.n = k; }
+static void own_list(void) { /* after the calendar catalogs' answers */
+  for (int i = 0; i < nO; i++) O[i].on = 0;
+  for (int i = 0; i < nP; i++) { if (P[i].known) continue; int k = 0; while (k < nO && strcmp(O[k].id, P[i].id)) k++;
+    if (k == nO) { if (nO == MAXOWN) { for (k = 0; k < nO && (O[k].on || O[k].busy); k++) { } if (k == nO) break; own_drop(O[k].id); } else nO++; memset(&O[k], 0, sizeof O[k]); snprintf(O[k].id, sizeof O[k].id, "%s", P[i].id); snprintf(O[k].type, sizeof O[k].type, "%s", P[i].type); }
+    O[k].on = 1; }
+  for (int i = 0; i < nO; i++) if (!O[i].on) own_drop(O[i].id); /* (out of the Library, or in a catalog now) */
+}
+typedef struct { char id[SB_ID], type[16]; int nth; } OwnAsk;
+static void on_own(int st, const unsigned char *b, size_t n, void *ud);
+static int own_get(OwnAsk *q) { /* the nth addon that has such a page */
+  cJSON *a = sb_addons(); const cJSON *ad; int k = 0;
+  if (a) cJSON_ArrayForEach(ad, a) { if (!sb_addon_on(ad) || !addon_serves(ad, "meta", q->type, q->id) || k++ < q->nth) continue;
+    char base[SB_ADDON_BASE], aq[SB_ADDON_Q], url[SB_ADDON_REQ]; addon_base(ad, base, sizeof base); addon_query(ad, aq, sizeof aq); addon_url(url, sizeof url, base, "meta", q->type, q->id, NULL); addon_q_add(url, sizeof url, aq);
+    oBusy++; net_get(url, on_own, q); return 1; }
+  return 0; }
+static void on_own(int st, const unsigned char *b, size_t n, void *ud) {
+  (void)n; OwnAsk *q = ud; oBusy--; int i = 0; while (i < nO && strcmp(O[i].id, q->id)) i++;
+  cJSON *j = st == 200 ? net_json(b) : NULL; const cJSON *m = js_obj(j, "meta"), *v = js_arr(m, "videos");
+  if (i < nO && v && v->child) { own_drop(q->id); if (O[i].on) { meta_take(m, q->id, q->type, &OE); seChanged = 1; } }
+  else if (i < nO && O[i].on) { q->nth++; if (own_get(q)) { net_json_free(j); return; } } /* (this one had nothing: the next) */
+  if (i < nO) O[i].busy = 0;
+  net_json_free(j); free(q); }
+static void own_pump(void) {
+  for (int i = 0; i < nO && oBusy < OWN_PAR; i++) { if (!O[i].on || O[i].busy || (O[i].at && now_s() - O[i].at < EVERY)) continue;
+    OwnAsk *q = calloc(1, sizeof *q); if (!q) return; snprintf(q->id, sizeof q->id, "%s", O[i].id); snprintf(q->type, sizeof q->type, "%s", O[i].type); O[i].at = now_s(); if (own_get(q)) O[i].busy = 1; else free(q); } }
+
 static void ser_finish(void) {
-  S.busy = 0;
+  S.busy = 0; own_list();
   if (!S.gotAny) { free(S.tmp.v); memset(&S.tmp, 0, sizeof S.tmp); S.retryAt = now_s() + 1800; fprintf(stderr, "[calendar] no answer: asked again in 30 min\n"); return; }
   free(SE.v); SE = S.tmp; memset(&S.tmp, 0, sizeof S.tmp); S.at = now_s(); seChanged = 1;
   fprintf(stderr, "[calendar] %d episodes in the window\n", SE.n);
@@ -110,11 +150,17 @@ static int cmp_pick(const void *a, const void *b) {
   if (rx != ry) return rx - ry; /* the Library's own first */
   double tx = iso_time(js_str(x, "_mtime", "")), ty = iso_time(js_str(y, "_mtime", "")); return tx < ty ? 1 : tx > ty ? -1 : 0;
 }
-static void ser_ask(void) {
-  cJSON *lib = store_node("lib"); if (!cJSON_IsObject(lib)) return;
-  static const cJSON *picks[2048]; int n = 0; const cJSON *it;
+static const cJSON *picks[2048];
+static int ser_pick(unsigned *h) { /* who is asked about, and a number that changes with them */
+  cJSON *lib = store_node("lib"); int n = 0; const cJSON *it; *h = 2166136261u; if (!cJSON_IsObject(lib)) return -1;
   cJSON_ArrayForEach(it, lib) if (n < 2048 && ser_eligible(it)) picks[n++] = it;
   qsort(picks, (size_t)n, sizeof picks[0], cmp_pick); if (n > MAXSER) n = MAXSER;
+  for (int i = 0; i < n; i++) { unsigned k = 2166136261u; for (const char *p = js_str(picks[i], "_id", ""); *p; p++) k = (k ^ (unsigned char)*p) * 16777619u; *h += k * 31 + 7; } /* (in any order: watching one moves it up) */
+  return n; }
+static unsigned pickHash;
+static void ser_ask(void) {
+  unsigned h; int n = ser_pick(&h); if (n < 0) return; pickHash = h;
+  nP = n; memset(P, 0, sizeof P); for (int i = 0; i < n; i++) { snprintf(P[i].id, sizeof P[i].id, "%s", js_str(picks[i], "_id", "")); snprintf(P[i].type, sizeof P[i].type, "%s", js_str(picks[i], "type", "")); }
   free(S.tmp.v); memset(&S.tmp, 0, sizeof S.tmp); S.pending = 1; S.gotAny = 0; S.busy = 1;
   cJSON *a = sb_addons(); const cJSON *ad;
   if (a && n) cJSON_ArrayForEach(ad, a) { if (!sb_addon_on(ad)) continue; char base[SB_ADDON_BASE], aq[SB_ADDON_Q]; addon_base(ad, base, sizeof base); addon_query(ad, aq, sizeof aq);
@@ -190,8 +236,8 @@ static void sagas_build(void) {
 static int cmp_key(const void *a, const void *b) { const CalEnt *x = a, *y = b; if (x->ymd != y->ymd) return x->ymd < y->ymd ? -1 : 1; int c = strcmp(x->id, y->id); if (c) return c; if (x->kind != y->kind) return x->kind - y->kind; if (x->s != y->s) return x->s - y->s; return x->e - y->e; }
 static int cmp_show(const void *a, const void *b) { const CalEnt *x = a, *y = b; if (x->ymd != y->ymd) return x->ymd < y->ymd ? -1 : 1; if (x->kind != y->kind) return x->kind - y->kind; int c = strcasecmp(x->name, y->name); if (c) return c; if (x->s != y->s) return x->s - y->s; return x->e - y->e; }
 static void merge(void) {
-  ALL.n = 0; Arr *src[3] = { &SE, &FE, &GE };
-  for (int s = 0; s < 3; s++) for (int i = 0; i < src[s]->n; i++) { CalEnt *c = arr_add(&ALL); if (!c) break; *c = src[s]->v[i]; }
+  ALL.n = 0; Arr *src[4] = { &SE, &OE, &FE, &GE };
+  for (int s = 0; s < 4; s++) for (int i = 0; i < src[s]->n; i++) { CalEnt *c = arr_add(&ALL); if (!c) break; *c = src[s]->v[i]; }
   if (!ALL.n) { if (allHash) { allHash = 0; ver++; } return; }
   qsort(ALL.v, (size_t)ALL.n, sizeof *ALL.v, cmp_key);
   int o = 1; for (int i = 1; i < ALL.n; i++) { const CalEnt *p = &ALL.v[o - 1], *c = &ALL.v[i]; if (c->ymd == p->ymd && !strcmp(c->id, p->id) && c->s == p->s && c->e == p->e && (c->kind == p->kind || c->kind != CAL_EP)) continue; ALL.v[o++] = *c; } ALL.n = o; /* (two addons, or a film both saved and next) */
@@ -201,13 +247,13 @@ static void merge(void) {
 }
 
 static unsigned seenLib; static double nextBuild; static int started;
-void cal_start(void) {
-  started = 1; nextBuild = 0;
-  if (!S.busy && sb_signed_in() && now_s() >= S.retryAt && (!S.at || now_s() - S.at > EVERY || (seenLib != lib_version() && now_s() - S.at > 60))) { seenLib = lib_version(); ser_ask(); }
-}
+static void ser_look(void) { /* asked when it is time, and as soon as a series comes in or goes */
+  if (S.busy || !sb_signed_in() || now_s() < S.retryAt) return; unsigned h; int lib = seenLib != lib_version(); if (S.at && now_s() - S.at <= EVERY && !lib) return;
+  seenLib = lib_version(); if (S.at && now_s() - S.at <= EVERY && (ser_pick(&h) < 0 || h == pickHash)) return; ser_ask(); }
+void cal_start(void) { started = 1; nextBuild = 0; ser_look(); }
 void cal_tick(void) {
   if (!started) return; dates_pump();
-  if (now_s() < nextBuild && !fChanged) return; nextBuild = now_s() + 1; fChanged = 0;
+  if (now_s() < nextBuild && !fChanged) return; nextBuild = now_s() + 1; fChanged = 0; ser_look(); own_pump();
   films_build(); sagas_build();
   unsigned h = 2166136261u; Arr *src[2] = { &FE, &GE }; /* (merged again only when something moved: a few thousand entries) */
   for (int s = 0; s < 2; s++) for (int i = 0; i < src[s]->n; i++) { const CalEnt *c = &src[s]->v[i]; h = (h ^ (unsigned)c->ymd) * 16777619u; for (const char *p = c->id; *p; p++) h = (h ^ (unsigned char)*p) * 16777619u; }
@@ -215,5 +261,5 @@ void cal_tick(void) {
 }
 int cal_entries(const CalEnt **out) { *out = ALL.v; return ALL.n; }
 const CalEnt *cal_next(double now) { const CalEnt *b = NULL; for (int i = 0; i < ALL.n; i++) { const CalEnt *c = &ALL.v[i]; if (c->kind == CAL_EP && air_coming(c->at, c->air, now) && (!b || c->at < b->at)) b = c; } return b; }
-int cal_busy(void) { return S.busy; }
+int cal_busy(void) { return S.busy || oBusy; }
 unsigned cal_version(void) { return ver; }
