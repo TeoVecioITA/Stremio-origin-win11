@@ -192,6 +192,7 @@ static void show_osd(int keepFocus);
 static void paint_prompt(void);
 static void hide_osd(void);
 static void render_tray(int fresh);
+static void aud_dly_row(void);
 static void tray_origin(void);
 static double now_(void) { return app_now(); }
 /* where a looping motion (a spinner, the loading line) is in its turn: worked out in double precision, as a float clock
@@ -1038,10 +1039,10 @@ static void auto_audio(void) {
   if (pick >= 0) { P.autoAudDone = 1; set_audio(ts[pick].idx); fprintf(stderr, "[audio] %s track chosen: %s (%d of %d)\n", want, ts[pick].lang, pick + 1, n); }
 }
 /* the sound moved against the picture (the audio menu's Delay): kept for the title, its other episodes included, while the app runs */
-#define AD_MAX 2.0
-#define AD_STEP 0.05
-static struct { char id[SB_ID]; double s, at; } AD; /* at: last changed */
-static void conv_go(const char *url, int ord, int flags) { hls_conv_delay(AD.s); P.dts.shifted = AD.s; hls_conv_start(url, ord, flags); }
+#define SHF_MAX 2.0
+#define SHF_STEP 0.05
+static struct { char id[SB_ID]; double s, at; } SHF; /* at: last changed */
+static void conv_go(const char *url, int ord, int flags) { hls_conv_delay(SHF.s); P.dts.shifted = SHF.s; hls_conv_start(url, ord, flags); }
 /* No track this TV plays: the file is converted on the TV itself (video copied, the sound as Dolby Digital 5.1) and
    played from a local HLS stream through the same pipeline, from the same moment; the subtitles still read the file.
    Not for a stream that isn't a plain http file, nor HEVC where this TV showed it can't play it from HLS. tvIdx: the
@@ -1137,26 +1138,26 @@ static int shift_can(void) {
   char vc[32] = ""; int hevc = mkv_video_codec(mkv, vc, sizeof vc) ? strstr(vc, "HEVC") != NULL : has_word(P.sname, "hevc") || has_word(P.sname, "x265") || has_word(P.sname, "h265");
   return !(hevc && best_learned("hlsHevcOk") == 0 && !best_tv_lacks_dts()); }
 static void shift_off(const char *why) { /* the file as it is, from here */
-  if (why) { fprintf(stderr, "[audio] the sound can't be moved here: %s\n", why); P.dts.shiftNo = 1; AD.s = 0; toast(T("This video’s sound can’t be moved"), 4000, NULL); }
+  if (why) { fprintf(stderr, "[audio] the sound can't be moved here: %s\n", why); P.dts.shiftNo = 1; SHF.s = 0; toast(T("This video’s sound can’t be moved"), 4000, NULL); }
   double at = P.live ? video_time() : P.lastPos > 1 ? P.lastPos : P.dts.convAt; video_unload(); hls_conv_stop(); P.dts.conv = 0; P.dts.shift = 0; P.dts.copyA = 0;
   P.startAt = at > 1 ? at : P.startAt; P.live = 0; P.liveT0 = 0; P.didResume = 0; P.curAud = -1; P.autoAudDone = 0; P.infoKey[0] = 0; video_load(play_url()); }
 static void shift_tick(void) {
-  double now = P.dts.conv ? P.dts.shifted : 0; if (fabs(AD.s - now) < 0.001 || P.dts.conv == 1 || !P.live || P.failed || P.ended || paused() || P.seekT >= 0 || video_state() != VID_PLAYING) return;
-  if (P.mode == 4 && now_() - AD.at < 1.5) return; /* (still being set) */
+  double now = P.dts.conv ? P.dts.shifted : 0; if (fabs(SHF.s - now) < 0.001 || P.dts.conv == 1 || !P.live || P.failed || P.ended || paused() || P.seekT >= 0 || video_state() != VID_PLAYING) return;
+  if (P.mode == 4 && now_() - SHF.at < 1.5) return; /* (still being set) */
   if (P.mode == 8 || !shift_can()) return;
   if (P.dts.conv == 2) {
-    if (P.dts.shift && AD.s == 0) { fprintf(stderr, "[audio] delay 0: the file as it is\n"); shift_off(NULL); return; }
+    if (P.dts.shift && SHF.s == 0) { fprintf(stderr, "[audio] delay 0: the file as it is\n"); shift_off(NULL); return; }
     double at = video_time(); int fl = conv_flags(P.dts.convOrd); if (P.dts.copyA) fl |= HC_COPYAUDIO; P.dts.conv = 1; P.dts.convAt = at; P.dts.convT0 = now_(); video_unload(); P.live = 0; P.liveT0 = 0; conv_go(P.url, P.dts.convOrd, fl);
-    fprintf(stderr, "[audio] delay %+.2f s: again from %.0f s\n", AD.s, at); return; }
+    fprintf(stderr, "[audio] delay %+.2f s: again from %.0f s\n", SHF.s, at); return; }
   if (mkv && !mkv_listed(mkv) && mkv_state(mkv) != MKV_FALLBACK) return; /* (the file's tracks first) */
   if (!P.dts.dvTried && dv7_wanted()) return; /* (its picture is about to be converted: the delay goes with it) */
   VidTrack ts[16]; int n = aud_list(ts, 16); if (!n) return; int cur = P.curAud >= 0 ? P.curAud : video_audio_current(), ci = 0; for (int i = 0; i < n; i++) if (ts[i].idx == cur) ci = i;
   if (aud_bad(&ts[ci])) return; /* (converted by itself, or another track taken: dts_tick) */
   MkvAudio ma[16]; int m = mkv_audio_tracks(mkv, ma, 16), ord = m && ci >= m ? 0 : ci;
-  if (m && !aud_copyable(ma[ord].codec)) { P.dts.shiftNo = 1; AD.s = 0; fprintf(stderr, "[audio] no delay for %s\n", ma[ord].codec); toast(T("This video’s sound can’t be moved"), 4000, NULL); return; }
+  if (m && !aud_copyable(ma[ord].codec)) { P.dts.shiftNo = 1; SHF.s = 0; fprintf(stderr, "[audio] no delay for %s\n", ma[ord].codec); toast(T("This video’s sound can’t be moved"), 4000, NULL); return; }
   P.dts.conv = 1; P.dts.shift = 1; P.dts.convOrd = ord; P.dts.dv = 0; P.dts.dvTried = 1; P.dts.copyA = 1; P.dts.convT0 = now_(); P.dts.convAt = video_time();
   conv_pics(); conv_go(P.url, ord, (mkv_has_index(mkv) == 0 ? HC_NOINDEX : 0) | HC_COPYAUDIO); toast(T("Moving the sound…"), 2500, NULL);
-  fprintf(stderr, "[audio] delay %+.2f s: track %d (%s) through the converter, copied, from %.0f s\n", AD.s, ord, m ? ma[ord].codec : ts[ci].codec, P.dts.convAt); }
+  fprintf(stderr, "[audio] delay %+.2f s: track %d (%s) through the converter, copied, from %.0f s\n", SHF.s, ord, m ? ma[ord].codec : ts[ci].codec, P.dts.convAt); }
 /* while converting: the stream once it is ready, then whether the TV plays it (HEVC in HLS: learned once) */
 static void dts_conv_tick(void) {
   if (P.dts.conv == 1) {
@@ -1983,7 +1984,7 @@ static void tray_data(void) {
     srcs_begin(t.kind == 5 ? P.tray.epvid : P.vid); src_tabs(); src_rows();
   }
 }
-static void aud_dly_row(void) { if (!shift_can()) return; TItem *x = add_item(P.tray.row, &P.tray.n, MAXROW, 4); if (!x) return; snprintf(x->lb, 200, "%s", T("Audio delay")); snprintf(x->u, 1024, "audly"); x->i = -7; char v[24]; snprintf(v, sizeof v, "%s%.2f", AD.s > 0 ? "+" : "", AD.s); snprintf(x->sub, 120, "%s", T1("{n} s", "n", v)); }
+static void aud_dly_row(void) { if (!shift_can()) return; TItem *x = add_item(P.tray.row, &P.tray.n, MAXROW, 4); if (!x) return; snprintf(x->lb, 200, "%s", T("Audio delay")); snprintf(x->u, 1024, "audly"); x->i = -7; char v[24]; snprintf(v, sizeof v, "%s%.2f", SHF.s > 0 ? "+" : "", SHF.s); snprintf(x->sub, 120, "%s", T1("{n} s", "n", v)); }
 static void render_tray(int fresh) {
   if (!P.tray.kind) return;
   if (src_tray()) { if (fresh) SR.idx = -1; int z = P.tray.zone; tray_data(); P.tray.zone = !fresh && z == 1 ? 1 : 0; return; } /* the sources: their own list (on the tabs: they keep it) */ char keepU[1024] = ""; char keepLb[200] = ""; int keepK = -1;
@@ -2122,7 +2123,7 @@ static void live_card_draw(void);
 #define DLY_STEP 0.25
 static void dly_open(void) { close_tray(); P.osd = 0; P.mode = 4; P.dlyF = 0; P.dlyAud = 0; mo_set(&P.dlyR, 0); mo_to(&P.dlyA, 1, .28f, C_OUT, 0); }
 static void dly_close(void) { P.mode = 0; mo_to(&P.dlyA, 0, .2f, C_EASE, 0); }
-static void dly_change(double d) { if (P.dlyAud) { double a = floor((AD.s + (d > 0 ? AD_STEP : -AD_STEP)) / AD_STEP + 0.5) * AD_STEP; if (fabs(a) > AD_MAX + 1e-6) { nudge_start(&P.nudge, d > 0 ? K_RIGHT : K_LEFT); return; } AD.s = fabs(a) < 1e-6 ? 0 : a; AD.at = P.dlyAt = now_(); return; } double v = P.subDelay + d; v = floor(v / DLY_STEP + 0.5) * DLY_STEP; if (v > 120) v = 120; if (v < -120) v = -120; P.subDelay = fabs(v) < 1e-6 ? 0 : v; P.dlyAt = now_(); fprintf(stderr, "[subs] delay %+.2f s\n", P.subDelay); }
+static void dly_change(double d) { if (P.dlyAud) { double a = floor((SHF.s + (d > 0 ? SHF_STEP : -SHF_STEP)) / SHF_STEP + 0.5) * SHF_STEP; if (fabs(a) > SHF_MAX + 1e-6) { nudge_start(&P.nudge, d > 0 ? K_RIGHT : K_LEFT); return; } SHF.s = fabs(a) < 1e-6 ? 0 : a; SHF.at = P.dlyAt = now_(); return; } double v = P.subDelay + d; v = floor(v / DLY_STEP + 0.5) * DLY_STEP; if (v > 120) v = 120; if (v < -120) v = -120; P.subDelay = fabs(v) < 1e-6 ? 0 : v; P.dlyAt = now_(); fprintf(stderr, "[subs] delay %+.2f s\n", P.subDelay); }
 static void dly_act(int i) { P.dlyF = i; mo_to(&P.dlyR, (float)i, .18f, C_OUT, 0);
   if (i == 0) dly_change(-DLY_STEP); else if (i == 1) dly_change(DLY_STEP); else if (i == 2) toggle(); else dly_close(); }
 static void dly_key(int k) {
@@ -2381,7 +2382,7 @@ static void prepare(const char *vid, double startAt, int keepSubs) {
   sync_stop(0); memset(&P, 0, sizeof P); sub_reset(); P.subReq = subReq; P.adxReq = adxReq; P.open = 1; P.openedAt = now_(); P.seekT = -1; P.curAud = -1; snprintf(P.curSub, sizeof P.curSub, "off");
   snprintf(P.type, sizeof P.type, "%s", type); snprintf(P.id, sizeof P.id, "%s", id); snprintf(P.vid, sizeof P.vid, "%s", v); if (aud_original_mode()) (void)tmdb_orig_lang(P.id); /* (Original audio: its language on its way while the film loads) */ snprintf(P.name, sizeof P.name, "%s", name); snprintf(P.poster, sizeof P.poster, "%s", poster); snprintf(P.bg, sizeof P.bg, "%s", bg); snprintf(P.logo, sizeof P.logo, "%s", logo);
   kids_check(); /* (a Kids profile: the title's age asked before it plays) */
-  P.meta = meta; P.ext = keep; P.nExt = nkeep; P.adx = keepA; P.nAdx = nkeepA; P.startAt = startAt; if (strcmp(AD.id, P.id)) { snprintf(AD.id, sizeof AD.id, "%s", P.id); AD.s = 0; } aspect_load(); set_status(""); if (!again) plRate = 1; video_set_rate(again ? plRate : 1); /* (the speed: kept for the next episode, 1x for a new title) */
+  P.meta = meta; P.ext = keep; P.nExt = nkeep; P.adx = keepA; P.nAdx = nkeepA; P.startAt = startAt; if (strcmp(SHF.id, P.id)) { snprintf(SHF.id, sizeof SHF.id, "%s", P.id); SHF.s = 0; } aspect_load(); set_status(""); if (!again) plRate = 1; video_set_rate(again ? plRate : 1); /* (the speed: kept for the next episode, 1x for a new title) */
   if (!strcmp(P.type, "series")) { const char *c = strrchr(P.vid, ':'); if (c && c > P.vid) { const char *q = c - 1; while (q > P.vid && *q != ':') q--; if (*q == ':') { P.season = atoi(q + 1); P.episode = atoi(c + 1); } } } /* known from the id, the metadata or not */
   memset(&P.pg.g, 0, sizeof P.pg.g); P.pg.age = 0; P.pg.certAge = -1; P.pg.guideIn = P.pg.certIn = 0; P.pg.asked = 0; P.pg.sess++; P.pg.at = P.pg.askAt = 0; mo_set(&P.pgA, 0); mo_set(&P.pgY, -10);
   mo_set(&P.artA, artWas); mo_set(&P.in, again ? 1 : 0); mo_set(&P.lnA, 1); mo_set(&P.pwA, 0); mo_set(&P.pwF, 0); P.pw.on = 0; mo_set(&P.prB, 104); mo_set(&P.subB, SB_H * pos_pct() / 100.0f); mo_set(&P.ttlX, -30); mo_set(&P.barY, 18); mo_set(&P.btnY, 24); mo_set(&P.topY, -12); mo_set(&P.prY, 20); mo_set(&P.skS, 0); mo_set(&P.ccS, 1);
@@ -4215,7 +4216,7 @@ static void dly_draw(void) {
     else if (i == 2) icon_draw(paused() ? "p_play" : "p_pause", bx[i] + B / 2 - 17, cy - 17, 34, c);
     else text_draw(dn, bx[i] + bw[i] / 2, cy - text_line_height(26) / 2.0f, 26, 700, c, 0, 0, ALIGN_CENTER); }
   /* the delay: large, a small lift when it changes; under it what it means */
-  { char v[32]; double ds = P.dlyAud ? AD.s : P.subDelay; if (ds == 0) snprintf(v, sizeof v, "0.00 s"); else snprintf(v, sizeof v, "%s%.2f s", ds > 0 ? "+" : "\xe2\x88\x92", fabs(ds));
+  { char v[32]; double ds = P.dlyAud ? SHF.s : P.subDelay; if (ds == 0) snprintf(v, sizeof v, "0.00 s"); else snprintf(v, sizeof v, "%s%.2f s", ds > 0 ? "+" : "\xe2\x88\x92", fabs(ds));
     float e = (float)((now_() - P.dlyAt) / 0.22); e = e < 0 ? 0 : e > 1 ? 1 : e; float lift = 6 * (1 - ease_apply(EASE_OUT, e));
     text_draw(v, vx + VW / 2, cy - 30 - lift, 40, 800, WHITE_A(255), -0.4f, 0, ALIGN_CENTER);
     const char *m = P.dlyAud ? ds > 0 ? T("Sound later") : ds < 0 ? T("Sound earlier") : T("Audio delay") : P.subDelay > 0 ? T("Subtitles later") : P.subDelay < 0 ? T("Subtitles earlier") : T("Subtitle delay");
