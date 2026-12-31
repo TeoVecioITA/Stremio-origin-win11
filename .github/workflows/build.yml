@@ -21,6 +21,16 @@ jobs:
         run: |
           SB_ASAN=1 tests/manysubs/run.sh
           for f in build/manysubs/*.log; do echo "--- $f"; tail -5 "$f" | cut -c1-3000; done
+      - name: Subtitles after a jump, pause and jumps on a Samsung
+        if: always()
+        run: |
+          tp() { SB_ASAN=1 bash tests/tizenplayer/run.sh; }; sk() { CFLAGS="-O1 -g -fsanitize=address,undefined" python3 -B tests/mkvseek/run.py; }
+          tp > tp.txt 2>&1 & a=$!; sk > sk.txt 2>&1 & b=$!; r=0; wait $a || r=1; wait $b || r=1; cat tp.txt sk.txt; exit $r
+      - name: The same on the official source (must fail, or the tests prove nothing)
+        if: always()
+        run: |
+          export SB_SRC=/tmp/official/src
+          bash tests/tizenplayer/run.sh > tp0.txt 2>&1 & a=$!; python3 -B tests/mkvseek/run.py > sk0.txt 2>&1 & b=$!; r=0; wait $a && r=1; wait $b && r=1; cat tp0.txt sk0.txt; exit $r
   trailers:
     runs-on: ubuntu-24.04
     steps:

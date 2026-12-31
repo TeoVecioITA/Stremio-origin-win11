@@ -14,6 +14,7 @@ static const char *film;
 struct NetRange { int x; };
 NetRange *net_range_new(void) { return calloc(1, sizeof(NetRange)); }
 void net_range_free(NetRange *r) { free(r); }
+void net_range_stoppable(NetRange *r, int (*stop)(void *), void *ud) { (void)r; (void)stop; (void)ud; }
 int net_range_get(NetRange *r, const char *url, long long start, long len, unsigned char **out, long *got, long long *total, int *st, int ms) {
   (void)r; (void)url; (void)ms; FILE *f = fopen(film, "rb"); if (!f) return NR_NET; fseek(f, 0, SEEK_END); long long size = ftell(f);
   if (total) *total = size; if (st) *st = 206; if (start >= size) { fclose(f); if (st) *st = 416; return NR_HTTP; }
