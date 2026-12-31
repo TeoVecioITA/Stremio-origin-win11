@@ -91,6 +91,13 @@ jobs:
         run: curl -fsSL -m 20 -o v1.json https://raw.githubusercontent.com/TeoVecioITA/tizen/characters/v2.json && build/profpics_test v1.json
       - uses: actions/upload-artifact@v4
         with: { name: picpage, path: build/picpage.html }
+  sound:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -q -y --no-install-recommends ffmpeg
+      - name: The audio delay
+        run: SB_ASAN=1 bash tests/tsshift/run.sh
   package:
     runs-on: ubuntu-24.04
     env:
