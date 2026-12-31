@@ -157,6 +157,7 @@ struct MkvSession {
 static double mono(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 static int net_err(int e) { return e == NR_NET || e == NR_TIMEOUT || e == NR_BUSY; }
 
+static void lock(MkvSession *s); static void unlock(MkvSession *s);
 /* the reader's request in flight is for a place the film has left (or the film is closed) */
 static int stale(MkvSession *s) { lock(s); int r = s->dead || (s->state == MKV_HARVESTING && s->reading != s->generation); unlock(s); return r; }
 static int stop_read(void *ud) { MkvSession *s = ud; return stale(s) && (s->dead || mono() - s->askedAt > STALE_S); } /* (one about to come is waited for: letting it go costs a new connection) */
