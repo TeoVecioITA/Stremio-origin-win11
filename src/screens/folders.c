@@ -13,6 +13,7 @@
 #include "core/keys.h"
 #include "core/taste.h"
 #include "screens/pickcard.h"
+#include "core/hidewatched.h"
 #include "ui/gfx.h"
 #include "ui/glass.h"
 #include "ui/img.h"
@@ -187,10 +188,10 @@ static void *fd_tok(int i) { return (void *)(uintptr_t)(((uintptr_t)(F.gen & 0xf
 static FRow *fd_of(void *ud) { uintptr_t u = (uintptr_t)ud; int i = (int)(u & 1023); return (u >> 10) == (F.gen & 0xfffff) && i < F.nrow ? &F.row[i] : NULL; }
 static void on_frow(ItemList *l, int cached, void *ud) { (void)cached; FRow *r = fd_of(ud); if (!r) { itemlist_free(l); return; }
   if (!r->had) { if (F.flying > 0) F.flying--; } else if (r->items.n && (!l->n || r->items.n > 16 || r->paging || r->col)) { itemlist_free(l); return; } /* (the fresh list after the kept one: only while nobody has moved along it) */
-  itemlist_clear(&r->items); r->items = *l; free(l); int got = r->items.n; r->skipAt = got; r->skipAlt = r->items.total > got ? r->items.total : 0; r->had = 1; taste_hide_list(&r->items); r->more = got > 0;
+  itemlist_clear(&r->items); r->items = *l; free(l); int got = r->items.n; r->skipAt = got; r->skipAlt = r->items.total > got ? r->items.total : 0; r->had = 1; hide_row(&r->items); r->more = got > 0;
   int k[3] = { 0 }; for (int i = 0; i < r->items.n; i++) k[r->items.items[i].shape == 1 ? 1 : r->items.items[i].shape == 2 ? 2 : 0]++; r->shape = k[1] > k[0] && k[1] >= k[2] ? 1 : k[2] > k[0] ? 2 : 0; if (r->col >= r->items.n) r->col = 0; }
 static void on_fpage(ItemList *l, int more, void *ud) { FRow *r = fd_of(ud); if (!r || !r->paging) { itemlist_free(l); return; } r->paging = 0; if (!l) { r->pageAt = app_now() + 10; return; }
-  int got = l->n, add = 0; taste_hide_list(l); Item *g = realloc(r->items.items, (size_t)(r->items.n + l->n + 1) * sizeof *g);
+  int got = l->n, add = 0; hide_row(l); Item *g = realloc(r->items.items, (size_t)(r->items.n + l->n + 1) * sizeof *g);
   if (g) { r->items.items = g; for (int i = 0; i < l->n; i++) { int dup = !l->items[i].id[0]; for (int q = 0; q < r->items.n && !dup; q++) dup = !strcmp(g[q].id, l->items[i].id); if (!dup) g[r->items.n++] = l->items[i], add++; } }
   if (!add && got && r->skipAlt > r->skipAt) { r->skipAt = r->skipAlt; r->skipAlt = 0; r->pageAt = 0; itemlist_free(l); return; } /* (an addon that pages by its own size: from its page's end, next) */
   r->skipAlt = 0; r->skipAt += l->total > got ? l->total : got; if (!got || !add || more == 0 || r->items.n >= 600) r->more = 0; itemlist_free(l); }

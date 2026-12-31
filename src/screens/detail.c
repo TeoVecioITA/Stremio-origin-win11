@@ -1,5 +1,6 @@
 /* The title page: cover art, logo, meta, the facts, the synopsis and the faces, the buttons, seasons and episodes.
    Buttons + seasons + episodes are one block that slides up over the synopsis as you go down. */
+#include "screens/epcard.h"
 #include "screens/detail.h"
 #include "core/traktwatch.h"
 #include "ui/spoil.h"
@@ -169,13 +170,14 @@ static void play_best(void) {
 }
 
 /* ---- buttons: Play (best stream on), Trailer, Similar, Library, Reviews, the watched eye ---- */
-enum { B_PLAY, B_TRAILER, B_SIMILAR, B_LIB, B_EYE, B_REVIEWS, B_COLL, B_MARK, B_KINDS };
+enum { B_PLAY, B_TRAILER, B_SIMILAR, B_LIB, B_EYE, B_REVIEWS, B_COLL, B_MARK, B_RANDOM, B_KINDS };
 static void btn_label_now(int kind, char *out, size_t cap, const char **icon) {
   switch (kind) {
     case B_PLAY: { cJSON *lb = lib_get(ID()); int rs = js_num(js_obj(lb, "state"), "timeOffset", 0) > 60000; *icon = "play"; snprintf(out, cap, "%s", T(rs ? "Resume" : "Play")); break; }
     case B_TRAILER: *icon = "trailer"; snprintf(out, cap, "%s", T("Trailer")); break;
     case B_SIMILAR: *icon = "similar"; snprintf(out, cap, "%s", T(SB_TASTE_MORE ? "More like this" : "Similar")); break;
     case B_MARK: { int m = taste_mark(ID()); *icon = taste_mark_icon(m); snprintf(out, cap, "%s", taste_mark_name(m)); break; } /* Love, Like, Not for me, or none yet */
+    case B_RANDOM: *icon = "dice"; snprintf(out, cap, "%s", T("Random episode")); break;
     case B_REVIEWS: *icon = "reviews"; snprintf(out, cap, "%s", T("Reviews")); break;
     case B_COLL: { char nb[16]; snprintf(nb, sizeof nb, "%d", D.collN); *icon = "collection"; snprintf(out, cap, "%s · %s", D.collName[0] ? D.collName : T("Collection"), nb); break; } /* its name and how many films */
     case B_LIB: { int on = lib_has(ID()); *icon = on ? "check" : "plus"; snprintf(out, cap, "%s", T(on ? "In Library" : "Library")); break; }
@@ -203,12 +205,21 @@ static double mkPopAt = -10; static int mkPopJ = -1; static Tween mkOnT[NSEG]; /
 static void eye_toggle(void);
 static void mk_set(int j) { char im[32]; if (j < 0 || j >= NSEG) return; if (j == 0) { fpill_press(&D.pill); mkPopAt = app_now(); mkPopJ = 0; eye_toggle(); return; } /* (Watched: the title's, or the episode's in its reviews) */
   if (!imdb_of(im, sizeof im)[0]) return; int m = taste_mark(im) == MKS[j - 1] ? TASTE_NONE : MKS[j - 1]; sound_play(SND_TOGGLE); fpill_press(&D.pill); mkPopAt = app_now(); mkPopJ = j; /* (the focus pill presses as Play's does) */ taste_set_mark(im, D.p.it.type, m); D.ver++; app_refresh_boards(); }
+/* "Random episode" (screens/epcard.h): the aired ones, the specials left out */
+static int rand_n(void) { int n = 0; for (int s = 0; s < D.nseasons && n < 2; s++) if (D.seasons[s].n) for (int e = 0; e < D.seasons[s].neps && n < 2; e++) n += !unreleased(D.seasons[s].eps[e]); return n; }
+static void rand_play(const char *vid) { select_episode(vid, 0); if (best_on()) play_best_vid(vid); else detail_open_streams(vid); }
+static void rand_open(void) {
+  int m = 0, n = 0; for (int s = 0; s < D.nseasons; s++) m += D.seasons[s].neps; EpCand *l = m ? calloc((size_t)m, sizeof *l) : NULL; if (!l) return;
+  for (int s = 0; s < D.nseasons; s++) if (D.seasons[s].n) for (int e = 0; e < D.seasons[s].neps; e++) { const cJSON *v = D.seasons[s].eps[e]; if (unreleased(v) || !js_str(v, "id", "")[0]) continue; EpCand *c = &l[n++];
+    snprintf(c->vid, sizeof c->vid, "%s", js_str(v, "id", "")); snprintf(c->name, sizeof c->name, "%s", js_str(v, "name", js_str(v, "title", ""))); snprintf(c->plot, sizeof c->plot, "%s", js_str(v, "overview", js_str(v, "description", ""))); snprintf(c->still, sizeof c->still, "%s", js_str(v, "thumbnail", "")); c->s = D.seasons[s].n; c->e = (int)js_num(v, "episode", js_num(v, "number", 0)); c->watched = ep_watched(v); }
+  if (!n) { free(l); return; } epcard_open(ID(), l, n, rand_play); }
 static void make_btns(void) {
   char im[32]; int kinds[MAXBTN], n = 0;
   kinds[n++] = B_PLAY; /* always: the best stream on, it plays it (held: all of them); off, it opens the list */
   if (trailer_available(D.meta, ID())) kinds[n++] = B_TRAILER;
   if (D.collKey[0] && D.collN >= 2) kinds[n++] = B_COLL; /* (in a collection: before Similar) */
   kinds[n++] = B_SIMILAR; kinds[n++] = B_LIB; if (imdb_of(im, sizeof im)[0] && is_series()) kinds[n++] = B_REVIEWS; /* (a film: Down reaches its reviews; a series' Down is its episodes) */
+  if (is_series() && rand_n() >= 2) kinds[n++] = B_RANDOM;
   if (SB_TASTE_MARKS && imdb_of(im, sizeof im)[0]) kinds[n++] = B_MARK; else kinds[n++] = B_EYE; /* (Watched is the mark pill's first part; alone only where there are no marks) */
   int same = n == D.nbtn; for (int i = 0; same && i < n; i++) same = D.btn[i].kind == kinds[i];
   if (!same) { /* the buttons change (a trailer or the reviews became known): laid out again in place */
@@ -238,6 +249,7 @@ static void btn_act(int kind) {
   else if (kind == B_LIB) { Item it = meta_item(); int was = lib_has(it.id); sound_play(SND_TOGGLE); cwmenu_fx_lib(!was, &it); lib_toggle(&it); app_refresh_boards(); } /* the chip, as from a card's menu */
   else if (kind == B_EYE) eye_toggle();
   else if (kind == B_REVIEWS) show_reviews();
+  else if (kind == B_RANDOM) rand_open();
   else if (kind == B_MARK) mk_set(D.mkSel); /* the mark under the focus (Not for me: the title leaves every row; here it stays) */
 }
 void detail_paint_lib(void) {}

@@ -3,6 +3,7 @@
    the end), the focused category's settings on a see-through panel beside them; one accent highlight glides from
    row to row; switches flip with OK, choices drill in (the settings slide out to the left, the choices come in
    from the right); the accent blobs drift behind (app.c, shared with Search); a key-hint bar at the bottom. */
+#include "screens/recap.h"
 #include "screens/settings.h"
 #include "screens/whos.h"
 #include "core/profiles.h"
@@ -108,7 +109,7 @@ static int lookList, openLookList; /* Appearance as the plain list (else two row
 #define NCAT 13
 #define MAXROWS 48
 static Setting profS[PROF_MAX + 2]; /* Profiles: each one (its editor), Add, Ask at start (screens/whos.c) */
-static Setting lookAcc, lookB[6], playBase[18], playS[14], audS[6], lookS[10], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10], trLang[3], trS[6];
+static Setting lookAcc, lookB[6], playBase[22], playS[18], audS[6], lookS[12], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10], trLang[3], trS[6];
 static Cat cats[NCAT]; static int ncat;
 static int cat_of(const Setting *opts) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) return i; return -1; } /* a page by its rows (its place moves as pages come and go) */ /* (Keys leaves when this build carries every key) */
 
@@ -261,15 +262,15 @@ static void ts_row(void) { const char *v = store_get("torrentServer", ""); set_a
 static void ts_closed(void *ud) { (void)ud; play_layout(); S.dirty = 1; }
 static void play_layout(void) {
   int on = strcmp(store_get("bgTrailer", "true"), "false") != 0, n = 0;
-  playS[n++] = playBase[4]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (Play from Home: under the best stream, while it is on) */ playS[n++] = playBase[1]; if (strcmp(store_get("bingeWatch", "true"), "false")) playS[n++] = playBase[17]; /* (when it asks: under the switch it belongs to) */ /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
+  playS[n++] = playBase[4]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (Play from Home: under the best stream, while it is on) */ playS[n++] = playBase[1]; if (strcmp(store_get("bingeWatch", "true"), "false")) playS[n++] = playBase[17]; /* (when it asks: under the switch it belongs to) */ for (int i = 18; i < 21; i++) playS[n++] = playBase[i]; /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
   playS[n++] = playBase[13]; /* torrents: how they connect, where they download, then their USB cache, last */
   ts_row(); playS[n++] = playBase[14];
   iUsb = n; playS[n++] = playBase[5]; /* the USB cache, last */
   set_count(playS, n);
   if (home_edit_available() && !lookList) { /* two rows: the studio on Home (at its far end: Press [yellow] on Home), and every setting as a list (screen readers, an empty Home, a remote without colour keys) */
-    n = 0; set_act(&lookS[n++], "__homeEdit", home_rows_only() ? "Arrange rows" : "Home Studio", home_rows_only() ? "" : "Change how Home looks, on Home itself"); set_act(&lookS[n++], "__lookList", "All options as a list", "");
+    n = 0; set_act(&lookS[n++], "__homeEdit", home_rows_only() ? "Arrange rows" : "Home Studio", home_rows_only() ? "" : "Change how Home looks, on Home itself"); set_act(&lookS[n++], "__lookList", "All options as a list", ""); lookS[n++] = playBase[21];
     for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = NULL; set_count(lookS, n); }
-  else { n = 1; lookS[0] = lookAcc; lookS[n++] = lookB[4]; lookS[n++] = lookB[5]; for (int i = 0; i < 3; i++) lookS[n++] = lookB[i];
+  else { n = 1; lookS[0] = lookAcc; lookS[n++] = lookB[4]; lookS[n++] = lookB[5]; for (int i = 0; i < 3; i++) lookS[n++] = lookB[i]; lookS[n++] = playBase[21];
     lookS[n++] = playBase[3]; if (on) { if (!home_rows_only()) lookS[n++] = lookB[3]; lookS[n++] = playBase[6]; } /* (Where: the LG face's own; a rows-only face's trailer plays behind Home) */ /* (where they play and their volume, right under them while they are on) */
     for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = "look"; set_count(lookS, n); }
   n = 0; trS[n++] = playBase[3]; if (on) { trS[n++] = playBase[6]; if (!home_rows_only()) trS[n++] = lookB[3]; } for (int i = 0; i < 3; i++) trS[n++] = trLang[i]; set_count(trS, n); /* Trailers: on Home, how loud and where while they are on, then their language (the title page's too) */
@@ -289,6 +290,10 @@ static void build(void) {
   set_s(&playBase[0], "seekStep", "Seek step", "How far Left / Right jumps in the player", SEEK, 5, "10");
   set_s(&playBase[1], "bingeWatch", "Auto-play next episode", "When an episode ends, the next one starts", OO, 2, "true");
   { static const Opt SO[] = { { "0", "Never" }, { "2", "After 2 episodes" }, { "3", "After 3 episodes" }, { "4", "After 4 episodes" }, { "6", "After 6 episodes" } }; set_s(&playBase[17], "stillAsk", "Ask if you are still watching", "When episodes start by themselves and nobody touches the remote", SO, 5, STILL_DEF); playBase[17].sub = 1; }
+  { static const Opt RC[] = { { "0", "Never" }, { "7", "After a week" }, { "14", "After 2 weeks" }, { "30", "After a month" } }; set_s(&playBase[18], "recapAfter", "Where were we?", "Taking up a series again after a while, the story so far before the episode starts", RC, 4, RECAP_DEF); }
+  set_s(&playBase[19], "resumeBack", "Resume a little earlier", "A few seconds before where you stopped, more of them the longer ago it was", OO, 2, "true");
+  set_s(&playBase[20], "slowSource", "Offer another source", "When a film keeps stopping to load and your connection is not to blame", OO, 2, "true");
+  set_s(&playBase[21], "hideWatched", "Hide what you have watched", "On Home and in Discover. Continue Watching, the Library and your lists stay as they are", OO, 2, "false");
   { set_s(&playBase[12], "nextCard", "Next episode card", "Compact: a smaller picture and no summary, more of the film shows", NC, 2, "large"); }
   { static const Opt TC[] = { { "auto", "Automatic" }, { "tcp", "TCP only" } }; set_s(&playBase[13], "p2pTcpOnly", "Torrent connections", "TCP only can help on mobile (4G / 5G) routers; a torrent may find fewer peers", TC, 2, "auto"); }
   set_s(&playBase[9], "showChapters", "Chapters", "", OO, 2, "true");
@@ -438,6 +443,7 @@ static void set_val(Setting *o, const char *v, int dir) {
       int c = S.cat, i = S.idx, z = S.zone; enter(NULL); S.cat = c; S.idx = lang_row(c, i); S.zone = z == 2 ? 1 : z; show_cat(c, 0); S.enterAt = app_now() - 10; } return; } /* the same place, in the new language */
   store_set(o->k, v); S.dirty = 1;
   if (!strcmp(o->k, "defaultAudioTrack")) store_set("enableDefaultAudioTrack", strcmp(v, "orig") ? "true" : "false"); /* (a language: picked by itself; Original: the film's own. Kept for the phone's remote and older builds) */
+  if (!strcmp(o->k, "hideWatched")) { extern void board_addons_changed(void); board_addons_changed(); } /* (Home and Discover made again) */
   if (!strcmp(o->k, "playFromHome")) board_invalidate(); /* (Home's buttons come and go with it) */
   if (!strcmp(o->k, "bgTrailer") || !strcmp(o->k, "bingeWatch") || !strcmp(o->k, "seekPreviews") || !strcmp(o->k, "uiSound")) play_layout(); /* its volume row comes and goes with it, right under it */
   if (!strcmp(o->k, "traktRows") || !strcmp(o->k, "traktMarks") || !strcmp(o->k, "traktCw")) board_invalidate(); /* Trakt's rows come and go on Home */
