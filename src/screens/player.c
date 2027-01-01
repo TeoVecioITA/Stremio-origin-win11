@@ -3247,7 +3247,7 @@ static void kids_on_age(const Rating *r, void *ud) { if ((unsigned)(uintptr_t)ud
 static void kids_check(void) { kidsSess++; kidsBlock = 0; kidsR = kidsG = -2; if (!kids_on() || !strcmp(P.type, "other") || strncmp(P.id, "tt", 2)) return;
   parental_get(P.id, kids_on_pg, (void *)(uintptr_t)kidsSess); rating_get(P.type, P.id, kids_on_age, (void *)(uintptr_t)kidsSess); }
 static void kids_tick(void) { if (!kidsBlock || !P.open || P.closing) return; kidsBlock = 0; kidsSess++; video_pause(); close_player(0, 0);
-  char a[8]; snprintf(a, sizeof a, "%d", kidsAge); toast(T1("Not for a Kids profile: {age}+", "age", a), 3500, NULL); }
+  char a[8]; snprintf(a, sizeof a, "%d", kidsAge); toast_warn(T1("Not for a Kids profile: {age}+", "age", a), 3500); }
 void player_tick(float dt) {
   speed_tick(); taste_watch_tick(dt); kids_tick(); time_tick(); still_run(dt); cards_run(dt); zoom_tick(); tl_tick(); /* (never away from here while it closes: close_step, below, is what lets the film go, and the hub and the phone need this with no film too) */
   if (awayHold && (!P.open || P.closing)) awayHold = 0;
@@ -4685,7 +4685,7 @@ const char *player_dev(const char *id, int run) {
   if (P.mode > 1 || P.pw.on || P.seekT >= 0) return DL("Close what is open over the film first", "Chiudi prima quello che \xc3\xa8 aperto sul film");
   if (!strcmp(id, "still")) { if (!P.next.has && !night_on()) return DL("An episode with another one after it is needed", "Serve un episodio che ne abbia un altro dopo"); if (run) still_show(); return NULL; }
   if (!strcmp(id, "recap")) { if (!episodic() || P.season == 0 || !P.videos) return DL("An episode of a series is needed", "Serve un episodio di una serie");
-    if (run) { P.rcDone = 0; recapAsk = 1; recap_check(); recapAsk = 0; if (P.mode != 9) toast(DL("There is no episode before this one with its plot written", "Prima di questo non c'\xc3\xa8 un episodio con la trama scritta"), 5000, NULL); } return NULL; }
+    if (run) { P.rcDone = 0; recapAsk = 1; recap_check(); recapAsk = 0; if (P.mode != 9) toast_warn(DL("There is no episode before this one with its plot written", "Prima di questo non c'\xc3\xa8 un episodio con la trama scritta"), 5000); } return NULL; }
   if (!strcmp(id, "slow")) { if (!strcmp(store_get("slowSource", "true"), "false")) return DL("It is off in Settings > Playback", "\xc3\x88 spento in Impostazioni > Riproduzione"); if (no_lib()) return DL("Not for this title", "Non per questo titolo");
     if (run) { SW.want = 1; SW.has = 0; SW.dev = 1; SW.at = now_(); toast(DL("Asking the addons: up to 12 seconds", "Chiedo agli addon: fino a 12 secondi"), 3000, NULL); } return NULL; }
   if (!strcmp(id, "intro")) { if (!strcmp(skip_mode(), "off")) return DL("It is off in Settings > Playback", "\xc3\x88 spento in Impostazioni > Riproduzione"); if (d - t < 40) return DL("Too near the end", "Troppo vicino alla fine");

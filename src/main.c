@@ -468,6 +468,7 @@ static void run_script(const char *script, int frame) {
 #ifdef SB_WIN
     if (f == frame && !strncmp(c + 1, "dev", 3)) { if (c[4] == ' ') devpanel_run(c + 5); else devpanel_toggle(); continue; } /* "300:dev" the test panel, "320:dev still" one of its events */
 #endif
+    if (f == frame && !strncmp(c + 1, "say ", 4)) { toast(T(c + 5), 5000, NULL); continue; } /* "300:say No trailer available": a notice, in the app's language */
     if (f == frame && !strcmp(c + 1, "hub")) { extern void hub_open(int, const char *); hub_open(0, NULL); continue; } /* "200:hub": All channels opened as from Home */
     if (f == frame) { if (!strcmp(c + 1, "okdown")) app_key(K_OK, 1, 0); else if (!strcmp(c + 1, "okup")) app_key(K_OK, 0, 0); else { int k = script_key(c + 1); if (k) { app_key(k, 1, 0); app_key(k, 0, 0); } } } /* (okdown/okup: a held OK, for the holds) */
     else if (f + 40 == frame && !strncmp(c + 1, "hold", 4)) { app_key(K_OK, 0, 0); }

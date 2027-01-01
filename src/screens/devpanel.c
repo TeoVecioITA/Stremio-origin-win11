@@ -71,11 +71,11 @@ static const char *ev_do(const Ev *e, int run) {
     if (since_dev(-1)) { since_dev(0); app_refresh_boards(); toast(DL("The row is back as it was", "La riga \xc3\xa8 tornata com'era"), 3000, NULL); return NULL; }
     since_dev(30); ItemList l; int n = since_items(&l); itemlist_clear(&l); app_refresh_boards(); char m[160];
     if (n) snprintf(m, sizeof m, DL("Series with new episodes: %d. The row is on Home", "Serie con episodi nuovi: %d. La riga \xc3\xa8 nella Home"), n); else { since_dev(0); snprintf(m, sizeof m, "%s", DL("No unwatched episode of your series came out in the last 30 days", "Nessun episodio non visto delle tue serie \xc3\xa8 uscito negli ultimi 30 giorni")); }
-    toast(m, 5000, NULL); return NULL; }
+    if (n) toast(m, 5000, NULL); else toast_warn(m, 5000); return NULL; }
   if (!strcmp(id, "waitmsg")) { if (run) { const cJSON *w = store_node("watchFor"); toast(T1("{title}: now you can watch it", "title", cJSON_IsObject(w) && w->child ? js_str(w->child, "name", "Inception") : "Inception"), 6000, NULL); } return NULL; }
   if (!strcmp(id, "waitnow")) { if (!watchfor_now(0)) return DL("No film is waited for: hold OK on a new one", "Non aspetti nessun film: tieni premuto OK su uno appena uscito"); if (run) { watchfor_now(1); toast(DL("Looking. The notice comes if there are good sources", "Cerco. L'avviso arriva solo se ci sono fonti buone"), 4000, NULL); } return NULL; }
   if ((why = home_only()) && strcmp(id, "saver") && strcmp(id, "guide") && strcmp(id, "news")) return why;
-  if (!strcmp(id, "taste")) { if (!run) return NULL; ItemList l; memset(&l, 0, sizeof l); int n = lib_cw_items(&l); if (n > 0) tasteoffer_show(&l.items[0]); itemlist_clear(&l); if (n <= 0) toast(DL("Continue Watching is empty", "Continua a guardare \xc3\xa8 vuoto"), 3000, NULL); return NULL; }
+  if (!strcmp(id, "taste")) { if (!run) return NULL; ItemList l; memset(&l, 0, sizeof l); int n = lib_cw_items(&l); if (n > 0) tasteoffer_show(&l.items[0]); itemlist_clear(&l); if (n <= 0) toast_warn(DL("Continue Watching is empty", "Continua a guardare \xc3\xa8 vuoto"), 3000); return NULL; }
   if (!run) return NULL;
   if (!strcmp(id, "limitcard")) limitcard_open(30);
   else if (!strcmp(id, "guide")) welcome_show_guide();
