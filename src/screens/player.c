@@ -64,6 +64,9 @@
 #include "screens/recap.h"
 #include "screens/slowcard.h"
 #include "screens/findcard.h"
+#include "screens/linecard.h"
+#include "core/again.h"
+#include "core/linestep.h"
 #include "screens/limitcard.h"
 #include "core/filler.h"
 #include "core/tonight.h"
@@ -396,7 +399,8 @@ static void pw_tick(void) { if (!P.pw.on) return; VidState pv = video_state(); d
    counted against this TV (core/best.c). A stream picked by hand keeps its choice: OK tries the next */
 static char autoUrl[SB_URL_MAX], autoVid[SB_VID]; static int autoTries, fmtRefNow; /* fmtRefNow: set by fail_reason (0x100: refused for its format, | the format blamed) */
 static void try_next(void);
-static void fail(const char *t) { if (live_title() && !P.isTrailer && P.open && !P.closing && live_failover(P.id, P.st.url[0] ? P.st.url : P.url)) { fprintf(stderr, "[player] %s: the channel's next stream instead\n", t); video_unload(); P.live = 0; P.quiet = 1; return; } /* a channel: another of its streams first */
+static int ready_failed(void);
+static void fail(const char *t) { if (ready_failed()) { fprintf(stderr, "[player] %s: the source made ready did not open, the others asked\n", t); fmtRefNow = 0; return; } if (live_title() && !P.isTrailer && P.open && !P.closing && live_failover(P.id, P.st.url[0] ? P.st.url : P.url)) { fprintf(stderr, "[player] %s: the channel's next stream instead\n", t); video_unload(); P.live = 0; P.quiet = 1; return; } /* a channel: another of its streams first */
   fprintf(stderr, "[player] %s | %s %s %s\n", t, P.type, P.id, P.vid); P.failed = 1; if (live_title()) live_reach_set(P.id, -1); /* (a channel that would not play: off air) */ video_unload(); P.live = 0;
   P.canNext = P.st.url[0] && strcmp(P.type, "other") && !P.isTrailer; if (P.canNext) best_skip(P.st.url); /* OK picks the best of the others */
   { int ref = fmtRefNow; fmtRefNow = 0;
@@ -472,7 +476,7 @@ static void ep_decide(void) {
 }
 static void ep_back_check(void) {
   if (P.epState != 2 || P.played < fmin(BACK_S, dur() > 0 ? dur() * 0.4 : BACK_S)) return;
-  P.epState = 1; cJSON *l = lib_get(P.id); int n = l ? lib_unwatch_after(l, P.videos, P.vid) : 0;
+  P.epState = 1; if (again_on(P.id)) { again_mark(P.id, P.videos, P.vid, 0); return; } /* (watched again: this time's marks alone) */ cJSON *l = lib_get(P.id); int n = l ? lib_unwatch_after(l, P.videos, P.vid) : 0;
   fprintf(stderr, "[lib] watching again from this episode: it is the series' place now, %d later episode(s) unwatched\n", n);
 }
 static int no_lib(void) { return !strcmp(P.id, "link") || !strcmp(P.id, "cast"); } /* a link played from Search, a phone's file without a title: nothing of it in the library or Continue Watching */
@@ -508,7 +512,8 @@ static void mark_watched(void) {
   if (episodic() && P.videos && strcmp(P.vid, P.id)) { snprintf(it.videoId, sizeof it.videoId, "%s", P.vid); lib_episode_watched(&it, P.videos); } /* it and the aired ones before it; the show's place on to the next (a special: itself) */
   else if (!strcmp(P.type, "series") && P.vid[0] && strcmp(P.vid, P.id)) { snprintf(it.videoId, sizeof it.videoId, "%s", P.vid); lib_episode_watched(&it, NULL); } /* its episode list not here yet: from the cached one (never as a film) */
   else lib_set_movie_watched(l, 1);
-  if (!strcmp(P.type, "movie") || !strcmp(P.type, "series")) { time_t t = time(NULL); int ser = P.type[0] == 's'; yearlog_done(!ser, t); if (ser && P.videos && P.season != 0 && !P.next.has && !P.next.skip) { const cJSON *m = sb_meta_cached(P.type, P.id); const char *y = strstr(js_str(m, "releaseInfo", ""), "\xe2\x80\x93"); if (!strcasecmp(js_str(m, "status", ""), "ended") || (y && y[3] >= '0' && y[3] <= '9')) yearlog_series(P.id, t); } } /* (its last episode, the series over: finished) */
+  int second = again_on(P.id); if (second && lib_again_seen(P.id, P.videos, P.vid)) toast(T("Seen again from beginning to end"), 4000, NULL);
+  if (!second && (!strcmp(P.type, "movie") || !strcmp(P.type, "series"))) { /* (seen a second time: not counted twice in the year) */ time_t t = time(NULL); int ser = P.type[0] == 's'; yearlog_done(!ser, t); if (ser && P.videos && P.season != 0 && !P.next.has && !P.next.skip) { const cJSON *m = sb_meta_cached(P.type, P.id); const char *y = strstr(js_str(m, "releaseInfo", ""), "\xe2\x80\x93"); if (!strcasecmp(js_str(m, "status", ""), "ended") || (y && y[3] >= '0' && y[3] <= '9')) yearlog_series(P.id, t); } } /* (its last episode, the series over: finished) */
   fprintf(stderr, "[lib] watched (%s)\n", P.ended ? "the end" : "the credits");
 }
 static char resumeMsg[80];
@@ -1453,6 +1458,7 @@ static void build_btns(void) {
   else if (!live_title()) B("subs", "p_subs", T("Subtitles"), 0); /* (a live channel: none to choose) */
   if (!P.isTrailer && !live_title()) B("said", "p_said", T("What did they say?"), 0);
   if (!P.isTrailer && !live_title()) B("find", "nav_search", T("Find a line"), 0);
+  if (!P.isTrailer && !live_title()) B("line", "p_line", T("Line by line"), 0);
   if (!P.isTrailer) B("aud", "p_aud", T("Audio"), 0); else if (TL.n > 1) B("aud", "p_aud", T("Language"), 0); /* (a trailer's: the others it was found in) */
   if (!P.isTrailer && !live_title()) B("spd", "", T("Speed"), 0); /* (its face: the speed, as a number) */
   const char *am = !strcmp(P.aspect, "fill") ? "Fill the screen" : !strcmp(P.aspect, "zoom") ? "Zoom" : "Original"; B("asp", "p_asp", T(am), 0);
@@ -1698,45 +1704,60 @@ static unsigned nxTok;
    it (the closest to this one: likeness), its index read alone (no subtitles, nothing played) and 48 pictures made
    from it, only while this one has a good buffer (seekprev's prep); kept on this device, so the next episode opens
    with them. A torrent never. */
-static struct { char vid[SB_VID], key[300]; unsigned tok; int has, done, prepped; double bs, at; Stream best; MkvSession *m; } NP;
-static void np_stop(void) { if (NP.m || NP.prepped) sp_prepare(NULL, NULL); if (NP.m) { mkv_close(NP.m); NP.m = NULL; } NP.tok++; NP.has = NP.done = NP.prepped = 0; }
+/* the same answers choose what the next episode will play, as next_auto would (a torrent too): it starts at once */
+static struct { char vid[SB_VID], src[SB_URL_MAX], key[300]; unsigned tok; int has, done, prepped, rhas; double bs, rbs, at, rat; Stream best, ready; MkvSession *m; } NP;
+static const char *src_now(void) { return P.st.url[0] ? P.st.url : P.url; }
+static void np_stop(void) { if (NP.m || NP.prepped) sp_prepare(NULL, NULL); if (NP.m) { mkv_close(NP.m); NP.m = NULL; } NP.tok++; NP.has = NP.done = NP.prepped = NP.rhas = 0; }
 static int likeness_to_this(const Stream *s) { __typeof__(P.nx) keep = P.nx; snprintf(P.nx.info, sizeof P.nx.info, "%s", P.sname); snprintf(P.nx.addon, sizeof P.nx.addon, "%s", P.saddon); snprintf(P.nx.url, sizeof P.nx.url, "%s", P.st.url[0] ? P.st.url : P.url); int v = likeness(s); P.nx = keep; return v; }
 static void np_part(StreamGroup *g, int gi, void *ud) { (void)gi;
-  if (P.open && (unsigned)(uintptr_t)ud == NP.tok && !NP.done) for (int i = 0; i < g->n; i++) { const Stream *s = &g->items[i]; if (!s->url[0] || s->p2p || strncmp(s->url, "http", 4)) continue;
-      int v = P.st.binge[0] && !strcmp(s->binge, P.st.binge) ? 1000 : likeness_to_this(s); if (!NP.has || v > NP.bs) { NP.bs = v; NP.best = *s; NP.has = 1; } }
+  if (P.open && (unsigned)(uintptr_t)ud == NP.tok && !NP.done) { sift_clean(g, P.type, NP.vid); for (int i = 0; i < g->n; i++) { const Stream *s = &g->items[i]; if (!s->url[0]) continue; int direct = !s->p2p && !strncmp(s->url, "http", 4), can = can_play(s); if (!direct && !can) continue;
+      int v = P.st.binge[0] && !strcmp(s->binge, P.st.binge) ? 1000 : likeness_to_this(s); if (direct && (!NP.has || v > NP.bs)) { NP.bs = v; NP.best = *s; NP.has = 1; } if (can && (!NP.rhas || v > NP.rbs)) { NP.rbs = v; NP.ready = *s; NP.rhas = 1; } } }
   free(g->items); }
-static void np_done(int total, void *ud) { (void)total; if (!P.open || (unsigned)(uintptr_t)ud != NP.tok || NP.done) return; NP.done = 1;
+static void np_done(int total, void *ud) { (void)total; if (!P.open || (unsigned)(uintptr_t)ud != NP.tok || NP.done) return; NP.done = 1; NP.rat = now_(); if (NP.rhas) fprintf(stderr, "[player] next episode: its source is ready (%s)\n", NP.ready.addon);
+  if (P.isP2p || dur() < 600 || !prev_enabled() || !prev_available()) return;
   if (!NP.has) { fprintf(stderr, "[player] next episode's previews: no direct or debrid stream for it\n"); return; }
   snprintf(NP.key, sizeof NP.key, "%s|%s|%.0f|0", P.id, NP.vid, NP.best.size); NP.m = mkv_open_keys(NP.best.url); NP.at = now_();
   fprintf(stderr, "[player] next episode's previews: made ahead from %s (%.1f GB)\n", NP.best.addon, NP.best.size / 1e9); }
 static void np_tick(void) {
-  if (!P.open || !P.started || !P.live || P.isTrailer || P.isP2p || !P.next.has || !P.next.vid[0] || !prev_enabled() || !prev_available() || live_title()) return;
-  double d = dur(); if (d < 600) return;
-  if (strcmp(NP.vid, P.next.vid)) { if (video_time() < d * 0.8) return; np_stop(); snprintf(NP.vid, sizeof NP.vid, "%s", P.next.vid); sb_streams(P.type, NP.vid, np_part, np_done, (void *)(uintptr_t)NP.tok); return; } /* (at 80 %: once for that episode) */
+  if (!P.open || !P.started || !P.live || P.isTrailer || !P.next.has || !P.next.vid[0] || live_title()) return;
+  double d = dur(); if (d < 60) return;
+  if (strcmp(NP.vid, P.next.vid) || strcmp(NP.src, src_now())) { if (video_time() < d * 0.8) return; np_stop(); snprintf(NP.vid, sizeof NP.vid, "%s", P.next.vid); snprintf(NP.src, sizeof NP.src, "%s", src_now()); sb_streams(P.type, NP.vid, np_part, np_done, (void *)(uintptr_t)NP.tok); return; } /* (at 80 %: once for that episode, and again from another source) */
   if (NP.m && !NP.prepped) { if (mkv_key_count(NP.m) >= 4) { sp_prepare(NP.m, NP.key); NP.prepped = 1; } else if (mkv_dead(NP.m) || now_() - NP.at > 30) { mkv_close(NP.m); NP.m = NULL; } } }
 static void nx_finish(void) {
   if (!P.nx.tok || P.nx.done) return; P.nx.done = 1; P.nx.tok = 0;
   if (P.nx.has) { Stream b = P.nx.best; play_stream(&b, P.nx.vid, 0); }
   else { snprintf(closeVid, sizeof closeVid, "%s", P.nx.vid); close_player(1, 0); }
 }
+static struct { int on; char url[SB_URL_MAX], vid[SB_VID], info[700], cur[SB_URL_MAX], addon[96], binge[96]; } RD; static char nxBad[SB_URL_MAX]; /* the one made ready, as it was started: what it takes to ask the others when it does not open (nxBad: that one left out) */
 static void nx_part(StreamGroup *g, int gi, void *ud) {
   (void)gi; if (P.open && P.nx.tok && (unsigned)(uintptr_t)ud == P.nx.tok && !P.nx.done) {
     sift_clean(g, P.type, P.nx.vid);
     /* the same bingeGroup is the addon's own word that it is the same kind of file: taken at once (the official rule) */
-    if (P.nx.binge[0]) for (int i = 0; i < g->n; i++) { const Stream *s = &g->items[i]; if (s->url[0] && can_play(s) && !strcmp(s->binge, P.nx.binge)) { P.nx.best = *s; P.nx.has = 1; P.nx.bs = 1000; free(g->items); fprintf(stderr, "[player] next episode: same binge group (%s)\n", P.nx.binge); nx_finish(); return; } }
-    for (int i = 0; i < g->n; i++) { const Stream *s = &g->items[i]; if (!s->url[0] || !can_play(s)) continue; int v = likeness(s); if (!P.nx.has || v > P.nx.bs) { P.nx.bs = v; P.nx.best = *s; P.nx.has = 1; } }
+    if (P.nx.binge[0]) for (int i = 0; i < g->n; i++) { const Stream *s = &g->items[i]; if (s->url[0] && strcmp(s->url, nxBad) && can_play(s) && !strcmp(s->binge, P.nx.binge)) { P.nx.best = *s; P.nx.has = 1; P.nx.bs = 1000; free(g->items); fprintf(stderr, "[player] next episode: same binge group (%s)\n", P.nx.binge); nx_finish(); return; } }
+    for (int i = 0; i < g->n; i++) { const Stream *s = &g->items[i]; if (!s->url[0] || !strcmp(s->url, nxBad) || !can_play(s)) continue; int v = likeness(s); if (!P.nx.has || v > P.nx.bs) { P.nx.bs = v; P.nx.best = *s; P.nx.has = 1; } }
     free(g->items); if (P.nx.has && P.nx.bs >= 95) nx_finish(); return; } /* same addon, quality, group: no need to wait for the slow ones */
   free(g->items);
 }
 static void nx_done(int total, void *ud) { (void)total; if (P.open && P.nx.tok && (unsigned)(uintptr_t)ud == P.nx.tok) nx_finish(); }
-static void next_auto(void) {
-  if (!P.next.has) { go_next(); return; }
-  filler_say(); mark_watched(); save_progress(1); tonight_seen(P.id, P.vid);
-  char nv[SB_VID], info[700], url[SB_URL_MAX], addon[96], binge[96]; snprintf(nv, sizeof nv, "%s", P.next.vid); snprintf(info, sizeof info, "%s", P.sname); snprintf(url, sizeof url, "%s", P.st.url[0] ? P.st.url : P.url); snprintf(addon, sizeof addon, "%s", P.saddon); snprintf(binge, sizeof binge, "%s", P.st.binge);
+#define READY_OLD 1200.0 /* an address chosen longer ago (a long pause) may not open any more */
+static void nx_ask(const char *nv, const char *info, const char *url, const char *addon, const char *binge) {
   prepare(nv, 0, 0);
   snprintf(P.nx.vid, sizeof P.nx.vid, "%s", nv); snprintf(P.nx.info, sizeof P.nx.info, "%s", info); snprintf(P.nx.binge, sizeof P.nx.binge, "%s", binge); snprintf(P.nx.url, sizeof P.nx.url, "%s", url); snprintf(P.nx.addon, sizeof P.nx.addon, "%s", addon);
   set_status(T("Finding the closest source\xe2\x80\xa6")); P.nx.tok = ++nxTok; if (!P.nx.tok) P.nx.tok = ++nxTok; P.nx.until = now_() + 15;
   sb_streams(P.type, nv, nx_part, nx_done, (void *)(uintptr_t)P.nx.tok);
+}
+static int ready_failed(void) { /* it never showed a picture: the others, as if nothing had been ready */
+  if (!RD.on || strcmp(RD.url, P.st.url) || strcmp(RD.vid, P.vid)) { RD.on = 0; return 0; } RD.on = 0; if (!P.open || P.closing || P.played > 0) return 0;
+  static __typeof__(RD) r; r = RD; snprintf(nxBad, sizeof nxBad, "%s", r.url); nx_ask(r.vid, r.info, r.cur, r.addon, r.binge); return 1; }
+static void next_auto(void) {
+  if (!P.next.has) { go_next(); return; }
+  filler_say(); mark_watched(); save_progress(1); tonight_seen(P.id, P.vid);
+  char nv[SB_VID], info[700], url[SB_URL_MAX], addon[96], binge[96]; snprintf(nv, sizeof nv, "%s", P.next.vid); snprintf(info, sizeof info, "%s", P.sname); snprintf(url, sizeof url, "%s", P.st.url[0] ? P.st.url : P.url); snprintf(addon, sizeof addon, "%s", P.saddon); snprintf(binge, sizeof binge, "%s", P.st.binge);
+  nxBad[0] = 0; RD.on = 0;
+  if (NP.rhas && NP.done && !strcmp(NP.vid, nv) && !strcmp(NP.src, url) && now_() - NP.rat < READY_OLD) { /* chosen while this one was ending */
+    static Stream s; s = NP.ready; RD.on = 1; snprintf(RD.url, sizeof RD.url, "%s", s.url); snprintf(RD.vid, sizeof RD.vid, "%s", nv); snprintf(RD.info, sizeof RD.info, "%s", info); snprintf(RD.cur, sizeof RD.cur, "%s", url); snprintf(RD.addon, sizeof RD.addon, "%s", addon); snprintf(RD.binge, sizeof RD.binge, "%s", binge);
+    fprintf(stderr, "[player] next episode: the source made ready\n"); play_stream(&s, nv, 0); return; }
+  nx_ask(nv, info, url, addon, binge);
 }
 static void filler_say(void) { if (!P.next.skip) return; char n[12]; snprintf(n, sizeof n, "%d", P.next.skip); toast(T1("Filler episodes skipped: {n}", "n", n), 3500, NULL); fprintf(stderr, "[filler] %s skipped\n", n); }
 static void go_next(void) {
@@ -2051,7 +2072,7 @@ static void tray_data(void) {
     const cJSON *eps[400]; int ne = 0; cJSON_ArrayForEach(v, P.videos) { int sn = cJSON_GetObjectItem(v, "season") ? (int)js_num(v, "season", 1) : 1; if (sn == P.tray.season && ne < 400) eps[ne++] = v; }
     for (int i = 1; i < ne; i++) for (int j = i; j > 0 && js_num(eps[j - 1], "episode", 0) > js_num(eps[j], "episode", 0); j--) { const cJSON *tmp = eps[j]; eps[j] = eps[j - 1]; eps[j - 1] = tmp; }
     time_t nowT = time(NULL);
-    static int wf[WATCH_MAX]; int sp = spoil_mode(); cJSON *wl = sp ? lib_get(P.id) : NULL; memset(wf, 0, sizeof wf); if (wl || (sp && tw_on())) lib_ep_watched_map(wl, P.videos, wf); /* (spoilers: what is watched, once per tray; a show not in the Library: nothing watched, hidden as on its page) */
+    static int wf[WATCH_MAX]; int sp = spoil_mode(); cJSON *wl = sp ? lib_get(P.id) : NULL; memset(wf, 0, sizeof wf); if (wl || (sp && tw_on())) lib_ep_known_map(wl, P.videos, wf); /* (spoilers: what is watched, once per tray; a show not in the Library: nothing watched, hidden as on its page) */
     for (int i = 0; i < ne && P.tray.n < MAXROW; i++) { const cJSON *e = eps[i]; TItem *x = add_item(P.tray.row, &P.tray.n, MAXROW, 2); x->v = e; int en = (int)js_num(e, "episode", 0); const char *nm = js_str(e, "name", js_str(e, "title", NULL));
       if (nm) snprintf(x->lb, 200, "%d. %s", en, nm); else { char n[8]; snprintf(n, sizeof n, "%d", en); snprintf(x->lb, 200, "%d. %s", en, T1("Episode {n}", "n", n)); }
       const char *rel = js_str(e, "released", js_str(e, "firstAired", "")); int y, m, d; char ds[32] = ""; if (sscanf(rel, "%d-%d-%d", &y, &m, &d) == 3) snprintf(ds, sizeof ds, "%d/%d/%d", d, m, y);
@@ -2325,14 +2346,16 @@ static void slow_done(int r) {
    only what was read so far, until such a file is here ---- */
 static struct { int res, busy, tries, own; unsigned bad[3]; int nbad; double at, lookAt; unsigned tok; char url[SB_SUB_URL]; } FN; /* res: it was playing; own: the lines are the subtitles in use (their delay counts) */
 static const char *find_lang(void) { if (!strncmp(P.curSub, "ext:", 4)) return P.pick.lang; if (!strncmp(P.curSub, "emb:", 4)) { int t = atoi(P.curSub + 4); for (int i = 0; i < P.nEmb && i < EMB_MAX; i++) if (P.emb[i].idx == t) return P.emb[i].lang; } return ""; }
+static void line_text(const Cue *c, int n, int what);
+static void find_text(const Cue *c, int n, int what) { if (P.mode == 13) line_text(c, n, what); else findcard_text(c, n, what); }
 static int find_inside(void) { /* what was read of the ones inside the film: 1 when there is some */
   if (!mkv) return 0; int tr = -1; if (!strncmp(P.curSub, "emb:", 4)) tr = atoi(P.curSub + 4); else { const char *w = want_sub(); for (int i = 0; i < P.nEmb && i < EMB_MAX && tr < 0; i++) if (embKind[i] != 3 && !emb_forced(&P.emb[i]) && lang_match(P.emb[i].lang, *w ? w : i18n_lang())) tr = P.emb[i].idx; } if (tr < 0) return 0;
   enum { ML = 6000, TB = 600000 }; MkvLine *l = malloc(ML * sizeof *l); char *tb = malloc(TB); Cue *c = malloc(ML * sizeof *c); int n = l && tb && c ? mkv_lines_in(mkv, tr, 0, 1e9, l, ML, tb, TB) : 0; if (n > ML) n = ML;
-  for (int i = 0; i < n; i++) c[i] = (Cue){ l[i].s, l[i].e, (char *)l[i].t }; if (n > 0) { FN.own = !strncmp(P.curSub, "emb:", 4); findcard_text(c, n, FINDT_PART); } free(l); free(tb); free(c); return n > 0; }
+  for (int i = 0; i < n; i++) c[i] = (Cue){ l[i].s, l[i].e, (char *)l[i].t }; if (n > 0) { FN.own = !strncmp(P.curSub, "emb:", 4); find_text(c, n, FINDT_PART); } free(l); free(tb); free(c); return n > 0; }
 static void find_quiet(void);
 static void on_find_cues(int st, Cue *c, int n, void *ud) {
-  if ((unsigned)(uintptr_t)ud != FN.tok || P.mode != 12) { subs_free(c, n); return; } FN.busy = 0;
-  if (n > 0) { FN.own = 0; FN.tries = 99; findcard_text(c, n, FINDT_ALL); fprintf(stderr, "[find] %d lines\n", n); } else { fprintf(stderr, "[find] a file that could not be read (%d)\n", st); if (FN.nbad < 3) FN.bad[FN.nbad++] = url_h(FN.url); }
+  if ((unsigned)(uintptr_t)ud != FN.tok || (P.mode != 12 && P.mode != 13)) { subs_free(c, n); return; } FN.busy = 0;
+  if (n > 0) { FN.own = 0; FN.tries = 99; find_text(c, n, FINDT_ALL); fprintf(stderr, "[find] %d lines\n", n); } else { fprintf(stderr, "[find] a file that could not be read (%d)\n", st); if (FN.nbad < 3) FN.bad[FN.nbad++] = url_h(FN.url); }
   subs_free(c, n); }
 static void find_quiet(void) {
   static SaidSub l[600]; int n = 0; if (FN.nbad >= 3) return;
@@ -2344,11 +2367,34 @@ static void find_open(void) {
   if (!P.live || P.closing || P.isTrailer || live_title()) return; unsigned tok = FN.tok + 1; memset(&FN, 0, sizeof FN); FN.tok = tok; FN.res = !paused(); FN.at = now_(); if (FN.res) { video_pause(); save_progress(1); } P.osd = 0; P.mode = 12; findcard_open();
   if (!strncmp(P.curSub, "ext:", 4) && P.ncues > 0) { FN.own = 1; FN.tries = 99; findcard_text(P.cues, P.ncues, FINDT_ALL); } else find_inside(); }
 static void find_run(void) { /* (the list of files can still be on its way) */
-  if (FN.tries >= 99 || FN.busy || now_() < FN.lookAt) return; FN.lookAt = now_() + 1; find_quiet(); if (FN.busy) return; if (++FN.tries >= 12 || FN.nbad >= 3) { FN.tries = 99; if (findcard_what() == FINDT_WAIT) findcard_text(NULL, 0, FINDT_NO); } }
+  if (FN.tries >= 99 || FN.busy || now_() < FN.lookAt) return; FN.lookAt = now_() + 1; find_quiet(); if (FN.busy) return; if (++FN.tries >= 12 || FN.nbad >= 3) { FN.tries = 99; if (P.mode == 13 || findcard_what() == FINDT_WAIT) find_text(NULL, 0, FINDT_NO); } }
 static void find_shut(void) { FN.tok++; FN.busy = 0; findcard_close(); }
 static void find_done(int r) {
   if (r == FINDCARD_NONE) return; double t = findcard_at() + (FN.own ? P.subDelay : 0) - 1.5, d = dur(); find_shut(); P.mode = 0;
   if (r == FINDCARD_GO) { if (t < 0) t = 0; if (d > 0 && t > d - 5) t = d - 5; fprintf(stderr, "[find] to %.0f s\n", t); seek_playback(t); if (paused()) play_on(); } else if (FN.res && paused()) play_on(); }
+/* ---- "Line by line" (core/linestep.h, screens/linecard.h, mode 13): the film plays on; Left starts the line just said
+   again, pressed again the ones before, Right the next one. The lines are found as "Find a line" finds them; of the ones
+   inside the film, what was read so far, looked at again as it goes ---- */
+static struct { StepText t; int what, held, shown, shownW, shownN; double at, goAt, readAt; } LN; /* held: the line a press chose, until the film is there; goAt: when it goes (several presses: once) */
+static double line_off(void) { return FN.own ? P.subDelay : 0; }
+static void line_text(const Cue *c, int n, int what) { if (!n && LN.t.n) return; step_take(&LN.t, c, n); LN.what = what == FINDT_NO || !LN.t.n ? what == FINDT_PART ? FINDT_WAIT : FINDT_NO : what; LN.held = -1; LN.shown = -2; } /* (the lines read over again: the places may have moved) */
+static void line_open(void) {
+  if (!P.live || P.closing || P.ended || P.isTrailer || live_title() || dur() <= 0) return; if (P.seekT >= 0) cancel_seek(); unsigned tok = FN.tok + 1; memset(&FN, 0, sizeof FN); FN.tok = tok; step_drop(&LN.t); memset(&LN, 0, sizeof LN); LN.held = -1; LN.shown = -2; LN.readAt = now_(); P.osd = 0; P.mode = 13; linecard_open();
+  if (!strncmp(P.curSub, "ext:", 4) && P.ncues > 0) { FN.own = 1; FN.tries = 99; find_text(P.cues, P.ncues, FINDT_ALL); } else if (find_inside()) FN.tries = 99; }
+static void line_shut(void) { if (LN.goAt > 0 && LN.held >= 0 && LN.held < LN.t.n && P.open && !P.closing) seek_playback(fmax(0, LN.t.l[LN.held].s + line_off() - STEP_LEAD)); FN.tok++; FN.busy = 0; step_drop(&LN.t); linecard_close(); } /* (a press still waiting: done) */
+static void line_press(int dir) {
+  if (LN.what == FINDT_WAIT || LN.what == FINDT_NO) { linecard_end(dir < 0 ? K_LEFT : K_RIGHT); return; } double now = now_(); int i = step_go(&LN.t, video_time() - line_off(), LN.held >= 0 && now - LN.at < 1.5 ? LN.held : -1, dir);
+  if (i < 0) { linecard_end(dir < 0 ? K_LEFT : K_RIGHT); return; } LN.held = i; LN.at = now; LN.goAt = now + 0.25; }
+static void line_run(void) {
+  double now = now_(); if (FN.tries < 99) find_run();
+  if (mkv && strncmp(P.curSub, "ext:", 4) && LN.what != FINDT_ALL && LN.goAt <= 0 && now - LN.at > 1.5 && now - LN.readAt > 4) { LN.readAt = now; if (find_inside()) { FN.tries = 99; FN.tok++; FN.busy = 0; } }
+  if (LN.goAt > 0 && now >= LN.goAt && LN.held >= 0 && LN.held < LN.t.n) { LN.goAt = 0; seek_playback(fmax(0, LN.t.l[LN.held].s + line_off() - STEP_LEAD)); if (paused()) play_on(); }
+  int i = LN.held >= 0 && (LN.goAt > 0 || now - LN.at < 1.5 || video_settling()) ? LN.held : step_at(&LN.t, video_time() - line_off()); int w = LN.what == FINDT_WAIT ? LINECARD_WAIT : LN.what == FINDT_NO ? LINECARD_NO : LINECARD_READY;
+  if (i != LN.shown || w != LN.shownW || LN.t.n != LN.shownN) { LN.shown = i; LN.shownW = w; LN.shownN = LN.t.n; linecard_show(w, i >= 0 && i < LN.t.n ? LN.t.l[i].t : "", i, LN.t.n); } }
+static int line_key(int k) { /* 1: taken */
+  int m = app_mirror_key(k); if (k == K_CH_UP) m = K_RIGHT; else if (k == K_CH_DOWN) m = K_LEFT;
+  if (m == K_LEFT || m == K_RIGHT) { line_press(m == K_LEFT ? -1 : 1); return 1; } if (k == K_OK || k == K_PLAYPAUSE) { toggle(); return 1; } if (k == K_PLAY || k == K_PAUSE) { if ((k == K_PLAY) == paused()) toggle(); return 1; }
+  line_shut(); P.mode = 0; return k == K_BACK; } /* (any other key: away, and it does what it does) */
 /* ---- the time watched: this person's year (core/yearlog.h), a Kids profile's minutes of the day (core/kidstime.h). Only
    while the picture moves; trailers and Test playback never ---- */
 static struct { double s, last; char type[16], id[SB_ID], name[256]; int warned; } WT; static int limitMin;
@@ -2363,11 +2409,12 @@ static void time_tick(void) {
 void player_limit_tick(void) { if (!limitMin || P.open) return; int m = limitMin; limitMin = 0; limitcard_open(m); }
 /* the cards' clocks, and what closes them from outside: another film, the phone playing on */
 static void cards_run(float dt) {
-  int rc = recap_tick(dt, now_()), sc = slowcard_tick(dt, now_()); castrow_tick(dt); findcard_tick(dt); int up = P.open && !P.closing;
+  int rc = recap_tick(dt, now_()), sc = slowcard_tick(dt, now_()); castrow_tick(dt); findcard_tick(dt); linecard_tick(dt); int up = P.open && !P.closing;
   if (!up || P.mode != 9) { if (recap_on()) recap_close(); } else if (P.live && !paused() && now_() - recapAt > 1.5) { recap_close(); P.mode = 0; } else recap_done(rc);
   if (!up || P.mode != 10) { if (slowcard_on()) slowcard_close(); } else slow_done(sc);
   if (!up || P.mode != 11) { if (castrow_on()) cast_shut(); } else { if (CR.faces) faces_tick(); cast_fill(); if (!paused() && now_() - CR.at > 1.5) { cast_shut(); P.mode = 0; } }
   if (!up || P.mode != 12) { if (findcard_on()) find_shut(); } else { find_run(); if (!paused() && now_() - FN.at > 1.5) { find_shut(); P.mode = 0; } }
+  if (!up || P.mode != 13) { if (linecard_on()) { LN.goAt = 0; line_shut(); } } else if (P.prompt.k == 3 || P.ended) { line_shut(); P.mode = P.prompt.k == 3 ? 3 : 0; } else line_run(); /* (the credits: their card) */
   if (!P.open || P.closing) return; if (P.live) { said_run(); recap_check(); } slow_run(); }
 static void act(const char *id) {
   if (!strcmp(id, "pp")) toggle(); else if (!strcmp(id, "beg")) from_start(); else if (!strcmp(id, "asp")) next_aspect(); else if (!strcmp(id, "spd")) next_speed(); else if (!strcmp(id, "nxt")) next_auto(); else if (!strcmp(id, "cc")) cc_toggle();
@@ -2375,6 +2422,7 @@ static void act(const char *id) {
   else if (!strcmp(id, "said")) { said_go(); return; }
   else if (!strcmp(id, "cast")) { cast_open(); return; }
   else if (!strcmp(id, "find")) { find_open(); return; }
+  else if (!strcmp(id, "line")) { line_open(); return; }
   else open_tray(!strcmp(id, "eps") ? 1 : !strcmp(id, "src") ? 2 : !strcmp(id, "aud") ? 3 : 4);
   arm_hide();
 }
@@ -2407,6 +2455,7 @@ void player_key(int k, int down) {
   if (P.mode == 9) { recap_done(recap_key(app_mirror_key(k))); return; } /* "Where were we?" */
   if (P.mode == 11 && k != K_STOP && k != K_EXIT) { cast_done(castrow_key(app_mirror_key(k))); return; } /* who's in it */
   if (P.mode == 12 && k != K_STOP && k != K_EXIT) { find_done(findcard_key(k)); return; } /* find a line (the letters' board mirrors its own keys) */
+  if (P.mode == 13 && k != K_STOP && k != K_EXIT && line_key(k)) return; /* line by line */
   if (P.mode == 7) { if (k == K_STOP || k == K_EXIT) { pstudio_abort(); close_player(0, 0); } else pstudio_key(app_mirror_key(k)); return; } /* the Player studio over the film: every key is its own */
   if ((P.mode == 4 || P.mode == 5) && (k == K_PLAY || k == K_PAUSE || k == K_PLAYPAUSE)) { if (k == K_PLAYPAUSE || (k == K_PLAY) == paused()) toggle(); return; } /* the card stays: the controls don't come */
   if (k == K_PLAY) { if (paused()) play_on(); show_osd(1); return; }
@@ -2415,6 +2464,7 @@ void player_key(int k, int down) {
   if (k == K_STOP || k == K_EXIT) { close_player(0, 0); return; }
   if (P.mode == 10) { slow_done(slowcard_key(app_mirror_key(k), now_())); return; } /* another source offered */
   if (k == K_CH_DOWN && (P.mode == 0 || P.mode == 1 || P.mode == 3) && !P.isTrailer && !live_title()) { said_go(); return; } /* what did they say? */
+  if (k == K_CH_UP && (P.mode == 0 || P.mode == 1) && !P.isTrailer && !live_title()) { line_open(); return; } /* line by line */
   if (k == K_REW) { seek_by(-1); return; } if (k == K_FF) { seek_by(1); return; }
   if (k == K_BACK) { back(); return; }
   if (P.mode == 2) { tray_key(k); return; }
@@ -3773,7 +3823,7 @@ static void draw_osd(void) {
         x -= 16; } }
     if (pr->k == 3) { float top = PG.card ? PG.prY[0] : H - pb - ui_pill_height(1); marks_capsule(W - rm, top - 16); } /* the marks over the buttons (or the next-up card), right edges in line */
     gfx_offset_pop(); gfx_opacity_pop(); }
-  dly_draw(); pos_draw(); still_draw(); slowcard_draw(); castrow_draw(); findcard_draw(); recap_draw(); if (P.mode != 6) live_card_draw(); if (hub_player_mode()) hub_draw(); /* (the hub opened from Home is the page's: never drawn again over the picture) */ lglass_light(0);
+  dly_draw(); pos_draw(); still_draw(); slowcard_draw(); castrow_draw(); findcard_draw(); linecard_draw(); recap_draw(); if (P.mode != 6) live_card_draw(); if (hub_player_mode()) hub_draw(); /* (the hub opened from Home is the page's: never drawn again over the picture) */ lglass_light(0);
 }
 /* a credits button as the phone draws it: the one with the focus solid white with dark words, the other glass; the
    countdown's accent fills it from its left; OK presses it a little */
@@ -4272,6 +4322,7 @@ void player_ptr(int type, float x, float y) {
   if (P.mode == 10) { slow_done(slowcard_ptr(x, y, down)); return; }
   if (P.mode == 11) { cast_done(castrow_ptr(x, y, down)); return; }
   if (P.mode == 12) { find_done(findcard_ptr(x, y, down)); return; }
+  if (P.mode == 13) { int s = linecard_ptr(x, y, down); if (s) line_press(s); else if (down) toggle(); return; }
   if (P.mode == 7) { pstudio_ptr(x, y, down); return; } /* (the Player studio: its stops and choices) */
   if (P.mode == 5 && P.styK) return; /* (the style card: the remote's keys) */
   if (P.mode == 5) { if (down && PZ.h > 0 && y >= PZ.y && y <= PZ.y + PZ.h) { if (x >= PZ.ux && x <= PZ.ux + PZ.uw) pos_change(y < PZ.y + PZ.h / 2 ? 1 : -1); else if (x >= PZ.ox && x <= PZ.ox + PZ.ow) pos_close(); } return; } /* the position card: its keys and Done */

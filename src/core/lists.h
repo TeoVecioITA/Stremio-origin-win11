@@ -3,6 +3,8 @@
 #ifndef SB_LISTS_H
 #define SB_LISTS_H
 #include "core/stremio.h"
+#define LISTS_ALL (-2) /* the one list every profile of this TV sees and changes ("listAll", the TV's own): its place for lists_count, _has, _toggle and _items; it has no name of its own and is never deleted */
+#define LISTS_ALL_NAME "Everyone’s list"
 #define LISTS_MAX 8
 #define LIST_ITEMS 100
 int         lists_n(void);
