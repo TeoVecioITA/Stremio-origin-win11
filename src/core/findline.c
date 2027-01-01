@@ -10,7 +10,7 @@ static unsigned next(const char **p) { const unsigned char *s = (const unsigned 
   unsigned c = n ? *s & (0x3f >> n) : *s; for (int i = 1; i <= n; i++) { if ((s[i] & 0xc0) != 0x80) { *p += i; return ' '; } c = c << 6 | (s[i] & 0x3f); } *p += n + 1; return c; }
 static const char *tag_end(const char *p) { char z = *p == '<' ? '>' : *p == '{' ? '}' : 0; if (!z) return NULL; const char *e = strchr(p, z); return e && e - p < 200 ? e + 1 : NULL; } /* <i>, {\an8} */
 void find_fold(const char *in, char *out, size_t cap) {
-  size_t k = 0; if (!cap) return; if (cap > 1) out[k++] = ' ';
+  size_t k = 0; if (!cap) return; if (cap < 3) { out[0] = 0; return; } out[k++] = ' ';
   while (*in && k + 5 < cap) { const char *e = tag_end(in); if (e) { in = e; continue; } if (*in == '\\' && (in[1] == 'N' || in[1] == 'n' || in[1] == 'h')) { in += 2; if (out[k - 1] != ' ') out[k++] = ' '; continue; }
     unsigned c = next(&in); if (c >= 0x300 && c < 0x370) continue;
     if (c < 0x80) c = c >= 'A' && c <= 'Z' ? c + 32 : (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ? c : ' '; else if (c < 0xc0) c = ' '; else if (c < 0x180) c = (unsigned char)LAT[c - 0xc0];
