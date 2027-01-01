@@ -99,7 +99,7 @@ void plat_window_size(int *w, int *h, Uint32 *flags) {
   }
   *w = ww;
   *h = hh;
-  *flags = SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_ALLOW_HIGHDPI;
+  *flags = SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI; /* (resizable: once out of full screen it can be) */
 }
 
 int plat_map_key(const SDL_KeyboardEvent *e) {

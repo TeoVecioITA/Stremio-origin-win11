@@ -60,7 +60,7 @@ jobs:
       - name: The app opened
         if: always()
         shell: pwsh
-        run: if (Test-Path build\win\stremioorigin.exe) { pwsh tools/ci/look.ps1 }
+        run: if (Test-Path build\win\stremioorigin.exe) { pwsh tools/ci/window.ps1; pwsh tools/ci/look.ps1 }
       - name: What came of it, to the branch ci-out
         if: always()
         shell: bash

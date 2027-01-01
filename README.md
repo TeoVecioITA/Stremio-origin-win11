@@ -63,7 +63,7 @@ Keys: `Page Up` / `Page Down` are the remote's CH keys (Discover's catalogs, the
 
 ## Features (Windows 11 Edition)
 
-- **Native C / SDL2 / ANGLE (Direct3D 11) UI:** 60 FPS GPU-accelerated UI with borderless fullscreen launch (`F11` to toggle fullscreen) and auto-hiding top-right minimize & exit buttons during video playback.
+- **Native C / SDL2 / ANGLE (Direct3D 11) UI:** 60 FPS GPU-accelerated UI with fullscreen launch (`F11` to go to a window and back), and in a window Windows' own title bar and buttons: nothing drawn over the pages.
 - **Internal `libmpv` Video Player:** Hardware-accelerated (`d3d11va`) playback rendered directly inside the app with full audio/subtitle track selection, playback speed, aspect ratio, and seek controls.
 - **P2P Torrent Streaming (`libsbengine.dll`):** Built-in `nuvio-engine` + `libtorrent 2.0.12` support for playing torrent/magnet streams directly.
 - **Seek Previews (`libsbprev.dll`):** Keyframe preview thumbnails when scrubbing supported streams.

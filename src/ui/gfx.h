@@ -28,6 +28,8 @@ static inline SbRect rect(float x, float y, float w, float h) { SbRect r = { x, 
 
 int  gfx_init(int surfaceW, int surfaceH);
 void gfx_resize(int surfaceW, int surfaceH);
+void gfx_view(int *x, int *y, int *w, int *h); /* the page in the window, in pixels: all of it, or (Windows) its 16:9 middle */
+float gfx_page_x(float px); float gfx_page_y(float py); /* a window pixel, in the page's units */
 void gfx_begin(uint32_t clear);   /* clears to the colour (alpha included: the video shows through alpha 0) */
 void gfx_end(void);               /* flushes what is left */
 void gfx_flush(void);
