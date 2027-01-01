@@ -42,5 +42,6 @@ if (Test-Path $ff) {
     Look 'menus' @(700, 800) ($film + @{ SB_SCRIPT = '600:down,610:right,620:right,630:right,640:ok,740:back,750:right,760:right,770:right,780:ok' })
     python -I "$root\tools\ci\addon.py" "$data\StremioOrigin\state.json" 8765 | Tee-Object -Append "$root\out\look.txt"
     Look 'sources' @(600, 700, 800, 900) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '620:up,640:ok,720:right,740:right,760:ok,820:right,840:ok' }
+    Look 'folders' @(700, 1000) @{ SB_OPEN = 'disc' }
   } finally { Stop-Process -Id $srv.Id -Force }
 } else { 'no ffmpeg: no film' | Tee-Object -Append "$root\out\look.txt" }

@@ -351,6 +351,7 @@ const Stream *best_pick(const Stream *const *list, int n, double durMin, const T
 }
 
 #ifdef SB_BEST_PURE
+int best_debrid(void) { return 0; }
 int best_dts_mode(void) { return 0; } /* the scoring test: Auto, as the web app scores */
 #endif
 #ifndef SB_BEST_PURE

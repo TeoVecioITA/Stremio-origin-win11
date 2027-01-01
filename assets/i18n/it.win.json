@@ -11,7 +11,7 @@
  "Remuxes and high-bitrate direct files picked freely": "Remux e file diretti ad alto bitrate scelti liberamente",
  "Clean sources": "Fonti pulite",
  "Leaves out wrong episodes, wrong titles, and junk": "Lascia fuori episodi sbagliati, titoli sbagliati e spazzatura",
- "{n} source(s) left out by Clean sources. Show them": "{n} fonti lasciate fuori da Fonti pulite. Mostrale",
+ "{n} source(s) left out by Clean sources. Show them": "Lasciate fuori da Fonti pulite: {n}. Mostrale",
  "Hardware decoding": "Decodifica hardware",
  "Auto (Copy) avoids D3D11/ANGLE glitches; use Software if video still corrupts": "Auto (Copy) evita i difetti di D3D11/ANGLE; usa Software se il video è ancora rovinato",
  "HDR / Dolby Vision mode": "Modalità HDR / Dolby Vision",
