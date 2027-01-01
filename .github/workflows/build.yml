@@ -115,6 +115,9 @@ jobs:
       - name: The seven after those
         if: always()
         run: SB_ASAN=1 bash tests/seven/run.sh pages
+      - name: The four after those
+        if: always()
+        run: SB_ASAN=1 bash tests/four/run.sh pages
       - name: Those pages, to look at
         if: always()
         run: for f in pages/*.svg; do echo "@@ $(basename "$f") $(gzip -9c "$f" | base64 -w0)"; done

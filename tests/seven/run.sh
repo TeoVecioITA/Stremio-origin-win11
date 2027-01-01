@@ -6,7 +6,7 @@ python3 - "$ROOT" > "$ROOT/build/seven/words.h" <<'P'
 import glob,json,os,re,sys
 r=sys.argv[1]; q=lambda s: json.dumps(s,ensure_ascii=False); K=set(json.load(open(r+'/assets/i18n/it.seven.json',encoding='utf-8')))
 dec=lambda s: re.sub(r'(?:\\x[0-9a-f]{2})+',lambda m: bytes.fromhex(m[0].replace('\\x','')).decode(),s)
-for f in ['screens/findcard.c','screens/limitcard.c','screens/yearcard.c','ui/osk.c']:
+for f in ['screens/findcard.c','screens/limitcard.c','screens/yearcard.c','ui/phonetype.c','ui/osk.c']:
     K|={dec(k) for k in re.findall(r'\bT1?\("((?:[^"\\]|\\.)*)"',open(r+'/src/'+f,encoding='utf-8').read())}
 K=sorted(K|{"Drama","Comedy","Animation","Adventure"})
 L=['en']+sorted(os.path.basename(f)[:-len('.seven.json')] for f in glob.glob(r+'/assets/i18n/*.seven.json'))

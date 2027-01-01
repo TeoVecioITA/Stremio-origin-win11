@@ -41,7 +41,7 @@
 #include "screens/lib.h"
 
 #define MAXROWS 128 /* every installed catalog has its row (the answers' tokens carry the row in 7 bits) */
-#define HSLOTS (MAXROWS + 4 + LISTS_MAX) /* Home's rows in order: these, the special ones and the person's lists */
+#define HSLOTS (MAXROWS + 7 + LISTS_MAX) /* Home's rows in order: these, the special ones and the person's lists */
 #define FEAT_ROW (MAXROWS - 1) /* a token's row for a spotlight title */
 #define ROWS_TOP 478.0f             /* a focused row ends ~80 px above the bottom edge */
 #define HERO_X 48.0f
