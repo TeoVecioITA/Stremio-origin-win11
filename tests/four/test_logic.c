@@ -25,7 +25,7 @@ void app_fmt_hm(int h, int m, char *o, size_t c) { snprintf(o, c, "%02d:%02d", h
 /* the details kept, by id */
 static struct { char id[40]; cJSON *m; } MT[8]; static int nmt, askedMeta; cJSON *sb_meta_cached(const char *type, const char *id) { (void)type; for (int i = 0; i < nmt; i++) if (!strcmp(MT[i].id, id)) return MT[i].m; return NULL; }
 static void meta(const char *id, const char *js) { cJSON *j = cJSON_Parse(js); CHECK(j, "test's own: %s", js); snprintf(MT[nmt].id, 40, "%s", id); MT[nmt++].m = j; }
-unsigned sb_meta(const char *t, const char *id, MetaCb cb, void *ud) { (void)t; (void)id; (void)cb; (void)ud; return ++askedMeta; }
+void sb_meta(const char *t, const char *id, void * cb, void *ud) { (void)t; (void)id; (void)cb; (void)ud; ++askedMeta; }
 static CwInfo CI; static char ciOf[40]; int lib_cw_info(const Item *it, CwInfo *o) { if (strcmp(it->id, ciOf)) return 0; *o = CI; return 1; }
 static int seenN; cJSON *lib_get(const char *id) { (void)id; return NULL; } void lib_ep_watched_map(const cJSON *l, const cJSON *v, int *f) { (void)l; int n = cJSON_GetArraySize(v); for (int i = 0; i < n; i++) { const cJSON *e = cJSON_GetArrayItem(v, i); f[i] = js_num(e, "season", 0) == 1 && js_num(e, "episode", 0) <= seenN; } }
 void itemlist_clear(ItemList *l) { free(l->items); memset(l, 0, sizeof *l); }

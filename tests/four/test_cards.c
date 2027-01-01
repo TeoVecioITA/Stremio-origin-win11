@@ -27,6 +27,7 @@ void player_night(const NightItem *x) { snprintf(played, sizeof played, "%s", x-
 #undef PAD
 #undef GAP
 /* the filters */
+uint32_t acc_a(float a) { return col_alpha(ACC, a); }
 #define LW 700.0f
 #define FILT_H 46.0f
 #define NFILT 5
