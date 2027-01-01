@@ -15,5 +15,6 @@ int         lists_has(int i, const char *id);
 int         lists_new(const char *name);        /* its place; one of that name already: that one; -1 full or no name */
 void        lists_toggle(int i, const Item *it);/* in, or out */
 void        lists_delete(int i);
+void        lists_learn(const char *id, int kg);  /* everyone's list: whether that title is for children (kids.h), once its details said so */
 int         lists_items(int i, ItemList *out);  /* its titles (itemlist_clear is the caller's) */
 #endif

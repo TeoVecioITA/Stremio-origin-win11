@@ -26,6 +26,9 @@ void lists_toggle(int i, const Item *it) {
     cJSON_InsertItemInArray(its, 0, o); while (cJSON_GetArraySize(its) > LIST_ITEMS) cJSON_DeleteItemFromArray(its, LIST_ITEMS); }
   if (all) store_root_set_node("listAll", a); else store_set_node("myLists", a); }
 void lists_delete(int i) { if (i < 0 || i >= lists_n()) return; cJSON *a = copy(); cJSON_DeleteItemFromArray(a, i); store_set_node("myLists", a); }
+void lists_learn(const char *id, int kg) {
+  const cJSON *l = at(LISTS_ALL), *was = find(l, id); if (!kg || !was || (int)js_num(was, "kg", 0) == kg) return;
+  cJSON *a = cJSON_Duplicate(l, 1), *e = find(a, id); cJSON_DeleteItemFromObjectCaseSensitive(e, "kg"); cJSON_AddNumberToObject(e, "kg", kg); store_root_set_node("listAll", a); }
 int lists_items(int i, ItemList *out) {
   memset(out, 0, sizeof *out); int n = lists_count(i); if (!n || !(out->items = calloc((size_t)n, sizeof(Item)))) return 0; const cJSON *e;
   cJSON_ArrayForEach(e, js_arr(at(i), "items")) { if (out->n >= n) break; Item *it = &out->items[out->n++]; snprintf(it->id, sizeof it->id, "%s", js_str(e, "id", "")); snprintf(it->type, sizeof it->type, "%s", js_str(e, "type", "movie")); snprintf(it->name, sizeof it->name, "%s", js_str(e, "name", ""));
