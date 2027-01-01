@@ -39,4 +39,4 @@ int main(int c, char **v) { (void)c; i18n_init(v[1], "en");
 #endif
   printf("%d checks, %d failed\n", n, f); return f != 0; }
 C
-for w in "" -DSB_WIN; do cc -std=gnu11 -D_GNU_SOURCE $w -Wall -O1 -g ${SB_ASAN:+-fsanitize=address,undefined} -I"$ROOT/src" -I"$ROOT/third_party/cjson" "$B/test.c" "$ROOT/src/core/i18n.c" "$ROOT/third_party/cjson/cJSON.c" -lm -o "$B/test"; "$B/test" "$ROOT/assets"; done
+for w in "" -DSB_WIN; do cc -std=gnu11 -D_GNU_SOURCE $w -Wall -O1 -g ${SB_ASAN:+-fsanitize=address,undefined} -I"$ROOT/tests/profiles/stub" -I"$ROOT/src" -I"$ROOT/third_party/cjson" "$B/test.c" "$ROOT/src/core/i18n.c" "$ROOT/third_party/cjson/cJSON.c" -lm -o "$B/test"; "$B/test" "$ROOT/assets"; done
