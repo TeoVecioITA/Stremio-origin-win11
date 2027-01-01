@@ -396,7 +396,8 @@ static void draw(void) {
   gfx_offset_pop(); gfx_opacity_pop();
 }
 void search_dev_query(const char *q) { snprintf(S.q, sizeof S.q, "%.40s", q); S.livePending = 0; live(); } /* (development: SB_OPEN="search:dune") */
-Screen searchScreen = { enter, leave, key, tick, draw, focused, NULL, text_in };
+static void res_open(const Item *it) { Item i = *it; keep_search(&i); app_open_item(&i); } /* (a title: OK is held back for its menu, and comes here let go, never to key) */
+Screen searchScreen = { enter, leave, key, tick, draw, focused, res_open, text_in };
 /* "Play on TV" on the phone's page: the link plays at once, wherever the app is (only links sent after the page's
    server started on this run; one a second at most is looked at) */
 void search_link_tick(void) {
