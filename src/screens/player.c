@@ -383,16 +383,16 @@ static const char *fail_reason(void) {
      network, one that never sent a picture) is never put down to its codec by its name (a 10-bit HEVC that plays in
      another app was told "can't play HEVC 10-bit") */
   if (fmtRefused) {
-    if (c && has_word(lab, "av1") && !c->av1) return T("This PC can’t play AV1 video");
-    if (c && hevc && ten && !c->hdr) return T("This PC can’t play HEVC 10-bit video");
-    if (c && strstr(hdr, "DV") && !strstr(hdr, "HDR") && !c->dv) return T("This PC can’t play Dolby Vision video");
-    if (c && res && !strcmp(res, "4K") && c->maxRes && c->maxRes < 2160) return T("This PC can’t play 4K video");
+    if (c && has_word(lab, "av1") && !c->av1) return T("This TV can’t play AV1 video");
+    if (c && hevc && ten && !c->hdr) return T("This TV can’t play HEVC 10-bit video");
+    if (c && strstr(hdr, "DV") && !strstr(hdr, "HDR") && !c->dv) return T("This TV can’t play Dolby Vision video");
+    if (c && res && !strcmp(res, "4K") && c->maxRes && c->maxRes < 2160) return T("This TV can’t play 4K video");
     int hdrS = has_word(lab, "hdr") || has_word(lab, "hdr10") || strstr(lab, "hdr10+") || has_word(lab, "hlg");
-    if (c && hdrS && !c->hdr) return T("This PC can’t show HDR video"); }
+    if (c && hdrS && !c->hdr) return T("This TV can’t show HDR video"); }
   if (video_audio_unsupported() || (c && ((strstr(lab, "truehd") && !c->truehd) || ((has_word(lab, "dts") || strstr(lab, "dts-hd") || strstr(lab, "dts-x")) && !c->dts))))
-    if (tv_code(tv, 200, 200) || tv_code(tv, 203, 203) || video_audio_unsupported()) return T("This PC can’t play this video’s sound (DTS or TrueHD)");
-  if (fmtRefused) return T("The video format isn’t supported by this PC");
-  if (tv_code(tv, 202, 202)) return T("The PC couldn’t open the video");
+    if (tv_code(tv, 200, 200) || tv_code(tv, 203, 203) || video_audio_unsupported()) return T("This TV can’t play this video’s sound (DTS or TrueHD)");
+  if (fmtRefused) return T("The video format isn’t supported by this TV");
+  if (tv_code(tv, 202, 202)) return T("The TV couldn’t open the video");
   return T("Playback error");
 }
 
@@ -624,8 +624,8 @@ static void set_emb_sub(int n) {
   sync_stop(0); snprintf(P.curSub, sizeof P.curSub, "emb:%d", n); subs_free(P.cues, P.ncues); P.cues = NULL; P.ncues = 0; sub_begin();
   if (ours) { SL.mkv = 1; SL.tv = 0; P.txtAgain = 0; video_select_text(-1); mkv_select(mkv, n); fprintf(stderr, "[subs] chose embedded #%d (pictures): read from the file, drawn here\n", n); } /* (pics_sync opens the decoder) */
   else if (P.mkvTracksOk && mkv && !pic) { SL.mkv = 1; video_select_text(-1); mkv_select(mkv, n); fprintf(stderr, "[subs] chose embedded #%d: read from the file\n", n); } /* shown once its lines are read */
-  else if (pic && !tv_has_text(n)) { if (mkv) mkv_select(mkv, -1); SL.wait = 0; SL.tv = 1; video_select_text(-1); P.txtAgain = n + 1; P.txtAgainAt = now_(); P.txtAgainAuto = inAuto; fprintf(stderr, "[subs] chose embedded #%d (pictures): the PC draws it once it lists it\n", n); } /* (never asked for before the TV lists it: a choice sooner can stall its pipeline, or be lost) */
-  else { if (pic && mkv) mkv_select(mkv, -1); SL.wait = 0; SL.tv = 1; video_select_text(n); fprintf(stderr, "[subs] chose embedded #%d: drawn by the PC%s\n", n, pic ? " (pictures)" : ""); }
+  else if (pic && !tv_has_text(n)) { if (mkv) mkv_select(mkv, -1); SL.wait = 0; SL.tv = 1; video_select_text(-1); P.txtAgain = n + 1; P.txtAgainAt = now_(); P.txtAgainAuto = inAuto; fprintf(stderr, "[subs] chose embedded #%d (pictures): the TV draws it once it lists it\n", n); } /* (never asked for before the TV lists it: a choice sooner can stall its pipeline, or be lost) */
+  else { if (pic && mkv) mkv_select(mkv, -1); SL.wait = 0; SL.tv = 1; video_select_text(n); fprintf(stderr, "[subs] chose embedded #%d: drawn by the TV%s\n", n, pic ? " (pictures)" : ""); }
   refresh_tray(4);
 }
 /* the reader's progress for the chosen embedded track, a few times a second: ready (the TV lets go if it was drawing
@@ -640,10 +640,10 @@ static void sub_check(void) {
   if (st > 0 && SL.wait) { SL.wait = 0; if (SL.tv && !SL.failed) { SL.tv = 0; video_select_text(-1); } if (!SL.ready) fprintf(stderr, "[subs] embedded #%d ready in %.1f s\n", n, now_() - SL.at); SL.ready = 1; refresh_tray(4); }
   else if (!st && !SL.wait && !SL.failed) { SL.wait = 1; SL.waitAt = now_(); refresh_tray(4); } /* after a seek, or the reader fell behind: reading the new spot */
   else if (st < 0 && !SL.failed) { SL.failed = 1; SL.wait = 0;
-    if (tv_has_text(n)) { if (!SL.tv) video_select_text(n); SL.tv = 1; fprintf(stderr, "[subs] embedded #%d: the file can't be read here (%s): the PC draws it\n", n, mkv_error(mkv)); }
+    if (tv_has_text(n)) { if (!SL.tv) video_select_text(n); SL.tv = 1; fprintf(stderr, "[subs] embedded #%d: the file can't be read here (%s): the TV draws it\n", n, mkv_error(mkv)); }
     else { fprintf(stderr, "[subs] embedded #%d: the file can't be read here (%s)\n", n, mkv_error(mkv)); toast(T("Subtitle extraction failed"), 3000, NULL); snprintf(P.curSub, sizeof P.curSub, "off"); mkv_select(mkv, -1); }
     refresh_tray(4); }
-  else if (!st && SL.wait && !SL.tv && now_() - SL.waitAt > 6 && k >= 0 && embKind[k] == 1 && tv_has_text(n)) { SL.tv = 1; video_select_text(n); fprintf(stderr, "[subs] embedded #%d %s: the PC draws it meanwhile\n", n, SL.ready ? "fell behind the playhead (the server slow or busy)" : "still being read"); } /* (mid-film too: lines read fine for an hour, then a busy server held the reader back and they waited, loading, until it caught up) */
+  else if (!st && SL.wait && !SL.tv && now_() - SL.waitAt > 6 && k >= 0 && embKind[k] == 1 && tv_has_text(n)) { SL.tv = 1; video_select_text(n); fprintf(stderr, "[subs] embedded #%d %s: the TV draws it meanwhile\n", n, SL.ready ? "fell behind the playhead (the server slow or busy)" : "still being read"); } /* (mid-film too: lines read fine for an hour, then a busy server held the reader back and they waited, loading, until it caught up) */
 }
 static int sub_pictures(void) { /* the chosen embedded track is pictures (PGS, VobSub, DVB) */
   if (strncmp(P.curSub, "emb:", 4)) return 0; int n = atoi(P.curSub + 4); for (int i = 0; i < P.nEmb; i++) if (P.emb[i].idx == n) return embKind[i] == 3; return 0; } /* (none known here yet: a picture track is the TV's, and says so as the TV's) */
@@ -808,7 +808,7 @@ static void load_emb_tracks(void) {
     if (mkv && mkv_listed(mkv)) { MkvTrack t[16]; int n = mkv_tracks(mkv, t, 16); /* (the TV's list names no format: the file's own tracks do, by their order, where the file could be read) */
       for (int i = 0; i < P.nEmb; i++) for (int j = 0; j < n; j++) if (t[j].n == P.emb[i].idx) { const char *tg = sub_codec_tag(t[j].codec); snprintf(embTag[i], sizeof embTag[i], "%s", tg); if (!t[j].text && *tg && strcmp(tg, "ASS")) embKind[i] = 3; } } }
   unsigned sig2 = 0; for (int i = 0; i < P.nEmb; i++) sig2 = sig2 * 31 + (unsigned)P.emb[i].idx + 7; sig2 = sig2 * 3 + (unsigned)P.nEmb + (unsigned)P.embKnown * 101;
-  if (sig2 != sig) { fprintf(stderr, "[subs] %d embedded track(s) %s:", P.nEmb, P.mkvTracksOk ? "read from the file" : "from the PC"); for (int i = 0; i < P.nEmb; i++) fprintf(stderr, " #%d %s \"%s\"%s", P.emb[i].idx, P.emb[i].lang, P.emb[i].name, P.emb[i].forced ? " forced" : ""); fprintf(stderr, "\n"); }
+  if (sig2 != sig) { fprintf(stderr, "[subs] %d embedded track(s) %s:", P.nEmb, P.mkvTracksOk ? "read from the file" : "from the TV"); for (int i = 0; i < P.nEmb; i++) fprintf(stderr, " #%d %s \"%s\"%s", P.emb[i].idx, P.emb[i].lang, P.emb[i].name, P.emb[i].forced ? " forced" : ""); fprintf(stderr, "\n"); }
   pics_preload(0);
   if (!P.autoSubDone) auto_sub(); if (sig2 != sig) refresh_tray(4);
 }
@@ -981,7 +981,7 @@ static void auto_sub(void);
 static int dts_convert(int tvIdx, const char *why) {
   if (P.isTrailer || P.isHls || strncmp(P.url, "http", 4) || !hls_conv_available()) return 0;
   char vc[32] = ""; int hevc = mkv_video_codec(mkv, vc, sizeof vc) ? strstr(vc, "HEVC") != NULL : has_word(P.sname, "hevc") || has_word(P.sname, "x265") || has_word(P.sname, "h265");
-  if (hevc && best_learned("hlsHevcOk") == 0 && !best_tv_lacks_dts()) { fprintf(stderr, "[dts] no conversion: HEVC from local HLS failed on this PC before\n"); return 0; }
+  if (hevc && best_learned("hlsHevcOk") == 0 && !best_tv_lacks_dts()) { fprintf(stderr, "[dts] no conversion: HEVC from local HLS failed on this TV before\n"); return 0; }
   int ord = tvIdx; MkvAudio ma[16]; int m = mkv_audio_tracks(mkv, ma, 16);
   if (ord >= m || (ord >= 0 && !aud_kind(ma[ord].codec))) ord = -1; /* (the TV's list and the file's disagree: the first DTS / TrueHD one) */
   P.dts.conv = 1; P.dts.convOrd = ord; P.dts.hevc = hevc; P.dts.convT0 = now_(); P.dts.convAt = P.live ? video_time() : P.startAt;
@@ -991,7 +991,7 @@ static int dts_convert(int tvIdx, const char *why) {
   P.dts.dv = dv7_wanted(); P.dts.copyA = 0; P.dts.dvTried = 1; /* a profile 7 picture: 8.1 in the same run */
   hls_conv_start(P.url, ord, (mkv_has_index(mkv) == 0 ? HC_NOINDEX : 0) | (P.dts.dv == 7 ? HC_DV81 : 0));
   fprintf(stderr, "[dts] path c: converting audio track %d (%s, %s%s) at %.0f s\n", ord, why, hevc ? "HEVC" : vc[0] ? vc : "video", P.dts.dv == 7 ? ", Dolby Vision 7 as 8.1" : P.dts.dv ? ", Dolby Vision kept" : "", P.dts.convAt);
-  toast(T("Converting the sound for this PC…"), 4000, NULL);
+  toast(T("Converting the sound for this TV…"), 4000, NULL);
   return 1;
 }
 /* ---- Dolby Vision profile 7 (Blu-ray remuxes: a base layer, an enhancement layer and the RPU in one track). A TV
@@ -1069,7 +1069,7 @@ static void dts_conv_tick(void) {
       return; }
     if (st < 0 && P.dts.dv) { /* the picture couldn't be converted: the sound alone */
       fprintf(stderr, "[dv] the converter can't take this picture (%s): the sound alone\n", why); P.dts.dv = 0; hls_conv_start(P.url, P.dts.convOrd, conv_flags(P.dts.convOrd)); return; }
-    if (st < 0) { P.dts.conv = 0; P.dts.gaveUp = 1; fprintf(stderr, "[dts] conversion failed: %s\n", why); toast(T("This PC can’t play this video’s sound (DTS or TrueHD)"), 6000, NULL);
+    if (st < 0) { P.dts.conv = 0; P.dts.gaveUp = 1; fprintf(stderr, "[dts] conversion failed: %s\n", why); toast(T("This TV can’t play this video’s sound (DTS or TrueHD)"), 6000, NULL);
       if (video_state() == VID_IDLE) { P.live = 0; P.liveT0 = 0; P.didResume = 0; video_load(play_url()); } /* the picture as before, without its sound */
       return; }
     P.dts.conv = 2; P.dts.hevc = strstr(ci.vcodec, "hevc") != NULL; P.dts.convT0 = now_(); P.dts.okAt = 0;
@@ -1109,20 +1109,20 @@ static void dts_conv_failed(const char *why) { /* the converted stream didn't pl
     if (P.dts.copyA) { P.dts.conv = 0; video_load(play_url()); return; }
     P.dts.conv = 1; P.dts.convAt = P.startAt; P.dts.convT0 = now_(); hls_conv_start(P.url, P.dts.convOrd, conv_flags(P.dts.convOrd));
     fprintf(stderr, "[dts] the sound alone converted from %.0f s\n", P.startAt); return; }
-  /* "HEVC from the local stream doesn't play on this PC" is learned only when the converter kept ahead of real time and
+  /* "HEVC from the local stream doesn't play on this TV" is learned only when the converter kept ahead of real time and
      the TV still showed nothing; a starved source (a slow torrent: each segment waiting for its bytes) is the source's
      failure, not the TV's, and teaches nothing (a Samsung learned it from a 0.6 MB/s torrent and never converted again) */
   int made; double len, wall, rd; hls_conv_pace(&made, &len, &wall, &rd);
   int ahead = made >= 2 && wall < len * 0.8 && rd < wall * 0.6;
-  fprintf(stderr, "[dts] pace: %d segment(s), %.1f s made in %.1f s (reading %.1f s): %s\n", made, len, wall, rd, ahead ? "kept ahead, the PC's doing" : "the source too slow, nothing learned");
+  fprintf(stderr, "[dts] pace: %d segment(s), %.1f s made in %.1f s (reading %.1f s): %s\n", made, len, wall, rd, ahead ? "kept ahead, the TV's doing" : "the source too slow, nothing learned");
   if (P.dts.hevc && ahead && best_learned("hlsHevcOk") != 1) best_learn("hlsHevcOk", 0); /* (a yes once seen stays: one failure is not this TV's; #43) */
   /* what is said: a source too slow is the source's (a 29 Mbit/s remux on a link measured at 14: no conversion keeps up),
      never the TV's sound, which converted fine; the two numbers where both are known */
-  const char *msg = T("This PC can’t play this video’s sound (DTS or TrueHD)");
+  const char *msg = T("This TV can’t play this video’s sound (DTS or TrueHD)");
   if (!ahead && P.isP2p) msg = T("Not enough peers yet");
   else if (!ahead) { double secs = dur() > 60 ? dur() : 0; if (!(secs > 60) && mkv) { int nk = mkv_key_count(mkv); double lt = 0; if (nk >= 4 && mkv_key_time(mkv, nk - 1, &lt)) secs = lt; }
     double fs = P.st.size > 0 ? P.st.size : P.size, fm = fs > 0 && secs > 60 ? fs * 8 / secs / 1e6 : 0, link = best_net_mbps();
-    if (fm > 0 && link > 0 && fm > link) { char a[16], b2[16]; snprintf(a, sizeof a, "%.0f", fm); snprintf(b2, sizeof b2, "%.0f", link); msg = T2("This file needs {a} Mbit/s; this PC gets {b} Mbit/s. Try a lighter stream.", "a", a, "b", b2); }
+    if (fm > 0 && link > 0 && fm > link) { char a[16], b2[16]; snprintf(a, sizeof a, "%.0f", fm); snprintf(b2, sizeof b2, "%.0f", link); msg = T2("This file needs {a} Mbit/s; this TV gets {b} Mbit/s. Try a lighter stream.", "a", a, "b", b2); }
     else msg = T("This stream is too slow for this file. Try another stream.");
     fprintf(stderr, "[dts] said: the source too slow (%.0f Mbit/s film, %.0f Mbit/s measured)\n", fm, link); }
   hls_conv_stop(); P.dts.conv = 0; P.dts.gaveUp = 1; fail(msg);
@@ -1140,15 +1140,15 @@ static void dts_tick(void) {
   if (best_tv_lacks_dts() && best_dts_mode() != 2 && mkv_listed(mkv) && video_state() == VID_PLAYING) {
     MkvAudio ma[16]; int m = mkv_audio_tracks(mkv, ma, 16), bad = 0, good = 0; for (int i = 0; i < m; i++) { if (aud_kind(ma[i].codec)) bad++; else good++; }
     VidTrack tl[16]; int tn = aud_list(tl, 16), tvBad = 0; for (int i = 0; i < tn; i++) if (aud_kind(tl[i].codec)) tvBad = 1;
-    if (bad && !good && !tvBad) { if (!P.dts.hidAt) P.dts.hidAt = now_(); else if (now_() - P.dts.hidAt >= 3) { P.dts.hidAt = 0; if (dts_convert(-1, "the PC lists none of the file's DTS / TrueHD tracks")) return; fprintf(stderr, "[dts] the PC lists none of the file's DTS / TrueHD tracks, and it can't be converted here\n"); P.dts.gaveUp = 1; return; } }
+    if (bad && !good && !tvBad) { if (!P.dts.hidAt) P.dts.hidAt = now_(); else if (now_() - P.dts.hidAt >= 3) { P.dts.hidAt = 0; if (dts_convert(-1, "the TV lists none of the file's DTS / TrueHD tracks")) return; fprintf(stderr, "[dts] the TV lists none of the file's DTS / TrueHD tracks, and it can't be converted here\n"); P.dts.gaveUp = 1; return; } }
     else P.dts.hidAt = 0; }
   VidTrack ts[16]; int n = aud_list(ts, 16); if (!n) return; /* only after the TV listed them: choosing earlier stalls it */
   int cur = P.curAud >= 0 ? P.curAud : video_audio_current(), ci = 0; for (int i = 0; i < n; i++) if (ts[i].idx == cur) ci = i;
   VidTrack *t = &ts[ci]; int kind = aud_kind(t->codec), unsup = video_audio_unsupported();
   if (kind == 1 && best_dts_mode() == 2) return; /* DTS sound Off: the TV does with it whatever it can, nothing here steps in */
-  if (unsup) { if (kind == 1 && !best_dts_mode()) { best_learn("dts", 0); fprintf(stderr, "[dts] auto: this PC refused DTS, converting from now on\n"); } int known = 0; for (int i = 0; i < P.dts.nbad; i++) if (!strcasecmp(P.dts.bad[i], t->codec)) known = 1;
+  if (unsup) { if (kind == 1 && !best_dts_mode()) { best_learn("dts", 0); fprintf(stderr, "[dts] auto: this TV refused DTS, converting from now on\n"); } int known = 0; for (int i = 0; i < P.dts.nbad; i++) if (!strcasecmp(P.dts.bad[i], t->codec)) known = 1;
     if (!known && t->codec[0] && P.dts.nbad < 4) snprintf(P.dts.bad[P.dts.nbad++], sizeof P.dts.bad[0], "%s", t->codec); }
-  if (kind == 1 && !unsup && !best_dts_mode() && best_learned("dts") < 0 && !best_tv_lacks_dts() && video_state() == VID_PLAYING) { if (!P.dts.playAt) P.dts.playAt = now_(); else if (now_() - P.dts.playAt >= 3) { best_learn("dts", 1); fprintf(stderr, "[dts] auto: this PC plays DTS itself\n"); } }
+  if (kind == 1 && !unsup && !best_dts_mode() && best_learned("dts") < 0 && !best_tv_lacks_dts() && video_state() == VID_PLAYING) { if (!P.dts.playAt) P.dts.playAt = now_(); else if (now_() - P.dts.playAt >= 3) { best_learn("dts", 1); fprintf(stderr, "[dts] auto: this TV plays DTS itself\n"); } }
   else P.dts.playAt = 0;
   if (!unsup && !aud_bad(t)) return;
   const char *want = aud_want();
@@ -1158,15 +1158,15 @@ static void dts_tick(void) {
   const char *what = kind == 2 ? "TrueHD" : "DTS";
   if (pick >= 0) {
     char lb[32], msg[160]; aud_label(&ts[pick], lb, sizeof lb);
-    snprintf(msg, sizeof msg, "%s", kind == 2 ? T1("Playing the {t} track: this PC can’t play TrueHD", "t", lb) : T1("Playing the {t} track: this PC can’t play DTS", "t", lb));
+    snprintf(msg, sizeof msg, "%s", kind == 2 ? T1("Playing the {t} track: this TV can’t play TrueHD", "t", lb) : T1("Playing the {t} track: this TV can’t play DTS", "t", lb));
     fprintf(stderr, "[dts] path b: %s track %d (%s) can't play here%s, track %d (%s %s) instead\n", what, ci, t->codec, unsup ? " (error 200)" : "", pick, ts[pick].codec, ts[pick].lang);
     P.autoAudDone = 1; set_audio(ts[pick].idx); P.dts.switches++; /* (the automatic pick, still retrying, never switches back to the track that can't play) */ if (!P.dts.said) { P.dts.said = 1; toast(msg, 4000, NULL); }
     return;
   }
   if (dts_convert(ci, unsup ? "error 200" : "known")) return;
   P.dts.gaveUp = 1;
-  fprintf(stderr, "[dts] path c: only %s here (track %d, %s)%s: no track this PC plays\n", what, ci, t->codec, unsup ? ", error 200" : "");
-  toast(T("This PC can’t play this video’s sound (DTS or TrueHD)"), 6000, NULL);
+  fprintf(stderr, "[dts] path c: only %s here (track %d, %s)%s: no track this TV plays\n", what, ci, t->codec, unsup ? ", error 200" : "");
+  toast(T("This TV can’t play this video’s sound (DTS or TrueHD)"), 6000, NULL);
 }
 
 /* ---- skips: intro / recap / credits. Sources, best first, merged per segment: the file's own chapters (a reader
@@ -1426,7 +1426,7 @@ static float plRate = 1;
 static int speed_idx(void) { for (int k = 0; k < 6; k++) if (fabsf(SPEEDS[k] - plRate) < 0.01f) return k; return 2; }
 static void speed_face(char *o, size_t cap) { snprintf(o, cap, "%g\xc3\x97", plRate); }
 static void next_speed(void) { plRate = SPEEDS[(speed_idx() + 1) % 6]; video_set_rate(plRate); }
-static void speed_tick(void) { if (video_rate_refused() && plRate != 1) { plRate = 1; toast(T("This PC can\u2019t change the speed of this video"), 3000, NULL); } } /* (the TV said no: 1x, and the button says so) */
+static void speed_tick(void) { if (video_rate_refused() && plRate != 1) { plRate = 1; toast(T("This TV can\u2019t change the speed of this video"), 3000, NULL); } } /* (the TV said no: 1x, and the button says so) */
 static void next_aspect(void) {
   static const char *A[3] = { "fit", "fill", "zoom" }; static const char *N[3] = { "Original", "Fill the screen", "Zoom" }; int i = 0; for (int k = 0; k < 3; k++) if (!strcmp(A[k], P.aspect)) i = k;
   int n = (i + 1) % 3; char key[96]; aspect_key(key, sizeof key);
@@ -1812,7 +1812,7 @@ static void tray_data(void) {
     if (styleTab && !STUDIO_TAB) { x = col_add(cs, 4); x->tool = 1; snprintf(x->lb, 200, "%s", T("Customise")); snprintf(x->u, 1024, "studio"); } /* (a phone: its studio at the end of Style, as before) */
     { int sc = P.isTrailer ? 0 : player_sub_scope(); /* what the subtitles shown can't take: greyed, one line why (styled lines keep their colours and boxes; pictures, or lines the TV draws, take nothing) */
       if (sc) { for (int i = 0; i < cs->n; i++) { TItem *y = &cs->items[i]; if (y->tool && strcmp(y->u, "studio") && (strcmp(y->u, "assstyle") || sc == 2) && (sc == 2 || !strcmp(y->u, "color") || !strcmp(y->u, "bg") || !strcmp(y->u, "font") || !strcmp(y->u, "fontar"))) y->grey = 1; }
-        x = col_add(cs, 0); snprintf(x->lb, 200, "%s", sc == 2 ? (sub_pictures() ? T("These subtitles are pictures: their look can\xe2\x80\x99t be changed.") : T("The PC draws these subtitles: their look can\xe2\x80\x99t be changed.")) : T("Styled subtitles keep their own fonts, colours and background.")); } }
+        x = col_add(cs, 0); snprintf(x->lb, 200, "%s", sc == 2 ? (sub_pictures() ? T("These subtitles are pictures: their look can\xe2\x80\x99t be changed.") : T("The TV draws these subtitles: their look can\xe2\x80\x99t be changed.")) : T("Styled subtitles keep their own fonts, colours and background.")); } }
     if (!P.isTrailer && !strncmp(P.curSub, "ext:", 4)) { x = col_add(cd, 4); x->tool = 1; snprintf(x->lb, 200, "%s", T("Auto-sync")); snprintf(x->sub, 120, "%s", SY.st); snprintf(x->u, 1024, "sync"); } /* a downloaded subtitle: lined up with the file's own */
     x = col_add(cd, 4); x->tool = 1; snprintf(x->lb, 200, "%s", T("Adjust")); snprintf(x->sub, 120, "%s", T("While you watch")); snprintf(x->u, 1024, "dlyopen"); /* the small card at the top: the film stays in view */
     x = col_add(cd, 4); x->tool = 1; x->d = 0; snprintf(x->lb, 200, "%s", T("Reset")); snprintf(x->u, 1024, "dly"); }
@@ -2202,7 +2202,7 @@ static void dts_defer_tick(void) {
   int listed = mkv_listed(mkv); if (!listed && mkv_state(mkv) != MKV_FALLBACK && now_() < P.dts.deferUntil) return;
   P.dts.deferUntil = 0; MkvAudio ma[16]; int m = listed ? mkv_audio_tracks(mkv, ma, 16) : 0, playable = 0, first = -1;
   for (int i = 0; i < m; i++) { VidTrack v; memset(&v, 0, sizeof v); snprintf(v.codec, sizeof v.codec, "%s", ma[i].codec); if (!aud_bad(&v)) playable = 1; else if (first < 0) first = i; }
-  fprintf(stderr, "[dts] the file's sound: %d track(s), %s\n", m, !m ? "not read: the PC tries it" : playable ? "one plays here: the PC loads it" : "none plays here");
+  fprintf(stderr, "[dts] the file's sound: %d track(s), %s\n", m, !m ? "not read: the TV tries it" : playable ? "one plays here: the TV loads it" : "none plays here");
   if (m && !playable && first >= 0) { const char *want = aud_want(); int ord = first; /* the track in the language wanted (this show's own, else the settings'), else the first */
     if (*want) for (int i = 0; i < m; i++) if (lang_match(ma[i].lang, want)) { ord = i; break; }
     if (dts_convert(ord, "known before loading")) return; }
@@ -2370,7 +2370,7 @@ static unsigned bestTok, bestSess; static double bestPos = -1; /* a phone's play
 static void on_best_status(const char *t, void *ud) { if (P.open && !P.closing && !P.started && bestTok && (unsigned)(uintptr_t)ud == bestSess) set_status(t); }
 static void on_best_done(const Stream *s, const BestRate *r, void *ud) {
   if (!P.open || P.closing || P.started || (unsigned)(uintptr_t)ud != bestSess) return; bestTok = 0;
-  if (!s) { fail(T("No stream suits this PC. Pick one from the list")); return; }
+  if (!s) { fail(T("No stream suits this TV. Pick one from the list")); return; }
   fprintf(stderr, "[best] %s\n", r ? r->sum : ""); if (r) set_status(r->sum);
   Stream c = *s; double at = bestPos; bestPos = -1; snprintf(autoUrl, sizeof autoUrl, "%s", c.url); /* (its own pick: a format refusal moves on by itself) */ play_stream(&c, P.vid, at > 0 ? at : at == 0 ? -1 : 0); /* (a phone's: its moment, or from the start) */
 }
@@ -2530,17 +2530,17 @@ static void ctx_playing(void) { char info[96]; player_cast_info(info, sizeof inf
 static void film_ctx(void) { if (!P.open || P.isTrailer || !P.started) return; extern double best_net_mbps(void);
   double d = dur(), sz = P.st.size > 0 ? P.st.size : P.size, br = d > 0 && sz > 0 ? sz * 8 / d / 1e6 : 0, link = best_net_mbps();
   const char *src = P.isP2p ? "torrent" : P.isHls ? "hls" : P.srcDl ? "phone" : "direct";
-  const char *sk = !strcmp(P.curSub, "off") || !P.curSub[0] ? "off" : !strncmp(P.curSub, "ext", 3) ? "downloaded" : !strncmp(P.curSub, "emb:", 4) ? (sub_pictures() ? (SL.tv ? "pictures by the PC" : "pictures by the app") : SL.tv ? "text by the PC" : "text by the app") : "other";
+  const char *sk = !strcmp(P.curSub, "off") || !P.curSub[0] ? "off" : !strncmp(P.curSub, "ext", 3) ? "downloaded" : !strncmp(P.curSub, "emb:", 4) ? (sub_pictures() ? (SL.tv ? "pictures by the TV" : "pictures by the app") : SL.tv ? "text by the TV" : "text by the app") : "other";
   if (P.dts.conv || P.dts.gaveUp) { int mk; double ln, wl, rd; hls_conv_pace(&mk, &ln, &wl, &rd); crashrep_ctx("conv", "%s at the film's end: %d piece(s) of %.0f s made in %.0f s, %.0f s of it waiting for the source", P.dts.gaveUp ? "gave up" : "ran", mk, ln, wl, rd); } /* (its own line: the film's stays inside the relay's 300 characters) */
   const char *cv = "";
   { char pic[300]; extern void best_tv_configs(char *, size_t, char *, size_t); best_tv_configs(NULL, 0, pic, sizeof pic); /* the picture: the TV's configs, and the HDR mode it reported through this film (to its end) */
-    crashrep_ctx("picture", "the PC's own configs: %.150s \xc2\xb7 this film, as the PC reported it: %s", pic, P.hdrTrail[0] ? P.hdrTrail : "nothing reported"); }
+    crashrep_ctx("picture", "the TV's own configs: %.150s \xc2\xb7 this film, as the TV reported it: %s", pic, P.hdrTrail[0] ? P.hdrTrail : "nothing reported"); }
   /* Dolby Vision and DTS every time (the owner): what the file has, and what became of it here */
   char dvs[96], dtss[120]; { int el = 0, dv = mkv ? mkv_dovi(mkv, &el) : -1;
     if (dv < 0) snprintf(dvs, sizeof dvs, "dv file ?"); else if (!dv) snprintf(dvs, sizeof dvs, "dv none");
     else snprintf(dvs, sizeof dvs, "dv file P%d%s, %s", dv, el ? "+EL" : "", P.dts.dv == 7 ? "converted 7 to 8.1" : P.dts.dv ? "kept as it is through HLS" : "played as the file has it"); }
   { MkvAudio ma[16]; int m = mkv && mkv_listed(mkv) ? mkv_audio_tracks(mkv, ma, 16) : -1, has = 0; for (int i = 0; i < m; i++) if (aud_kind(ma[i].codec)) has = 1;
-    const char *fate = P.dts.conv && !P.dts.copyA ? "converted here" : P.dts.gaveUp ? "could not play (conversion failed)" : P.dts.switches ? "switched to another track" : "played by the PC";
+    const char *fate = P.dts.conv && !P.dts.copyA ? "converted here" : P.dts.gaveUp ? "could not play (conversion failed)" : P.dts.switches ? "switched to another track" : "played by the TV";
     if (m < 0) snprintf(dtss, sizeof dtss, "dts file ?"); else if (!has) snprintf(dtss, sizeof dtss, "dts none");
     else snprintf(dtss, sizeof dtss, "dts/truehd in the file, %s%s%s", fate, P.dts.conv && !P.dts.copyA && P.dts.outDesc[0] ? " to " : "", P.dts.conv && !P.dts.copyA ? P.dts.outDesc : ""); }
   char brs[16] = "?", lks[16] = "?"; if (br > 0) snprintf(brs, sizeof brs, "%.1f", br); if (link > 0) snprintf(lks, sizeof lks, "%.0f", link); /* (not known: said so, never a 0) */
@@ -2838,8 +2838,8 @@ void player_tick(float dt) {
       else { P.txtAgain = 0; toast(T("Couldn\xe2\x80\x99t load these subtitles"), 3000, NULL); subs_off(); P.autoSubDone = 0; auto_sub(); } } }
   if (P.txtAgain) { int n = P.txtAgain - 1; /* asked for only once the reloaded stream lists it (its sourceInfo): a choice sooner can stall the TV's pipeline (video_webos.c) */
     if (!SL.tv || strncmp(P.curSub, "emb:", 4) || atoi(P.curSub + 4) != n) P.txtAgain = 0; /* (another choice since) */
-    else if (tv_has_text(n)) { P.txtAgain = 0; video_select_text(n); fprintf(stderr, "[subs] embedded #%d: the PC draws it now\n", n); }
-    else if (P.txtAgainAt > 0 && video_state() == VID_PLAYING && now_() - P.txtAgainAt > 10 && !P.dts.conv) { P.txtAgain = 0; P.txtAgainAt = 0; fprintf(stderr, "[subs] embedded #%d: the PC never listed it: let go\n", n); /* (a picture track this TV doesn't draw: off, and the usual choice goes on) */
+    else if (tv_has_text(n)) { P.txtAgain = 0; video_select_text(n); fprintf(stderr, "[subs] embedded #%d: the TV draws it now\n", n); }
+    else if (P.txtAgainAt > 0 && video_state() == VID_PLAYING && now_() - P.txtAgainAt > 10 && !P.dts.conv) { P.txtAgain = 0; P.txtAgainAt = 0; fprintf(stderr, "[subs] embedded #%d: the TV never listed it: let go\n", n); /* (a picture track this TV doesn't draw: off, and the usual choice goes on) */
       toast(T("Couldn\xe2\x80\x99t load these subtitles"), 3000, NULL); snprintf(P.curSub, sizeof P.curSub, "off"); SL.tv = 0; if (P.txtAgainAuto) { if (n >= 0 && n < 32) P.picGaveUp |= 1u << n; P.autoSubDone = 0; auto_sub(); } refresh_tray(4); } } /* (the viewer's own choice: off and said, never another in its place; the app's own: that track never again this film, the usual choice goes on) */
   if (ctx_playing_soon && video_state() == VID_PLAYING) { ctx_playing_soon = 0; ctx_playing(); }
   if (!P.isTrailer && video_state() == VID_PLAYING && now_() - P.hdrAt >= 2) { P.hdrAt = now_(); char h[24] = ""; video_hdr(h, sizeof h); if (!h[0]) snprintf(h, sizeof h, "?"); /* the TV's own report, followed through the film: one string a change */
@@ -3515,7 +3515,7 @@ static void draw_srcs(float ix, float top, float W) {
       if (on && r->k != 6) { float nw; const char *now = playing_tag(&nw); gfx_rrect(right - nw, y + 16 + SN_LH / 2 - (8 + text_line_height(20)) / 2, nw, 8 + text_line_height(20), 11, ACC); text_draw(now, right - nw + 13, y + 16 + SN_LH / 2 - (8 + text_line_height(20)) / 2 + 4, 20, 800, ACC_FG, 1, 0, ALIGN_LEFT); right -= nw + 16; }
       const char *nm = st->name[0] ? st->name : st->addon; char first[200]; { const char *e = strchr(nm, '\n'); snprintf(first, sizeof first, "%.*s", e ? (int)(e - nm) : (int)strlen(nm), nm); }
       if (r->k == 6 || r->k == 7) { /* pinned: what it is, then its facts and size */
-        const char *lb = r->k == 6 ? T("Now playing") : T("Best fit for this PC"); icon_draw("play", 22, y + 16 + (SN_LH - 26) / 2, 26, ACC3);
+        const char *lb = r->k == 6 ? T("Now playing") : T("Best fit for this TV"); icon_draw("play", 22, y + 16 + (SN_LH - 26) / 2, 26, ACC3);
         text_draw(lb, 22 + 36, l1, SN_PX, 700, ACC3, 0.2f, right - 22 - 36 - 10, ALIGN_LEFT);
         char ln[300]; snprintf(ln, sizeof ln, "%s%s%s", bf->facts[0] ? bf->facts : first, bf->meta[0] ? "  \xc2\xb7  " : "", bf->meta); text_draw(ln, 22, l2, SD_PX, 500, WHITE_A(210), 0, RW - 44, ALIGN_LEFT); }
       else {

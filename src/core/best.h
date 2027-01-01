@@ -72,7 +72,7 @@ void best_facts(const Stream *s, const TvCaps *c, double mbps, double durMin, Be
 /* Fetches the streams of type/vid and picks one: at once when every addon answered, else after up to 12 s
    (30 s while nothing usable came). status(text) gets the quiet line for the player ("Choosing the best stream
    · 12 found · waiting for 2 addons") and, at the end, the pick's summary. done(s, r) gets the pick, or s NULL
-   when nothing suits this TV ("No stream suits this PC. Pick one from the list"); s and r live only during
+   when nothing suits this TV ("No stream suits this TV. Pick one from the list"); s and r live only during
    the call. Returns a token for best_choose_cancel. */
 typedef void (*BestStatusCb)(const char *text, void *ud);
 typedef void (*BestDoneCb)(const Stream *s, const BestRate *r, void *ud);

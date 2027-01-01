@@ -13,18 +13,9 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
 
-#define OV_MAX_TEX 512
-#define OV_MAX_VERTS 131072
-#define OV_MAX_CMDS 4096
-
-struct OvRawVtx {
-  float x, y, u, v;
-  uint32_t color; /* ABGR little-endian bytes R, G, B, A from gfx.c */
-  float cx, cy, hw, hh;
-  float radius, soft, ring, pad;
-};
+#define OV_MAX_TEX 256
+#define OV_MAX_VERTS 65536
 
 struct OvVertex {
   float px, py, u, v;
@@ -41,8 +32,6 @@ struct OvCmd {
 struct OvTexSlot {
   ID3D11Texture2D *tex;
   ID3D11ShaderResourceView *srv;
-  uint32_t w, h;
-  int channels;
   int used;
 };
 
@@ -67,35 +56,10 @@ struct OvBridge {
   uint32_t width, height;
   int is_hdr;
   OvTexSlot tex[OV_MAX_TEX];
-  OvVertex *raw_verts;
-  uint32_t raw_vcap, raw_nvert;
-  OvCmd *raw_cmds;
-  uint32_t raw_ccap, raw_ncmd;
-  float raw_clear[4];
 };
 
-static float g_srgb_lut[256];
-static int g_srgb_init;
-
-static void init_srgb_lut(void) {
-  if (g_srgb_init) return;
-  g_srgb_init = 1;
-  for (int i = 0; i < 256; i++) {
-    float c = i / 255.0f;
-    if (c <= 0.04045f) g_srgb_lut[i] = c / 12.92f;
-    else {
-      /* Fast accurate powf approximation matching sRGB EOTF */
-      float t = (c + 0.055f) / 1.055f;
-      /* Use exp(2.4 * log(t)) via standard CRT math */
-      float y = t * t;
-      /* Refine with pow from <math.h> */
-      g_srgb_lut[i] = y;
-    }
-  }
-}
-
 static const char *OV_HLSL =
-"cbuffer Params : register(b0) { float2 invLayout; float uScale; float pad; };\n"
+"cbuffer Params : register(b0) { float2 invLayout; float2 pad; };\n"
 "Texture2D tex0 : register(t0);\n"
 "SamplerState samp0 : register(s0);\n"
 "struct VSIn {\n"
@@ -134,33 +98,26 @@ static const char *OV_HLSL =
 "  float thick = i.sdf.z;\n"
 "  if (mode == 0) return i.col;\n"
 "  float d = sdRoundedBox(i.lpos - i.box.xy, i.box.zw, r);\n"
-"  float s = max(blur, 0.5 / max(uScale, 0.25));\n"
 "  if (mode == 1) {\n"
-"    float a;\n"
-"    if (thick > 0.0) { float dd = abs(d + thick * 0.5) - thick * 0.5; a = 1.0 - smoothstep(-s, s, dd); }\n"
-"    else { a = 1.0 - smoothstep(-s, s, d); }\n"
+"    float a = 1.0;\n"
+"    if (blur > 0.0) a = saturate(1.0 - smoothstep(-blur * 0.25, blur, d));\n"
+"    else if (thick > 0.0) a = saturate(1.0 - smoothstep(-0.75, 0.75, d)) * saturate(smoothstep(-thick - 0.75, -thick + 0.75, d));\n"
+"    else a = saturate(1.0 - smoothstep(-0.75, 0.75, d));\n"
 "    return i.col * a;\n"
 "  }\n"
 "  if (mode == 2) {\n"
 "    float4 t = tex0.Sample(samp0, i.uv);\n"
-"    float mask = (r > 0.0) ? (1.0 - smoothstep(-s, s, d)) : 1.0;\n"
-"    /* Premultiply straight-alpha textures into premultiplied scRGB/UNORM blend target */\n"
-"    return float4(t.rgb * i.col.rgb * (t.a * mask), t.a * i.col.a * mask);\n"
+"    float a = (r > 0.0) ? saturate(1.0 - smoothstep(-0.75, 0.75, d)) : 1.0;\n"
+"    return float4(t.rgb * i.col.rgb, t.a * i.col.a) * a;\n"
 "  }\n"
 "  if (mode == 3) {\n"
 "    float ga = tex0.Sample(samp0, i.uv).r;\n"
 "    return i.col * ga;\n"
 "  }\n"
-"  float a = 1.0 - smoothstep(-s, s, d);\n"
-"  float2 rel = (i.lpos - (i.box.xy - i.box.zw)) / max(2.0 * i.box.zw, float2(1.0, 1.0));\n"
-"  float t = (rel.x + 0.45 * (1.0 - rel.y)) / 1.45;\n"
-"  float p = thick;\n"
-"  float wide = 1.0 - smoothstep(0.0, 0.26, abs(t - p)); wide *= wide;\n"
-"  float thin = 1.0 - smoothstep(0.0, 0.035, abs(t - (p - 0.17)));\n"
-"  float top = lerp(1.0, 0.35, rel.y);\n"
-"  float rim = (1.0 - smoothstep(0.0, 3.0 * max(uScale, 0.25), -d)) * top;\n"
-"  float b = saturate((0.6 * wide + thin) * top + 1.1 * rim);\n"
-"  return i.col * (a * b);\n"
+"  float mask = saturate(1.0 - smoothstep(-0.75, 0.75, d));\n"
+"  float diag = ((i.lpos.x - (i.box.x - i.box.z)) / max(i.box.z * 2.0, 1.0)) * 0.8 + ((i.lpos.y - (i.box.y - i.box.w)) / max(i.box.w * 2.0, 1.0)) * 0.2;\n"
+"  float band = exp(-pow((diag - thick) * 5.0, 2.0));\n"
+"  return i.col * (mask * band);\n"
 "}\n";
 
 static int ov_create_rtv(OvBridge *b) {
@@ -374,9 +331,7 @@ uint32_t ov_bridge_tex_create(uint64_t handle, const uint8_t *px, uint32_t w, ui
   td.Height = h;
   td.MipLevels = 1;
   td.ArraySize = 1;
-  td.Format = (channels == 1)
-    ? DXGI_FORMAT_R8_UNORM
-    : (b->is_hdr ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM);
+  td.Format = (channels == 1) ? DXGI_FORMAT_R8_UNORM : DXGI_FORMAT_R8G8B8A8_UNORM;
   td.SampleDesc.Count = 1;
   td.Usage = D3D11_USAGE_DEFAULT;
   td.BindFlags = D3D11_BIND_SHADER_RESOURCE;
@@ -389,25 +344,8 @@ uint32_t ov_bridge_tex_create(uint64_t handle, const uint8_t *px, uint32_t w, ui
     b->tex[slot].tex = nullptr;
     return 0;
   }
-  b->tex[slot].w = w;
-  b->tex[slot].h = h;
-  b->tex[slot].channels = (channels == 1) ? 1 : 4;
   b->tex[slot].used = 1;
   return slot;
-}
-
-int32_t ov_bridge_tex_update(uint64_t handle, uint32_t tex_id, const uint8_t *px,
-                             uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t channels) {
-  OvBridge *b = reinterpret_cast<OvBridge *>(static_cast<uintptr_t>(handle));
-  if (!b || !px || tex_id == 0 || tex_id >= OV_MAX_TEX || !b->tex[tex_id].used) return -1;
-  OvTexSlot *s = &b->tex[tex_id];
-  if (x >= s->w || y >= s->h || w == 0 || h == 0) return -2;
-  if (x + w > s->w) w = s->w - x;
-  if (y + h > s->h) h = s->h - y;
-  D3D11_BOX box = { x, y, 0, x + w, y + h, 1 };
-  uint32_t pitch = w * ((channels == 1) ? 1u : 4u);
-  b->ctx->UpdateSubresource(s->tex, 0, &box, px, pitch, 0);
-  return 0;
 }
 
 void ov_bridge_tex_free(uint64_t handle, uint32_t tex_id) {
@@ -457,7 +395,7 @@ int32_t ov_bridge_present(uint64_t handle, const void *verts_ptr, size_t vert_co
       b->ctx->Unmap(b->vb, 0);
     }
 
-    float inv[4] = { 1.0f / 1920.0f, 1.0f / 1080.0f, static_cast<float>(b->width) / 1920.0f, 0.0f };
+    float inv[4] = { 1.0f / 1920.0f, 1.0f / 1080.0f, 0.0f, 0.0f };
     b->ctx->UpdateSubresource(b->cb, 0, nullptr, inv, 0, 0);
 
     UINT stride = static_cast<UINT>(sizeof(OvVertex)), offset = 0;
@@ -496,115 +434,10 @@ int32_t ov_bridge_present(uint64_t handle, const void *verts_ptr, size_t vert_co
   return 0;
 }
 
-void ov_bridge_raw_begin(uint64_t handle, float cr, float cg, float cb, float ca) {
-  OvBridge *b = reinterpret_cast<OvBridge *>(static_cast<uintptr_t>(handle));
-  if (!b) return;
-  if (!g_srgb_init) {
-    g_srgb_init = 1;
-    for (int i = 0; i < 256; i++) {
-      float c = i / 255.0f;
-      g_srgb_lut[i] = (c <= 0.04045f) ? (c / 12.92f) : powf((c + 0.055f) / 1.055f, 2.4f);
-    }
-  }
-  b->raw_nvert = 0;
-  b->raw_ncmd = 0;
-  b->raw_clear[0] = cr;
-  b->raw_clear[1] = cg;
-  b->raw_clear[2] = cb;
-  b->raw_clear[3] = ca;
-}
-
-int32_t ov_bridge_raw_push(uint64_t handle, uint32_t mode, uint32_t tex_id,
-                           const void *gfx_verts_ptr, uint32_t vert_count,
-                           float sdr_white_nits, float clip_x, float clip_y,
-                           float clip_w, float clip_h) {
-  OvBridge *b = reinterpret_cast<OvBridge *>(static_cast<uintptr_t>(handle));
-  if (!b || !gfx_verts_ptr || vert_count == 0) return 0;
-  if (b->raw_nvert + vert_count > OV_MAX_VERTS || b->raw_ncmd >= OV_MAX_CMDS) return -1;
-
-  if (b->raw_nvert + vert_count > b->raw_vcap) {
-    uint32_t ncap = b->raw_vcap ? b->raw_vcap * 2 : 8192;
-    while (ncap < b->raw_nvert + vert_count) ncap *= 2;
-    if (ncap > OV_MAX_VERTS) ncap = OV_MAX_VERTS;
-    OvVertex *nv = static_cast<OvVertex *>(realloc(b->raw_verts, static_cast<size_t>(ncap) * sizeof(OvVertex)));
-    if (!nv) return -2;
-    b->raw_verts = nv;
-    b->raw_vcap = ncap;
-  }
-  if (b->raw_ncmd + 1 > b->raw_ccap) {
-    uint32_t ncap = b->raw_ccap ? b->raw_ccap * 2 : 256;
-    if (ncap > OV_MAX_CMDS) ncap = OV_MAX_CMDS;
-    OvCmd *nc = static_cast<OvCmd *>(realloc(b->raw_cmds, static_cast<size_t>(ncap) * sizeof(OvCmd)));
-    if (!nc) return -2;
-    b->raw_cmds = nc;
-    b->raw_ccap = ncap;
-  }
-
-  float scale = 1.0f;
-  if (b->is_hdr) {
-    float nits = sdr_white_nits;
-    if (nits < 80.0f) nits = 80.0f;
-    if (nits > 400.0f) nits = 400.0f;
-    scale = nits / 80.0f;
-  }
-
-  const OvRawVtx *src = static_cast<const OvRawVtx *>(gfx_verts_ptr);
-  OvVertex *dst = b->raw_verts + b->raw_nvert;
-  float mf = static_cast<float>(mode);
-  for (uint32_t i = 0; i < vert_count; i++) {
-    uint32_t abgr = src[i].color;
-    uint32_t ru = abgr & 255u;
-    uint32_t gu = (abgr >> 8) & 255u;
-    uint32_t bu = (abgr >> 16) & 255u;
-    uint32_t au = (abgr >> 24) & 255u;
-    float a = au / 255.0f;
-    float r = b->is_hdr ? (g_srgb_lut[ru] * scale) : (ru / 255.0f);
-    float g = b->is_hdr ? (g_srgb_lut[gu] * scale) : (gu / 255.0f);
-    float bl = b->is_hdr ? (g_srgb_lut[bu] * scale) : (bu / 255.0f);
-    dst[i].px = src[i].x;
-    dst[i].py = src[i].y;
-    dst[i].u = src[i].u;
-    dst[i].v = src[i].v;
-    dst[i].box_cx = src[i].cx;
-    dst[i].box_cy = src[i].cy;
-    dst[i].box_hw = src[i].hw;
-    dst[i].box_hh = src[i].hh;
-    dst[i].radius = src[i].radius;
-    dst[i].blur = src[i].soft;
-    dst[i].thick = src[i].ring;
-    dst[i].mode = mf;
-    dst[i].cr = r * a;
-    dst[i].cg = g * a;
-    dst[i].cb = bl * a;
-    dst[i].ca = a;
-  }
-
-  OvCmd *c = &b->raw_cmds[b->raw_ncmd++];
-  c->mode = mode;
-  c->tex_id = tex_id;
-  c->start_vert = b->raw_nvert;
-  c->vert_count = vert_count;
-  c->clip_x = clip_x;
-  c->clip_y = clip_y;
-  c->clip_w = clip_w;
-  c->clip_h = clip_h;
-  b->raw_nvert += vert_count;
-  return 0;
-}
-
-int32_t ov_bridge_raw_end(uint64_t handle) {
-  OvBridge *b = reinterpret_cast<OvBridge *>(static_cast<uintptr_t>(handle));
-  if (!b) return -1;
-  return ov_bridge_present(handle, b->raw_verts, b->raw_nvert, b->raw_cmds, b->raw_ncmd,
-                           b->raw_clear[0], b->raw_clear[1], b->raw_clear[2], b->raw_clear[3]);
-}
-
 void ov_bridge_destroy(uint64_t handle) {
   OvBridge *b = reinterpret_cast<OvBridge *>(static_cast<uintptr_t>(handle));
   if (!b) return;
   for (uint32_t i = 1; i < OV_MAX_TEX; i++) ov_bridge_tex_free(handle, i);
-  if (b->raw_verts) free(b->raw_verts);
-  if (b->raw_cmds) free(b->raw_cmds);
   if (b->vb) b->vb->Release();
   if (b->cb) b->cb->Release();
   if (b->samp) b->samp->Release();

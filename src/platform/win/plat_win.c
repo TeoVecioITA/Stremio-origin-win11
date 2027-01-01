@@ -77,7 +77,7 @@ void plat_pre_init(const char *appId) {
 
 void plat_post_window(SDL_Window *w) {
   (void)w;
-  SDL_ShowCursor(SDL_ENABLE);
+  SDL_ShowCursor(SDL_DISABLE);
 }
 
 const char *plat_asset_dir(void) { return assetDir; }
@@ -92,34 +92,14 @@ void plat_window_size(int *w, int *h, Uint32 *flags) {
     *flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
     return;
   }
-  if (getenv("SB_FULLSCREEN") && atoi(getenv("SB_FULLSCREEN")) != 0) {
-    SDL_DisplayMode dm;
-    if (SDL_GetDesktopDisplayMode(0, &dm) == 0 && dm.w > 0 && dm.h > 0) {
-      ww = dm.w;
-      hh = dm.h;
-    }
-    *w = ww;
-    *h = hh;
-    *flags = SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_ALLOW_HIGHDPI;
-    return;
-  }
-  /* Start as a real borderless-rounded resizable desktop window (82% of work area, 16:9). */
-  RECT wrk;
-  if (SystemParametersInfoA(SPI_GETWORKAREA, 0, &wrk, 0)) {
-    int aw = wrk.right - wrk.left;
-    int ah = wrk.bottom - wrk.top;
-    ww = (aw * 82) / 100;
-    hh = (ww * 9) / 16;
-    if (hh > (ah * 84) / 100) {
-      hh = (ah * 84) / 100;
-      ww = (hh * 16) / 9;
-    }
-    if (ww < 960) ww = 960;
-    if (hh < 540) hh = 540;
+  SDL_DisplayMode dm;
+  if (SDL_GetDesktopDisplayMode(0, &dm) == 0 && dm.w > 0 && dm.h > 0) {
+    ww = dm.w;
+    hh = dm.h;
   }
   *w = ww;
   *h = hh;
-  *flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+  *flags = SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_ALLOW_HIGHDPI;
 }
 
 int plat_map_key(const SDL_KeyboardEvent *e) {
@@ -155,7 +135,7 @@ int plat_map_key(const SDL_KeyboardEvent *e) {
   }
 }
 
-const char *plat_device_name(void) { return "Windows PC"; }
+const char *plat_device_name(void) { return "Windows Desktop"; }
 const char *plat_log_header(void) { return ""; }
 
 int plat_text_input(void) {
@@ -205,8 +185,6 @@ void plat_luna_cancel(unsigned long handle) { (void)handle; }
 void plat_luna_pump(void) {}
 int plat_luna_send(const char *uri, const char *payload) { (void)uri; (void)payload; return 0; }
 int plat_panel_lines(void) { return 0; }
-void plat_pointer_visible(int on) {
-  SDL_ShowCursor(on ? SDL_ENABLE : SDL_DISABLE);
-}
+void plat_pointer_visible(int on) { (void)on; }
 int plat_pointer_can_hide(void) { return 1; }
 int plat_has_color_keys(void) { return 1; }

@@ -37,9 +37,6 @@ extern void d3d11_ov_offset_pop(uint64_t id);
 extern void d3d11_ov_offset_push(uint64_t id, float dx, float dy);
 extern void d3d11_ov_opacity_pop(uint64_t id);
 extern void d3d11_ov_opacity_push(uint64_t id, float k);
-extern void d3d11_ov_raw_begin(uint64_t id, float cr, float cg, float cb, float ca);
-extern int32_t d3d11_ov_raw_end(uint64_t id);
-extern int32_t d3d11_ov_raw_push(uint64_t id, uint32_t mode, uint32_t tex_id, const uint8_t *verts, uint32_t vert_count, float sdr_white_nits, float clip_x, float clip_y, float clip_w, float clip_h);
 extern void d3d11_ov_rect(uint64_t id, float x, float y, float w, float h, uint32_t color);
 extern int32_t d3d11_ov_resize(uint64_t id, uint32_t w, uint32_t h);
 extern void d3d11_ov_ring(uint64_t id, float x, float y, float w, float h, float r, float thick, uint32_t color);
@@ -52,7 +49,6 @@ extern void d3d11_ov_set_sdr_white(uint64_t id, float nits);
 extern void d3d11_ov_shadow(uint64_t id, float x, float y, float w, float h, float r, float blur, uint32_t color);
 extern uint32_t d3d11_ov_tex_create(uint64_t id, const uint8_t *px, uint32_t w, uint32_t h, uint32_t channels);
 extern void d3d11_ov_tex_free(uint64_t id, uint32_t tex_id);
-extern int32_t d3d11_ov_tex_update(uint64_t id, uint32_t tex_id, const uint8_t *px, uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t channels);
 extern uint32_t d3d11_ov_version(void);
 
 /* Embedding runtime: a foreign thread registers its exit hook (its arena is adopted

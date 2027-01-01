@@ -1,41 +1,5 @@
 # Changelog
 
-## v2.2.3 — Full Player UI on HDR, Clean Gold Badges, Desktop Mode & PC Naming
-
-*Fixes the remaining four issues reported in [Issue #1](https://github.com/nandanch19101-byte/Stremio-origin-win11/issues/1), upgrades the Windows app to behave like a real desktop app, and renames `TV` → `PC` throughout the interface.*
-
-### What's Fixed & Improved (Easy Summary)
-- **Full Player Controls & External Subtitles Over `gpu-next` HDR Video:**
-  - Previously, under `gpu-next`, the real player buttons, menus, progress labels, messages, and external subtitles were drawn on the main OpenGL window *behind* the video child window, leaving only a stub pill and seek bar visible.
-  - Now **`src/ui/gfx.c`** streams the **entire real Stremio Origin player UI** (all controls, menus, ratings pill, seek bar + previews, external & bitmap subtitles, gold format HUD badges, and traffic-light dots) directly onto the **Blood D3D11 / DXGI / DirectComposition scRGB HDR overlay** (`libd3d11_overlay.dll`).
-  - Forwarded mouse move, left click, double-click, right click, and scroll wheel events through the `gpu-next` child window so every button and menu responds smoothly.
-  - Removed the empty dot-only status pill stub.
-- **Fixed Light Box Behind Gold Format Badges:**
-  - Fixed premultiplied alpha in `tools/d3d11_overlay/native/d3d11_bridge.cpp` (`PSMain` mode 2) so transparent PNG pixels never add a pale box behind the badge letters on DirectComposition's premultiplied swapchain.
-  - Switched RGBA overlay textures to **`DXGI_FORMAT_R8G8B8A8_UNORM_SRGB`** on linear scRGB HDR targets so badge colors stay rich and accurate.
-  - Moved the gold badge card slightly lower (`y = 56`) so it has clean breathing room below the top-right window dots.
-  - Fixed HDR10 + HDR off + forced `gpu-next` showing the **`HDR10 SDR TM`** gold badge cleanly.
-- **Automatic VO Fallback Now Works Even When Files Have Audio:**
-  - Previously, when `gpu-next` failed to open a video output on a file with audio, `mpv` kept playing the audio track so `MPV_EVENT_END_FILE` never fired and the retry never started.
-  - Now `vo_try_fallback()` runs immediately in `video_pump()` as soon as `g_vo_init_failed` latches, retrying `gpu-next/vulkan` and then `vo=libmpv` — and reports the active fallback renderer/API accurately in telemetry.
-- **Improved Dolby Vision Profile 8.4 Detection:**
-  - Latches the initial stream gamma (`g_orig_gamma`) before DV reshaping rewrites it to `pq`, checks `bl-signal-compatibility-id` (`4` = HLG), and checks track/filename hints (`8.4`/`p8.4`/`dv8.4`) when `dv_profile == 8`.
-- **Real Windows Desktop App Experience:**
-  - Launches as a centered, borderless, rounded, resizable desktop window (82% of work area, 16:9; `SB_FULLSCREEN=1` optional) instead of forcing fullscreen kiosk mode.
-  - Uses the **native Windows arrow / hand cursor** (auto-hides during idle playback) instead of a TV circular dot.
-  - Adds **double-click video** or **`F` / `F11`** fullscreen toggle, **`M`** mute toggle, **right-click** back, and empty **top-strip window dragging** while windowed (including during playback).
-- **Renamed `TV` → `PC` Everywhere:**
-  - Updated **31 `src/` files** (144 user-facing/log strings) and **474 `assets/` translation JSON key files** (1,322 keys) so interface messages and logs refer to **PC** instead of **TV**, while keeping `Live TV`, `Apple TV`, `Android TV`, URLs, and protocol keys intact.
-
-### Credits & Thanks
-- **Follow-up Test Matrix & Screenshot:** [@TeoVecioITA](https://github.com/TeoVecioITA) ([Issue #1](https://github.com/nandanch19101-byte/Stremio-origin-win11/issues/1)).
-- **Blood (`libd3d11_overlay.dll`):** D3D11 / DXGI / DirectComposition scRGB HDR overlay (`color` package) with full raw `gfx.c` UI streaming, `tex_update`, `UNORM_SRGB` textures, and premultiplied alpha.
-- **Rust (`libhdrpipe.dll` & `libwinux.dll`):** HDR/Dolby Vision fallback state machine, window chrome/DPI engine, and Liquid-Glass installer (`eframe`/`egui`).
-- **Windows WinRT SMTC (`libsbsmtc.dll`):** Native Windows 10/11 Control Center & media-key integration.
-- **Gold Format Badges:** [`djgenesis/badges`](https://github.com/djgenesis/badges) & [`djgenesis/stream`](https://github.com/djgenesis/stream).
-- **Video & Download Engines:** [`mpv`](https://mpv.io/), [`libplacebo`](https://libplacebo.org/), [`libdovi`](https://github.com/quietvoid/dovi_tool), [`FFmpeg`](https://ffmpeg.org/), [`FortoGraphy/prism-download-manager`](https://github.com/FortoGraphy/prism-download-manager) (MIT, © 2026 Jan Sechovec & Prism contributors).
-- **Core App & Ports:** [`stremio-origin/webos`](https://github.com/stremio-origin/webos), [`stremio-origin/android-phone`](https://github.com/stremio-origin/android-phone), [`slvjtr1/webos2`](https://github.com/slvjtr1/webos2), `nuvio-native-win11`, `nuvio-engine`, `libtorrent`.
-
 ## v2.2.2 — Direct3D 11 HDR Fix, Dolby Vision Profile 5 Fix & Safe Fallback
 
 *Fixes the three bugs reported in [Issue #1](https://github.com/nandanch19101-byte/Stremio-origin-win11/issues/1) by [@TeoVecioITA](https://github.com/TeoVecioITA).*

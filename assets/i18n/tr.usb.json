@@ -8,8 +8,8 @@
   "Faster seeks and less memory used": "Daha hızlı sarma ve daha az bellek kullanımı",
   "USB drive found": "USB sürücü bulundu",
   "Set up": "Kur",
-  "Restart the PC for USB": "USB için TV'yi yeniden başlatın",
+  "Restart the TV for USB": "USB için TV'yi yeniden başlatın",
   "Why": "Neden",
   "USB not available": "USB kullanılamıyor",
-  "This PC doesn't give apps its USB drives, even after a restart": "Bu TV, uygulamalara USB sürücülerini vermiyor, yeniden başlatmadan sonra da"
+  "This TV doesn't give apps its USB drives, even after a restart": "Bu TV, uygulamalara USB sürücülerini vermiyor, yeniden başlatmadan sonra da"
 }

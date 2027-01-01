@@ -392,7 +392,7 @@ static void draw(void) {
 }
 void search_dev_query(const char *q) { snprintf(S.q, sizeof S.q, "%.40s", q); S.livePending = 0; live(); } /* (development: SB_OPEN="search:dune") */
 Screen searchScreen = { enter, leave, key, tick, draw, focused, NULL, text_in };
-/* "Play on PC" on the phone's page: the link plays at once, wherever the app is (only links sent after the page's
+/* "Play on TV" on the phone's page: the link plays at once, wherever the app is (only links sent after the page's
    server started on this run; one a second at most is looked at) */
 void search_link_tick(void) {
   static int seen = -1; static double at; double now = app_now(); if (now - at < 0.5) return; at = now;

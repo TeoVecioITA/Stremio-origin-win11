@@ -21,7 +21,7 @@ int  httpd_typed(int since, char *out, size_t cap);
 /* the Share logs note typed on the phone (the "/note" page, 140 characters at most): the latest sequence number; when
    it is past `since`, the note is copied out */
 int  httpd_note(int since, char *out, size_t cap);
-/* the last playback link sent from the page ("Play on PC"): its number; out filled when newer than since */
+/* the last playback link sent from the page ("Play on TV"): its number; out filled when newer than since */
 int  httpd_play_link(int since, char *out, size_t cap);
 /* how many times a code has been opened on a phone (the pages, not what they send): a
    screen keeps the count from when it showed its code, a higher one = scanned */

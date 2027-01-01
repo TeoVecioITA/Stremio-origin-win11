@@ -6,7 +6,7 @@ This document summarizes everything done to port `stremio-origin/webos` (C / SDL
 
 ## 1. Directories & Upstream Reference
 
-- **Active Windows Port Workspace**: `<repo-root>` (`stremio-origin-win11`, current version `v2.2.3`)
+- **Active Windows Port Workspace**: `<repo-root>` (`stremio-origin-win11`, current version `v2.2.2`)
 - **Upstream Reference**: `stremio-origin/webos` (`v1.2.1`, commit `e1e99aa`)
 - **Ported Community Features**: `slvjtr1/webos2` (Clean/Super Clean sources, `I use debrid`, `submarks` + Arabic diacritics/cue normalization, drop shadow, outline off, buffering & input reset fixes)
 - **Reference Windows 11 Port** (same `win32/` + MSYS2 UCRT64 + ANGLE + `libmpv` pattern + circular pointer): `nuvio-native-win11` (`ponteiro.c`)
@@ -63,7 +63,7 @@ python win32\make_installer.py release\installer.exe
    - Queries Windows `DisplayConfig` (`QDC_ONLY_ACTIVE_PATHS`, `GET_ADVANCED_COLOR_INFO`, `GET_SDR_WHITE_LEVEL`, `GET_TARGET_NAME` with GDI `\\.\DISPLAYx` fallback) for the active monitor `HWND`.
    - Classifies `SDR`, `HDR10`, `HDR10+`, `HLG`, `DV Profile 5`, `DV Profile 7 MEL/FEL`, `DV Profile 8.1`, `DV Profile 8.4`, and unknown `Dolby Vision` (`DvOther`), and runs a deterministic 3-tier fallback state machine (`Tier 1 HW -> Tier 2 SW -> Tier 3 HDR10 Base Layer`, explicitly protecting `DvP5`, `DvP84`, and `DvOther` from `vf=format=dolbyvision=no`).
    - Verified `mpv 0.42.0-2` + `libplacebo 7.387.0-1` (`PL_HAVE_D3D11=1`, `PL_HAVE_VULKAN=1`, `PL_HAVE_DOVI=1`, `PL_HAVE_LIBDOVI=1`) + `libdovi 3.4.0-1` + `FFmpeg 9.1-2` (note: minor drift vs mpv compile-time 9.0.2, ABI compatible).
-   - `v2.2.3` fixes (Issue #1 follow-up + desktop UX): fixed premultiplied alpha + `UNORM_SRGB` textures in Blood `tools/d3d11_overlay/native/d3d11_bridge.cpp`, added `ov_bridge_tex_update` + `ov_bridge_raw_*` so `src/ui/gfx.c` streams the **entire real player UI** (controls, menus, external/bitmap subtitles, gold format HUD badges, traffic-light dots) onto the Blood DirectComposition HDR overlay during `vo=gpu-next`, forwarded mouse/double-click/wheel events through `mpv_child_wndproc`, triggered `vo_try_fallback()` immediately on `g_vo_init_failed` (even when files have audio), improved DV Profile 8.4 detection (`g_orig_gamma`, `bl-signal-compatibility-id`, `8.4` hints), switched Windows startup to a rounded resizable desktop window with native OS cursor / double-click / `F` / `M` / right-click, and renamed user-facing `TV` strings to `PC` across `src/` and `assets/` i18n keys.
+   - `v2.2.2` fixes (Issue #1): switched `d3d11-output-mode` from `composition` to `window` (so `mpv` takes swapchain size from `wid`), added automatic VO fallback (`gpu-next/d3d11 -> gpu-next/vulkan -> libmpv`), read `dolby-vision-profile` from selected `track-list` video track (merged with `video-params`), auto-upgraded DV Profile 5 / unknown DV to `gpu-next` even with HDR off, added `DvP84` (HLG) classification, and bumped `tools/installer_rs/Cargo.toml` to `2.2.2`.
    - Rebuild & test:
      ```powershell
      $env:PATH = "C:\msys64\ucrt64\bin;" + $env:PATH

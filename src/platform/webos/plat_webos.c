@@ -55,7 +55,7 @@ void plat_pre_init(const char *appId) {
     else if (sk < sizeof skipped) sk += snprintf(skipped + sk, sizeof skipped - sk, " %s (%s)", cands[i], strerror(errno)); }
   if (!dataDir[0]) snprintf(dataDir, sizeof dataDir, "/tmp/%s", appId);
   fprintf(stderr, "[store] data in %s (uid %d)%s%s\n", dataDir, (int)getuid(), skipped[0] ? "; not usable:" : "", skipped);
-  if (!strncmp(dataDir, "/tmp/", 5)) fprintf(stderr, "[store] warning: /tmp is RAM, the settings and the sign-in are lost when the PC restarts\n");
+  if (!strncmp(dataDir, "/tmp/", 5)) fprintf(stderr, "[store] warning: /tmp is RAM, the settings and the sign-in are lost when the TV restarts\n");
   if (geteuid() == 0) umask(0); /* started as root (a development run by hand): what it writes stays writable for the app as the TV runs it */
   applog_start(dataDir); /* /tmp/<appid>.log keeps every line as before; the kept log (for Share logs) gets them scrubbed */
   /* the device, for logs */
@@ -167,7 +167,7 @@ const char *plat_ui_locale(void) {
 static SDL_bool (*cursorVis)(SDL_bool); static int cursorLooked;
 int plat_pointer_can_hide(void) {
   if (!cursorLooked) { cursorLooked = 1; void *me = dlopen(NULL, RTLD_NOW); if (me) *(void **)(&cursorVis) = dlsym(me, "SDL_webOSCursorVisibility");
-    fprintf(stderr, "[ptr] the PC's pointer call: %s\n", cursorVis ? "there" : "not on this PC (the PC's pointer sleeps on its own)"); }
+    fprintf(stderr, "[ptr] the TV's pointer call: %s\n", cursorVis ? "there" : "not on this TV (the TV's pointer sleeps on its own)"); }
   return cursorVis != NULL; }
 void plat_pointer_visible(int on) { static int last = -1;
   if (!plat_pointer_can_hide()) return; cursorVis(on ? SDL_TRUE : SDL_FALSE);

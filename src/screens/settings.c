@@ -167,7 +167,7 @@ static int addon_opts(void) {
     if (js_bool(js_obj(m, "behaviorHints"), "adult", 0)) { size_t L = strlen(ds); snprintf(ds + L, sizeof ds - L, "%s%s", L ? "   " : "", T("Adult content")); } /* the manifest's own warning */
     if (sb_addon_on(a)) snprintf(s->ds, sizeof s->ds, "%s", ds);
     else if (profiles_on() && profiles_count() > 1 && profiles_get(profiles_active()) && profiles_get(profiles_active())->name[0]) { char nm[64]; profiles_short(profiles_get(profiles_active())->name, nm, sizeof nm); snprintf(s->ds, sizeof s->ds, "%s", T1("Off for {name} only", "name", nm)); } /* (off for this person: their other profiles keep it) */
-    else snprintf(s->ds, sizeof s->ds, "%s", T("Off on this PC only")); } /* (one profile: it stays this TV's choice) */
+    else snprintf(s->ds, sizeof s->ds, "%s", T("Off on this TV only")); } /* (one profile: it stays this TV's choice) */
   return n;
 }
 /* the user's own keys, added from the phone: TMDB (titles and descriptions in the app's language, its reviews) and
@@ -260,7 +260,7 @@ static unsigned usbSeen;
    cache with About's rows (about_opts) */
 static void set_count(const Setting *opts, int n) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) { cats[i].n = n; if (S.cat == i && S.idx >= n) S.idx = n > 0 ? n - 1 : 0; } }
 /* Settings > Playback > Torrent server: a stremio-service elsewhere downloads the torrents (this device only, never synced) */
-static void ts_row(void) { const char *v = store_get("torrentServer", ""); set_act(&playBase[14], "__tserver", "Torrent server", v[0] ? "" : "Torrents download on another computer. This PC only");
+static void ts_row(void) { const char *v = store_get("torrentServer", ""); set_act(&playBase[14], "__tserver", "Torrent server", v[0] ? "" : "Torrents download on another computer. This TV only");
   if (v[0]) { snprintf(playBase[14].ds, sizeof playBase[14].ds, "%s  \xc2\xb7  %s", v, T("This device only")); playBase[14].raw = 1; } }
 static void ts_closed(void *ud) { (void)ud; play_layout(); S.dirty = 1; }
 static void play_layout(void) {
@@ -303,7 +303,7 @@ static void usb_row(void) {
   if (usb_drive(&d)) { char k[128], gb[16]; snprintf(k, sizeof k, "usbCache_%s", d.id); set_s(s, k, T("Cache torrents on USB"), "", OO, 2, "false"); s->raw = 1;
     snprintf(gb, sizeof gb, "%.*f", d.freeMb >= 10240 ? 0 : 1, d.freeMb / 1024.0);
     snprintf(s->ds, sizeof s->ds, "%s · %s. %s", d.name[0] ? d.name : T("USB drive"), T1("{n} GB free", "n", gb), T("Faster seeks and less memory used")); }
-  else { set_s(s, "__usbNone", T("Cache torrents on USB"), usb_unreachable(NULL, 0) ? (usb_blocked() ? T("This PC doesn't give apps its USB drives, even after a restart") : T("USB drive plugged in after the app started: restart the PC to use it")) : T("Plug in a USB drive to keep torrents on it"), NULL, 0, ""); s->raw = 1; s->off = 1; }
+  else { set_s(s, "__usbNone", T("Cache torrents on USB"), usb_unreachable(NULL, 0) ? (usb_blocked() ? T("This TV doesn't give apps its USB drives, even after a restart") : T("USB drive plugged in after the app started: restart the TV to use it")) : T("Plug in a USB drive to keep torrents on it"), NULL, 0, ""); s->raw = 1; s->off = 1; }
 }
 static void caps_known(const TvCaps *c, void *ud) { (void)c; (void)ud; play_layout(); S.dirty = 1; }
 static void build(void) {
@@ -329,7 +329,7 @@ static void build(void) {
   set_s(&playBase[20], "winRenderMode", "Video renderer", "Auto enables native gpu-next HDR10 swapchain when Windows HDR is active", REND_OPTS, 3, "auto");
   set_s(&playBase[21], "winGpuApi", "gpu-next GPU API", "Backend for native HDR10 PQ swapchain (Direct3D 11 recommended on Windows)", GAPI_OPTS, 2, "d3d11");
   set_s(&playBase[22], "winDvElMit", "DV7 audio-switch mitigation", "Bounds demuxer cache & refresh-seeks on aid change for Profile 7 MKVs", OO, 2, "true");
-  set_s(&playBase[23], "showFormatHudOnStart", "Format HUD badges", "Briefly shows PC-style HDR / Dolby Vision / Atmos badges in the top-right corner", OO, 2, "true");
+  set_s(&playBase[23], "showFormatHudOnStart", "Format HUD badges", "Briefly shows TV-style HDR / Dolby Vision / Atmos badges in the top-right corner", OO, 2, "true");
   set_s(&playBase[24], "showFormatHudSdr", "Show badge for SDR", "Also show 4K UHD / SDR badges when HDR or Atmos is not active", OO, 2, "false"); playBase[24].sub = 1;
   {
     static const Opt DLN[] = { { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" } };
@@ -343,7 +343,7 @@ static void build(void) {
     set_s(&dlS[5], "dlConns", "Connections per download (Prism)", "Parallel segments per file (up to 32x acceleration)", DLC, 5, "8");
   }
 #endif
-  set_s(&playBase[7], "dv7Convert", "Dolby Vision for Blu-ray copies", "Their picture is converted on this PC so it shows in Dolby Vision, not HDR10", OO, 2, "true");
+  set_s(&playBase[7], "dv7Convert", "Dolby Vision for Blu-ray copies", "Their picture is converted on this TV so it shows in Dolby Vision, not HDR10", OO, 2, "true");
   set_s(&playBase[6], "bgTrailerVol", "Volume", "The sound comes up softly to this level", SVOL, 10, look_def("bgTrailerVol")); playBase[6].sub = 1; /* (shown right under the trailers while they are on: play_layout; drawn as theirs, set in) */
   usb_row();
   /* the subtitle languages, beside the audio one (how subtitles look: Player Studio) */
@@ -359,10 +359,10 @@ static void build(void) {
   { static Opt AUDO[NLANGOPTS]; AUDO[0].v = "orig"; AUDO[0].lb = "Original"; for (int i = 1; i < NLANGOPTS; i++) AUDO[i] = LANG_OPTS[i];
     if (!store_get("audOrigDone", NULL)) { if (strcmp(store_get("enableDefaultAudioTrack", "false"), "true")) store_set("defaultAudioTrack", "orig"); store_set("audOrigDone", "1"); } /* (once: the switch off was the original track) */
     set_s(&audBase[0], "defaultAudioTrack", "Default audio language", "", AUDO, NLANGOPTS, "orig"); }
-  set_s(&audBase[3], "dtsMode", "DTS sound", "Auto finds out what this PC plays. Convert if you are not sure. Off leaves it to the PC", DTSM, 3, "auto");
+  set_s(&audBase[3], "dtsMode", "DTS sound", "Auto finds out what this TV plays. Convert if you are not sure. Off leaves it to the TV", DTSM, 3, "auto");
   set_s(&audBase[4], "uiSound", "Interface sounds", "A soft click as you move between titles", OO, 2, "true");
   { int v = atoi(store_get("uiSoundVol", "10")); if (v > 40) store_set("uiSoundVol", "40"); else if (v % 5 || v < 5) { char b[8]; snprintf(b, sizeof b, "%d", v < 5 ? 5 : (v + 2) / 5 * 5); store_set("uiSoundVol", b); } } /* (a level from before, or a phone's: the nearest one here, 40 at most) */
-  set_s(&audBase[5], "uiSoundVol", "Interface sound level", "Of the PC\xe2\x80\x99s volume", UIVOL, 8, "10"); audBase[5].sub = 1; /* (under the sounds, while they are on: play_layout) */
+  set_s(&audBase[5], "uiSoundVol", "Interface sound level", "Of the TV\xe2\x80\x99s volume", UIVOL, 8, "10"); audBase[5].sub = 1; /* (under the sounds, while they are on: play_layout) */
   set_s(&lookAcc, "accent", "Accent colour", "Dynamic: the colours of the title you open", ACCENT_OPTS, 20, look_def("accent")); /* first, right under its picture */
   set_s(&lookB[4], "imageQuality", "Image quality", "Standard saves bandwidth; High loads sharp HD posters and stills; Original fetches full-size art", IMGQ_OPTS, 3, look_def("imageQuality"));
   set_s(&lookB[1], "clockFormat", "Clock", "24-hour or 12-hour time, everywhere the app shows it", CLOCKO, 2, look_def("clockFormat"));
@@ -476,7 +476,7 @@ static void ab_tick(void) {
   /* (the row's words are made here, translated, with the kept speed in them) */
   char d[192]; if (best_speed_busy()) snprintf(d, sizeof d, "%s", T("Testing your speed. Stay here a few seconds"));
   else if (best_on()) snprintf(d, sizeof d, "%s", T1("Set for {n} Mbps. New network? Switch off and on again", "n", store_get("netMbps", "0")));
-  else snprintf(d, sizeof d, "%s", T("Play starts the best stream for this PC and your internet speed"));
+  else snprintf(d, sizeof d, "%s", T("Play starts the best stream for this TV and your internet speed"));
   if (strcmp(playBase[4].ds, d)) { snprintf(playBase[4].ds, sizeof playBase[4].ds, "%s", d); playBase[4].raw = 0; play_layout(); S.dirty = 1; }
 }
 static void set_val(Setting *o, const char *v, int dir) {
@@ -899,7 +899,7 @@ static void preview_trakt(float x, float y, float w) {
       for (int i = 2; i >= 0; i--) { float fwd = fmaxf(text_width(v[i], 38, 800, -0.6f), text_width(cp[i], 18, 700, 1.2f) + 8); figure(v[i], cp[i], fx, fy, ar, 38); fx += rtl ? fwd + 34 : -(fwd + 34); } }
   } else {
     text_draw("Trakt", hx, t1, 30, 800, WHITE_A(255), -0.5f, hw, al);
-    const char *sub = st == TRAKT_RELINK ? T("Trakt signed this PC out. OK shows a new code") : !hasId ? T("Needs a Trakt client id under Keys") : T("OK shows a code for your phone or computer");
+    const char *sub = st == TRAKT_RELINK ? T("Trakt signed this TV out. OK shows a new code") : !hasId ? T("Needs a Trakt client id under Keys") : T("OK shows a code for your phone or computer");
     text_draw(sub, hx, t1 + text_line_height(30) + 4, 21, 600, WHITE_A(160), 0, hw, al);
     const char *bl[2] = { T("Films and episodes show on Trakt as you watch"), T("Ratings and reviews from Trakt") }; float by = ly + D + 24;
     for (int i = 0; i < 2; i++) { float bx = rtl ? x + w - L - 24 : x + L; icon_draw("check", bx, by + 3, 24, ACC3);

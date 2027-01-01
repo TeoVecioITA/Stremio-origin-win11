@@ -48,9 +48,6 @@ static int g_vo_init_failed;    /* latched from mpv log when vo/gpu-next fails t
 static int g_vo_dv5_upgraded;   /* 1 after auto-upgrading SDR DV Profile 5 to vo=gpu-next */
 static int g_track_dv_profile;  /* dolby-vision-profile from selected video track in track-list */
 static int g_vparam_dv_profile; /* dolby-vision-profile from video-params (if exposed) */
-static int g_dv_compat_id;      /* bl-signal-compatibility-id (4 = HLG / DV Profile 8.4) */
-static char g_orig_gamma[32];   /* first non-empty video-params/gamma seen before DV reshapes it */
-static char g_video_title[128]; /* selected video track title/desc for P8.4 fallback hint */
 static char g_last_url[2048];
 
 /* ---- libmpv core state ---- */
@@ -110,32 +107,12 @@ enum {
 static FormatRawInput g_hud_in;
 static int g_hud_dirty;
 
-static int is_hlg_name(const char *s) {
-  return s && (!strcasecmp(s, "hlg") || !strcasecmp(s, "arib-std-b67"));
-}
-
-static int hints_dv84(const char *s) {
-  if (!s || !*s) return 0;
-  return strcasestr(s, "p8.4") != NULL || strcasestr(s, "dv8.4") != NULL ||
-         strcasestr(s, "dvp8.4") != NULL || strcasestr(s, "profile 8.4") != NULL ||
-         strcasestr(s, "profile.8.4") != NULL || strcasestr(s, "8.4") != NULL ||
-         strcasestr(s, "dovi84") != NULL || strcasestr(s, "dv84") != NULL;
-}
-
-static int is_effective_dv84(void) {
-  if (g_in.dv_profile != 8) return 0;
-  if (g_dv_compat_id == 4) return 1;
-  if (is_hlg_name(g_orig_gamma) || is_hlg_name(g_in.gamma)) return 1;
-  if (hints_dv84(g_video_title) || hints_dv84(g_last_url)) return 1;
-  return 0;
-}
-
 static void hud_push_snapshot(Uint32 now_ms) {
   g_hud_in.dv_profile = g_in.dv_profile;
   snprintf(g_hud_in.el_type, sizeof g_hud_in.el_type, "%s", g_in.el_type);
   snprintf(g_hud_in.colormatrix, sizeof g_hud_in.colormatrix, "%s", g_in.colormatrix);
   snprintf(g_hud_in.primaries, sizeof g_hud_in.primaries, "%s", g_in.primaries);
-  snprintf(g_hud_in.gamma, sizeof g_hud_in.gamma, "%s", is_effective_dv84() ? "hlg" : g_in.gamma);
+  snprintf(g_hud_in.gamma, sizeof g_hud_in.gamma, "%s", g_in.gamma);
   snprintf(g_hud_in.out_gamma, sizeof g_hud_in.out_gamma, "%s", g_in.out_gamma);
   g_hud_in.has_hdr10_plus = g_in.has_hdr10_plus;
   g_hud_in.vf_strip_dv = g_plan_valid ? g_plan.vf_strip_dv : 0;
@@ -289,23 +266,14 @@ static LRESULT CALLBACK mpv_child_wndproc(HWND hwnd, UINT msg, WPARAM wParam, LP
     case WM_SYSKEYDOWN:
     case WM_SYSKEYUP:
     case WM_CHAR:
-    case WM_MOUSEMOVE:
-    case WM_LBUTTONDOWN:
-    case WM_LBUTTONUP:
-    case WM_LBUTTONDBLCLK:
-    case WM_RBUTTONDOWN:
-    case WM_RBUTTONUP:
-    case WM_MOUSEWHEEL:
       if (g_parent_hwnd) {
-        if (msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN) SetFocus(g_parent_hwnd);
         PostMessageW(g_parent_hwnd, msg, wParam, lParam);
         return 0;
       }
       break;
-    case WM_SETCURSOR:
-      if (g_parent_hwnd) {
-        return SendMessageW(g_parent_hwnd, msg, wParam, lParam);
-      }
+    case WM_LBUTTONDOWN:
+    case WM_RBUTTONDOWN:
+      if (g_parent_hwnd) SetFocus(g_parent_hwnd);
       break;
     case WM_ERASEBKGND:
       return 1;
@@ -322,7 +290,6 @@ static HWND ensure_child_hwnd(void) {
   if (!g_child_registered) {
     WNDCLASSW wc;
     memset(&wc, 0, sizeof wc);
-    wc.style = CS_DBLCLKS;
     wc.lpfnWndProc = mpv_child_wndproc;
     wc.hInstance = GetModuleHandleW(NULL);
     wc.lpszClassName = cls;
@@ -481,10 +448,7 @@ static void parse_video_params_node(const mpv_node *node) {
     const mpv_node *v = &node->u.list->values[i];
     if (!k || !v) continue;
     if (!strcmp(k, "primaries") && v->format == MPV_FORMAT_STRING) copy_str(g_in.primaries, sizeof g_in.primaries, v->u.string);
-    else if (!strcmp(k, "gamma") && v->format == MPV_FORMAT_STRING) {
-      if (!g_orig_gamma[0] && v->u.string && v->u.string[0]) copy_str(g_orig_gamma, sizeof g_orig_gamma, v->u.string);
-      copy_str(g_in.gamma, sizeof g_in.gamma, v->u.string);
-    }
+    else if (!strcmp(k, "gamma") && v->format == MPV_FORMAT_STRING) copy_str(g_in.gamma, sizeof g_in.gamma, v->u.string);
     else if (!strcmp(k, "colormatrix") && v->format == MPV_FORMAT_STRING) copy_str(g_in.colormatrix, sizeof g_in.colormatrix, v->u.string);
     else if (!strcmp(k, "pixelformat") && v->format == MPV_FORMAT_STRING) copy_str(g_in.pixelformat, sizeof g_in.pixelformat, v->u.string);
     else if (!strcmp(k, "hw-pixelformat") && v->format == MPV_FORMAT_STRING) copy_str(g_in.hw_pixelformat, sizeof g_in.hw_pixelformat, v->u.string);
@@ -494,11 +458,6 @@ static void parse_video_params_node(const mpv_node *node) {
     else if (!strcmp(k, "h") && v->format == MPV_FORMAT_INT64) { g_raw_h = (int)v->u.int64; g_in.height = g_raw_h; }
     else if ((!strcmp(k, "dolby-vision-profile") || !strcmp(k, "dv-profile")) && v->format == MPV_FORMAT_INT64) {
       g_vparam_dv_profile = (int)v->u.int64;
-    } else if ((!strcmp(k, "dolby-vision-bl-signal-compatibility-id") ||
-                !strcmp(k, "bl-signal-compatibility-id") ||
-                !strcmp(k, "dv-compat-id") || !strcmp(k, "dovi-compat-id")) &&
-               v->format == MPV_FORMAT_INT64 && v->u.int64 > 0) {
-      g_dv_compat_id = (int)v->u.int64;
     } else if (!strcmp(k, "el-type") && v->format == MPV_FORMAT_STRING) {
       copy_str(g_in.el_type, sizeof g_in.el_type, v->u.string);
     } else if (!strcmp(k, "dv-el") && v->format == MPV_FORMAT_FLAG && v->u.flag) {
@@ -512,7 +471,6 @@ static void parse_video_params_node(const mpv_node *node) {
     }
   }
   g_in.dv_profile = g_vparam_dv_profile > 0 ? g_vparam_dv_profile : g_track_dv_profile;
-  if (is_effective_dv84()) copy_str(g_in.gamma, sizeof g_in.gamma, "hlg");
 }
 
 static void parse_video_out_params_node(const mpv_node *node) {
@@ -553,11 +511,6 @@ static void parse_track_list_node(const mpv_node *tl) {
       else if (!strcmp(k, "forced") && v->format == MPV_FORMAT_FLAG) forced = v->u.flag;
       else if ((!strcmp(k, "dolby-vision-profile") || !strcmp(k, "dv-profile") || !strcmp(k, "dolbyvision-profile")) && v->format == MPV_FORMAT_INT64) {
         dv_prof = (int)v->u.int64;
-      } else if ((!strcmp(k, "dolby-vision-bl-signal-compatibility-id") ||
-                  !strcmp(k, "bl-signal-compatibility-id") ||
-                  !strcmp(k, "dv-compat-id") || !strcmp(k, "dovi-compat-id")) &&
-                 v->format == MPV_FORMAT_INT64 && v->u.int64 > 0) {
-        g_dv_compat_id = (int)v->u.int64;
       } else if (!strcmp(k, "demux-channels") && v->format == MPV_FORMAT_STRING) {
         int c = atoi(v->u.string);
         if (c > 0) chn = c;
@@ -567,15 +520,9 @@ static void parse_track_list_node(const mpv_node *tl) {
     }
     if (!strcmp(type, "video")) {
       video_tracks++;
-      if (sel) {
-        if (title[0] || cdesc[0]) {
-          snprintf(g_video_title, sizeof g_video_title, "%s %s", title, cdesc);
-        }
-        if (dv_prof > 0) {
-          g_track_dv_profile = dv_prof;
-          g_in.dv_profile = g_vparam_dv_profile > 0 ? g_vparam_dv_profile : g_track_dv_profile;
-        }
-        if (is_effective_dv84()) copy_str(g_in.gamma, sizeof g_in.gamma, "hlg");
+      if (sel && dv_prof > 0) {
+        g_track_dv_profile = dv_prof;
+        g_in.dv_profile = g_vparam_dv_profile > 0 ? g_vparam_dv_profile : g_track_dv_profile;
       }
       if ((title[0] && (strcasestr(title, "enhancement") || strcasestr(title, "dovi") || strcasestr(title, "el"))) ||
           (video_tracks >= 2 && !strcasecmp(codec, "hevc"))) {
@@ -692,10 +639,8 @@ static void evaluate_pipeline(int force_apply) {
   g_in.file_loaded_ms_ago = g_loaded_at_ms ? (int32_t)(now - g_loaded_at_ms) : 0;
   g_in.hw_copy_mode = strstr(g_in.hwdec_current, "-copy") != NULL ? 1 : 0;
   g_in.user_dv_mode = cfg_dv_mode();
-  g_in.user_render_mode = (g_vo_fallback_stage > 0)
-    ? (g_vo_gpu_next ? HDRPIPE_RENDER_GPU_NEXT : HDRPIPE_RENDER_LIBMPV)
-    : cfg_render_mode();
-  g_in.user_gpu_api = (g_vo_fallback_stage > 0) ? g_vo_gpu_api_active : cfg_gpu_api();
+  g_in.user_render_mode = cfg_render_mode();
+  g_in.user_gpu_api = cfg_gpu_api();
   g_in.user_hwdec_pref = cfg_hwdec_pref();
   g_in.dv7_el_mitigation = cfg_dv7_mitigation() ? 1 : 0;
   g_in.cpu_threads = SDL_GetCPUCount();
@@ -953,18 +898,21 @@ typedef struct {
   void (*circle)(uint64_t id, float cx, float cy, float r, uint32_t color);
   void (*image)(uint64_t id, uint32_t tex_id, float x, float y, float w, float h, float r, uint32_t tint, float u0, float v0, float u1, float v1);
   uint32_t (*tex_create)(uint64_t id, const uint8_t *px, uint32_t w, uint32_t h, uint32_t channels);
-  int32_t (*tex_update)(uint64_t id, uint32_t tex_id, const uint8_t *px, uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t channels);
   void (*tex_free)(uint64_t id, uint32_t tex_id);
-  void (*raw_begin)(uint64_t id, float cr, float cg, float cb, float ca);
-  int32_t (*raw_push)(uint64_t id, uint32_t mode, uint32_t tex_id, const void *verts, uint32_t nvert, float sdr_white_nits, float cx, float cy, float cw, float ch);
-  int32_t (*raw_end)(uint64_t id);
 } OvApi;
+
+typedef struct {
+  char name[24];
+  uint32_t tex_id;
+  int w, h;
+} OvBadgeTex;
+static OvBadgeTex g_ov_btex[24];
+static int g_ov_nbtex;
 
 static OvApi g_ov;
 static int g_ov_tried;
 static int g_ov_ok;
 static uint64_t g_ov_id;
-static uint32_t g_ov_gen;
 
 static int ov_load(void) {
   if (g_ov_tried) return g_ov_ok;
@@ -994,11 +942,7 @@ static int ov_load(void) {
   g_ov.circle = (void (*)(uint64_t, float, float, float, uint32_t))dlsym(h, "d3d11_ov_circle");
   g_ov.image = (void (*)(uint64_t, uint32_t, float, float, float, float, float, uint32_t, float, float, float, float))dlsym(h, "d3d11_ov_image");
   g_ov.tex_create = (uint32_t (*)(uint64_t, const uint8_t *, uint32_t, uint32_t, uint32_t))dlsym(h, "d3d11_ov_tex_create");
-  g_ov.tex_update = (int32_t (*)(uint64_t, uint32_t, const uint8_t *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))dlsym(h, "d3d11_ov_tex_update");
   g_ov.tex_free = (void (*)(uint64_t, uint32_t))dlsym(h, "d3d11_ov_tex_free");
-  g_ov.raw_begin = (void (*)(uint64_t, float, float, float, float))dlsym(h, "d3d11_ov_raw_begin");
-  g_ov.raw_push = (int32_t (*)(uint64_t, uint32_t, uint32_t, const void *, uint32_t, float, float, float, float, float))dlsym(h, "d3d11_ov_raw_push");
-  g_ov.raw_end = (int32_t (*)(uint64_t))dlsym(h, "d3d11_ov_raw_end");
   if (!g_ov.version || !g_ov.create || !g_ov.begin || !g_ov.end || !g_ov.destroy) {
     fprintf(stderr, "[d3d11_ov] missing required exports\n");
     return 0;
@@ -1018,7 +962,6 @@ static void ov_ensure(void) {
   if (!g_ov_id) {
     g_ov_id = g_ov.create((uint64_t)(uintptr_t)g_child_hwnd, w, h);
     if (g_ov_id) {
-      g_ov_gen++;
       if (g_ov.set_sdr_white) g_ov.set_sdr_white(g_ov_id, (float)(g_disp.sdr_white_nits > 0 ? g_disp.sdr_white_nits : 160));
       fprintf(stderr, "[d3d11_ov] attached DirectComposition overlay (%ux%u, scrgb_hdr=%d, sdr_white=%d nits)\n",
               w, h, g_ov.is_hdr ? (int)g_ov.is_hdr(g_ov_id) : 0, g_disp.sdr_white_nits);
@@ -1030,62 +973,109 @@ static void ov_ensure(void) {
 }
 
 static void ov_release(void) {
+  g_ov_nbtex = 0;
+  memset(g_ov_btex, 0, sizeof g_ov_btex);
   if (g_ov_id && g_ov.destroy) {
     g_ov.destroy(g_ov_id);
     g_ov_id = 0;
   }
 }
 
+static const OvBadgeTex *ov_get_badge(const char *name) {
+  if (!g_ov_id || !g_ov.tex_create || !name || !*name) return NULL;
+  for (int i = 0; i < g_ov_nbtex; i++) {
+    if (!strcmp(g_ov_btex[i].name, name)) return g_ov_btex[i].tex_id ? &g_ov_btex[i] : NULL;
+  }
+  if (g_ov_nbtex >= 24) return NULL;
+  OvBadgeTex *bt = &g_ov_btex[g_ov_nbtex++];
+  memset(bt, 0, sizeof *bt);
+  snprintf(bt->name, sizeof bt->name, "%s", name);
+  int w = 0, h = 0;
+  unsigned char *px = format_hud_load_png(name, &w, &h);
+  if (px) {
+    bt->tex_id = g_ov.tex_create(g_ov_id, px, (uint32_t)w, (uint32_t)h, 4);
+    bt->w = w;
+    bt->h = h;
+    format_hud_free_png(px);
+  }
+  return bt->tex_id ? bt : NULL;
+}
+
 static void ov_on_resize(uint32_t w, uint32_t h) {
   if (g_ov_id && g_ov.resize) g_ov.resize(g_ov_id, w, h);
 }
 
-/* Raw UI forwarding hooks called by src/ui/gfx.c so ALL real player controls, menus,
-   messages, external subtitles, gold format HUD badges, and window dots render directly
-   onto the Blood D3D11/DXGI/DirectComposition scRGB HDR overlay above vo=gpu-next! */
-int video_win_ov_begin_frame(float cr, float cg, float cb, float ca, uint32_t *out_gen) {
-  extern int player_open(void);
-  extern int player_page_under(void);
-  if (!g_vo_gpu_next || !g_active || !player_open() || player_page_under()) return 0;
-  ov_ensure();
-  if (!g_ov_id || !g_ov.raw_begin || !g_ov.raw_push || !g_ov.raw_end) return 0;
-  if (out_gen) *out_gen = g_ov_gen;
-  g_ov.raw_begin(g_ov_id, cr, cg, cb, ca);
-  return 1;
-}
-
-void video_win_ov_raw_push(uint32_t mode, uint32_t ov_tex_id, const void *verts, uint32_t nvert,
-                           float cx, float cy, float cw, float ch) {
-  if (!g_ov_id || !g_ov.raw_push) return;
-  float nits = (float)(g_disp.sdr_white_nits > 0 ? g_disp.sdr_white_nits : 160);
-  g_ov.raw_push(g_ov_id, mode, ov_tex_id, verts, nvert, nits, cx, cy, cw, ch);
-}
-
-void video_win_ov_end_frame(void) {
-  if (g_ov_id && g_ov.raw_end) g_ov.raw_end(g_ov_id);
-}
-
-uint32_t video_win_ov_tex_create(const unsigned char *px, uint32_t w, uint32_t h, uint32_t ch) {
-  if (!g_ov_id || !g_ov.tex_create || !px) return 0;
-  return g_ov.tex_create(g_ov_id, px, w, h, ch);
-}
-
-void video_win_ov_tex_update(uint32_t ov_tex_id, const unsigned char *px,
-                             uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t ch) {
-  if (!g_ov_id || !g_ov.tex_update || !ov_tex_id || !px) return;
-  g_ov.tex_update(g_ov_id, ov_tex_id, px, x, y, w, h, ch);
-}
-
-void video_win_ov_tex_free(uint32_t ov_tex_id) {
-  if (!g_ov_id || !g_ov.tex_free || !ov_tex_id) return;
-  g_ov.tex_free(g_ov_id, ov_tex_id);
-}
-
 void video_win_overlay_tick(int active_player, int btn_hover) {
-  /* Superseded: full real player UI, gold badges, external subtitles, and traffic-light dots
-     now stream directly through src/ui/gfx.c -> Blood libd3d11_overlay.dll. */
-  (void)active_player;
-  (void)btn_hover;
+  if (!g_vo_gpu_next || !g_active || !active_player) return;
+  ov_ensure();
+  if (!g_ov_id) return;
+  Uint32 now = SDL_GetTicks();
+  int en_hud = strcmp(store_get("showFormatHudOnStart", "true"), "false") != 0;
+  int sdr_hud = !strcmp(store_get("showFormatHudSdr", "false"), "true");
+  format_hud_tick(now, en_hud, sdr_hud);
+  float ha = 0.0f, hsx = 0.0f;
+  MediaBadgeState hst;
+  int show_badge = format_hud_anim_state(now, &ha, &hsx, &hst);
+  int show_hud = g_paused || g_buffering || g_settling || btn_hover || (now < g_ov_hud_until);
+
+  g_ov.begin(g_ov_id, 0x00000000u);
+  if (show_badge && ha > 0.01f && g_ov.image) {
+    const OvBadgeTex *tr = (hst.video != VB_NONE && hst.res_png[0]) ? ov_get_badge(hst.res_png) : NULL;
+    const OvBadgeTex *tv = (hst.video != VB_NONE && hst.video_png[0]) ? ov_get_badge(hst.video_png) : NULL;
+    const OvBadgeTex *ta = (hst.audio != AB_NONE && hst.audio_png[0]) ? ov_get_badge(hst.audio_png) : NULL;
+    const OvBadgeTex *tc = (hst.audio != AB_NONE && hst.ch_png[0]) ? ov_get_badge(hst.ch_png) : NULL;
+    const float PAD = 20.0f, GAP = 14.0f, DG = 16.0f, IH = 26.0f, RH = 28.0f, CH = 24.0f;
+    float rw = tr && tr->h > 0 ? RH * (float)tr->w / (float)tr->h : 0.0f;
+    float vw = tv && tv->h > 0 ? IH * (float)tv->w / (float)tv->h : 0.0f;
+    float aw = ta && ta->h > 0 ? IH * (float)ta->w / (float)ta->h : 0.0f;
+    float cw_ = tc && tc->h > 0 ? CH * (float)tc->w / (float)tc->h : 0.0f;
+    float vb = (rw > 0 ? rw + GAP : 0) + vw;
+    float ab = aw + (cw_ > 0 ? GAP + cw_ : 0);
+    float card_w = PAD * 2.0f + vb + ab + (vb > 0 && ab > 0 ? DG * 2.0f + 1.0f : 0.0f);
+    if (card_w > PAD * 2.0f) {
+      float card_h = 52.0f;
+      float cx = 1920.0f - 24.0f - card_w + hsx;
+      float cy = 44.0f;
+      uint32_t bgA = ((uint32_t)(212.0f * ha) << 24) | 0x111111u;
+      uint32_t bdA = ((uint32_t)(68.0f * ha) << 24) | 0xFFCC55u;
+      uint32_t tin = ((uint32_t)(255.0f * ha) << 24) | 0xFFFFFFu;
+      g_ov.rrect(g_ov_id, cx, cy, card_w, card_h, 8.0f, bgA);
+      g_ov.ring(g_ov_id, cx, cy, card_w, card_h, 8.0f, 1.0f, bdA);
+      float px_ = cx + PAD;
+      if (tr) { g_ov.image(g_ov_id, tr->tex_id, px_, cy + (card_h - RH) * 0.5f, rw, RH, 0, tin, 0, 0, 1, 1); px_ += rw + GAP; }
+      if (tv) { g_ov.image(g_ov_id, tv->tex_id, px_, cy + (card_h - IH) * 0.5f, vw, IH, 0, tin, 0, 0, 1, 1); px_ += vw; }
+      if (vb > 0 && ab > 0) { px_ += DG; g_ov.rect(g_ov_id, px_, cy + 12.0f, 1.0f, card_h - 24.0f, bdA); px_ += 1.0f + DG; }
+      if (ta) { g_ov.image(g_ov_id, ta->tex_id, px_, cy + (card_h - IH) * 0.5f, aw, IH, 0, tin, 0, 0, 1, 1); px_ += aw; }
+      if (tc) { px_ += GAP; g_ov.image(g_ov_id, tc->tex_id, px_, cy + (card_h - CH) * 0.5f, cw_, CH, 0, tin, 0, 0, 1, 1); }
+    }
+  }
+  if (show_hud) {
+    g_ov.circle(g_ov_id, 1829.0f, 27.0f, 9.0f, btn_hover ? 0xF5FFBD2Eu : 0x91FFBD2Eu);
+    g_ov.circle(g_ov_id, 1859.0f, 27.0f, 9.0f, btn_hover ? 0xF528C840u : 0x9128C840u);
+    g_ov.circle(g_ov_id, 1889.0f, 27.0f, 9.0f, btn_hover ? 0xF5FF5F57u : 0x91FF5F57u);
+
+    if (g_ov.shadow) g_ov.shadow(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 12.0f, 0x66000000u);
+    if (g_ov.rrect) g_ov.rrect(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 0x99101218u);
+    if (g_ov.ring) g_ov.ring(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 1.5f, 0x4DFFFFFFu);
+    if (g_ov.glare) g_ov.glare(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 0.35f, 0x28FFFFFFu);
+    uint32_t dotCol = (g_plan_valid && g_plan.format >= 4) ? 0xFFFFB020u : (g_plan_valid && g_plan.format >= 1) ? 0xFF38BDF8u : 0xFF94A3B8u;
+    g_ov.circle(g_ov_id, 60.0f, 56.0f, 6.0f, dotCol);
+
+    if (g_dur > 0.5) {
+      float bx = 80.0f, by = 1020.0f, bw = 1760.0f, bh = 8.0f;
+      float frac = (float)(g_pos / g_dur);
+      if (frac < 0.0f) frac = 0.0f;
+      if (frac > 1.0f) frac = 1.0f;
+      float bufFrac = (float)((g_pos + g_cache) / g_dur);
+      if (bufFrac < frac) bufFrac = frac;
+      if (bufFrac > 1.0f) bufFrac = 1.0f;
+      g_ov.rrect(g_ov_id, bx, by, bw, bh, 4.0f, 0x55FFFFFFu);
+      if (bufFrac > 0.002f) g_ov.rrect(g_ov_id, bx, by, bw * bufFrac, bh, 4.0f, 0x66FFFFFFu);
+      if (frac > 0.002f && g_ov.rrect_h) g_ov.rrect_h(g_ov_id, bx, by, bw * frac, bh, 4.0f, 0xFF8B5CF6u, 0xFF38BDF8u);
+      g_ov.circle(g_ov_id, bx + bw * frac, by + bh * 0.5f, 9.0f, 0xFFFFFFFFu);
+    }
+  }
+  g_ov.end(g_ov_id);
 }
 
 int video_win_overlay_is_hdr(void) {
@@ -1116,9 +1106,6 @@ void video_load(const char *url) {
   g_vo_dv5_upgraded = 0;
   g_track_dv_profile = 0;
   g_vparam_dv_profile = 0;
-  g_dv_compat_id = 0;
-  g_orig_gamma[0] = 0;
-  g_video_title[0] = 0;
   refresh_display_info(1);
   int need_gn = want_gpu_next_now();
   if (!g_mpv || g_vo_gpu_next != need_gn) {
@@ -1363,34 +1350,6 @@ int video_audio_unsupported(void) { return 0; }
 int video_edge_colors(uint32_t *out4) { (void)out4; return 0; }
 void video_ss_tick(void) {}
 
-static int vo_try_fallback(const char *why, int err_code) {
-  if (!g_vo_gpu_next || !g_last_url[0] || g_vo_fallback_stage >= 2) return 0;
-  char retry_url[2048];
-  snprintf(retry_url, sizeof retry_url, "%s", g_last_url);
-  int next_gn = 0, next_api = HDRPIPE_GPU_VULKAN;
-  if (g_vo_fallback_stage == 0 && g_vo_gpu_api_active == HDRPIPE_GPU_D3D11) {
-    g_vo_fallback_stage = 1;
-    next_gn = 1;
-    next_api = HDRPIPE_GPU_VULKAN;
-    fprintf(stderr, "[video] gpu-next/d3d11 failed (%s, %d); retrying with gpu-next/vulkan...\n", why, err_code);
-  } else {
-    g_vo_fallback_stage = 2;
-    next_gn = 0;
-    fprintf(stderr, "[video] gpu-next failed (%s, %d); falling back to vo=libmpv...\n", why, err_code);
-  }
-  if (!init_mpv_backend_ex(next_gn, next_api)) return 0;
-  g_active = 1; g_loading = 1; g_has_media = 0; g_ended = 0; g_error = 0; g_err[0] = 0;
-  g_vo_init_failed = 0;
-  g_track_dv_profile = 0; g_vparam_dv_profile = 0; g_dv_compat_id = 0; g_orig_gamma[0] = 0;
-  if (g_vo_gpu_next) { show_child_hwnd(1); g_ov_hud_until = SDL_GetTicks() + 4000u; ov_ensure(); }
-  else { ov_release(); show_child_hwnd(0); }
-  int flag = 0;
-  mpv_set_property(g_mpv, "pause", MPV_FORMAT_FLAG, &flag);
-  const char *rcmd[] = { "loadfile", retry_url, "replace", NULL };
-  mpv_command_async(g_mpv, 0, rcmd);
-  return 1;
-}
-
 void video_pump(void) {
   if (!g_mpv) return;
   Uint32 now = SDL_GetTicks();
@@ -1472,8 +1431,31 @@ void video_pump(void) {
           g_ended = 1;
         } else if (ef && ef->reason == MPV_END_FILE_REASON_ERROR) {
           /* Automatic VO fallback: gpu-next/d3d11 -> gpu-next/vulkan -> libmpv (Never Black-Screens) */
-          if ((g_vo_init_failed || ef->error == -16) && !g_has_media) {
-            if (vo_try_fallback("end-file", ef->error)) return;
+          if (g_vo_gpu_next && !g_has_media && g_last_url[0] &&
+              (g_vo_init_failed || ef->error == -16) && g_vo_fallback_stage < 2) {
+            char retry_url[2048];
+            snprintf(retry_url, sizeof retry_url, "%s", g_last_url);
+            int next_gn = 0, next_api = HDRPIPE_GPU_VULKAN;
+            if (g_vo_fallback_stage == 0 && g_vo_gpu_api_active == HDRPIPE_GPU_D3D11) {
+              g_vo_fallback_stage = 1;
+              next_gn = 1;
+              next_api = HDRPIPE_GPU_VULKAN;
+              fprintf(stderr, "[video] gpu-next/d3d11 failed (%d); retrying with gpu-next/vulkan...\n", ef->error);
+            } else {
+              g_vo_fallback_stage = 2;
+              next_gn = 0;
+              fprintf(stderr, "[video] gpu-next failed (%d); falling back to vo=libmpv...\n", ef->error);
+            }
+            if (init_mpv_backend_ex(next_gn, next_api)) {
+              g_active = 1; g_loading = 1; g_ended = 0; g_error = 0; g_err[0] = 0;
+              if (g_vo_gpu_next) { show_child_hwnd(1); g_ov_hud_until = SDL_GetTicks() + 4000u; ov_ensure(); }
+              else { ov_release(); show_child_hwnd(0); }
+              int flag = 0;
+              mpv_set_property(g_mpv, "pause", MPV_FORMAT_FLAG, &flag);
+              const char *rcmd[] = { "loadfile", retry_url, "replace", NULL };
+              mpv_command_async(g_mpv, 0, rcmd);
+              return;
+            }
           }
           g_error = 1;
           snprintf(g_err, sizeof g_err, "%s", mpv_error_string(ef->error));
@@ -1586,12 +1568,6 @@ void video_pump(void) {
       default:
         break;
     }
-  }
-
-  /* Trigger automatic VO fallback immediately when vo/gpu-next fails to initialize —
-     EVEN when the file has audio (mpv keeps playing audio so MPV_EVENT_END_FILE never fires). */
-  if (g_vo_gpu_next && g_vo_init_failed && g_last_url[0] && g_vo_fallback_stage < 2) {
-    if (vo_try_fallback("vo-init-log", -16)) return;
   }
 
   /* Run fallback state machine on metadata change or every 500 ms while active */

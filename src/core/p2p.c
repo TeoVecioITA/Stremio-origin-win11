@@ -77,8 +77,8 @@ void p2p_storage_ctx(void) { extern void crashrep_ctx(const char *topic, const c
   int on = usb_cache_on(&c), have = usb_drive(&d); usb_seen(seen, sizeof seen);
   /* the drive: where this system mounted it, what it is, whether the app may use it; then every place a drive was seen at */
   if (have) { usb_mask_path(d.mnt, d.name, mp, sizeof mp); snprintf(u, sizeof u, "%s at %s, %ld of %ld GB free, %s, %s", d.fs, mp, d.freeMb / 1024, d.totalMb / 1024, d.punch ? "hole punching" : "segment files", on ? "used for torrents" : "not switched on"); }
-  else if (usb_blocked()) snprintf(u, sizeof u, "kept from apps by the PC");
-  else if (usb_unreachable(nm, sizeof nm)) snprintf(u, sizeof u, "on the PC, out of the app's reach (plugged in after it started)");
+  else if (usb_blocked()) snprintf(u, sizeof u, "kept from apps by the TV");
+  else if (usb_unreachable(nm, sizeof nm)) snprintf(u, sizeof u, "on the TV, out of the app's reach (plugged in after it started)");
   else snprintf(u, sizeof u, "none");
   crashrep_ctx("usb", "%s%s%s", u, seen[0] ? " \xc2\xb7 seen: " : "", seen);
   /* the torrent window: where it lives (its path, the drive's name masked) and its size against what the film wants */

@@ -342,7 +342,7 @@ void applog_start(const char *dataDir) {
 #endif
   atexit(at_exit);
   { extern void crashrep_snapshot(const char *, const char *); crashrep_snapshot(dataDir, filePath); } /* (a crash in the last session copied aside before this one writes) */
-  if (unclean) fprintf(stderr, "[start] the last session ended without its exit line: the PC ended it (memory) or it stopped answering (its last [mem] lines above say how big it was)\n");
+  if (unclean) fprintf(stderr, "[start] the last session ended without its exit line: the TV ended it (memory) or it stopped answering (its last [mem] lines above say how big it was)\n");
 }
 
 /* ---- the bundle ---- */
@@ -410,7 +410,7 @@ char *applog_bundle(void) {
   long rss = proc_kb("/proc/self/status", "VmRSS:"), avail = proc_kb("/proc/meminfo", "MemAvailable:");
   if (rss < 0) { struct rusage ru; if (!getrusage(RUSAGE_SELF, &ru)) rss = (long)(ru.ru_maxrss / (ru.ru_maxrss > (1L << 24) ? 1024 : 1)); } /* (no /proc, the Mac and iOS: the peak, in KB; macOS gives bytes) */
   char rs[24] = "?", av[24] = "?"; if (rss >= 0) snprintf(rs, sizeof rs, "%ld", rss / 1024); if (avail >= 0) snprintf(av, sizeof av, "%ld", avail / 1024);
-  if (avail >= 0) snprintf(l, sizeof l, "\nnative · app %s MB · PC free %s MB · up %u s", rs, av, (unsigned)(SDL_GetTicks() / 1000)); else snprintf(l, sizeof l, "\nnative · app %s MB · up %u s", rs, (unsigned)(SDL_GetTicks() / 1000)); b_add(&b, l); /* (free memory only where the system tells it: never a "?") */
+  if (avail >= 0) snprintf(l, sizeof l, "\nnative · app %s MB · TV free %s MB · up %u s", rs, av, (unsigned)(SDL_GetTicks() / 1000)); else snprintf(l, sizeof l, "\nnative · app %s MB · up %u s", rs, (unsigned)(SDL_GetTicks() / 1000)); b_add(&b, l); /* (free memory only where the system tells it: never a "?") */
   { const char *ph = plat_log_header(); if (ph && *ph) { snprintf(l, sizeof l, "\n%s", ph); b_add(&b, l); } } /* the platform's own: the build's processor, the RAM, the storage, how the last session ended */
   if (shSigned >= 0) { snprintf(l, sizeof l, "\naccount: signed in %s · Trakt %s", shSigned ? "yes" : "no", shTrakt == 1 ? "yes" : shTrakt == 2 ? "signed out by Trakt" : "no"); b_add(&b, l); }
   { snprintf(l, sizeof l, "\nnetwork: %s", crashrep_net()); b_add(&b, l); } /* (as the TV last told it; "?" where the platform does not say) */ /* (states only, no names; read on the main thread as the share started) */

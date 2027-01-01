@@ -89,7 +89,7 @@ void app_play_from_start(const Item *it) {
   CwInfo ci; const char *vid = it->videoId[0] ? it->videoId : (lib_cw_info(it, &ci) ? ci.vid : it->id);
   snprintf(fromStartOnce, sizeof fromStartOnce, "%s|%s", it->id, vid);
   Stream st; if (sb_resume_stream(it->id, vid, &st)) { app_play(&st, it->type, it->id, vid, 1); return; }
-  if (best_on()) { fprintf(stderr, "[app] from the beginning: no stream kept for %s on this PC, the best one from the start\n", vid); player_cast_best(it->type, it->id, vid, 0); return; } /* (none kept here, watched elsewhere: the best stream, straight in, as Play does) */
+  if (best_on()) { fprintf(stderr, "[app] from the beginning: no stream kept for %s on this TV, the best one from the start\n", vid); player_cast_best(it->type, it->id, vid, 0); return; } /* (none kept here, watched elsewhere: the best stream, straight in, as Play does) */
   if (it->ep) { extern void detail_open_streams(const char *vid); detail_open_streams(vid); return; }
   DetailParams p; memset(&p, 0, sizeof p); p.it = *it; if (strcmp(vid, it->id)) snprintf(p.it.videoId, sizeof p.it.videoId, "%s", vid); p.openStreams = 1; app_go(SCR_DETAIL, &p, 0);
 }
@@ -922,7 +922,7 @@ void app_open_item(const Item *it) {
        on, the best stream straight in, as the title page's Play, at the account's place (a new episode from its start);
        a series only with its episode known, else the title page as before */
     if (best_on() && it->videoId[0] && (strcmp(it->type, "series") || strcmp(it->videoId, it->id))) {
-      fprintf(stderr, "[app] Continue Watching: no stream kept for %s on this PC, the best one\n", it->videoId); player_choose_best(it->type, it->id, it->videoId); return; } }
+      fprintf(stderr, "[app] Continue Watching: no stream kept for %s on this TV, the best one\n", it->videoId); player_choose_best(it->type, it->id, it->videoId); return; } }
   DetailParams p; memset(&p, 0, sizeof p); p.it = *it; p.openStreams = it->cw && it->newEp && it->videoId[0]; app_go(SCR_DETAIL, &p, 0); /* a new episode: its streams at once */
 }
 /* whether OK on this card goes straight to playing (as app_open_item does it): a channel (not All channels); a Continue
@@ -1057,26 +1057,21 @@ void app_pointer_system(int show) { if (!show) { ptr_hide(); return; } if (playe
   ptr_show(); }
 void app_pointer_draw(void) {
 #ifdef SB_WIN
-  /* Native Windows desktop cursor (arrow / hand) instead of a TV circular dot. */
-  static SDL_Cursor *curArrow, *curHand;
-  static int lastHand = -1;
-  if (!curArrow) curArrow = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_ARROW);
-  if (!curHand) curHand = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND);
+  if (!PTR.on) return;
   int over = 0;
-  if (PTR.on) {
-    if (player_open()) {
-      extern int player_ptr_hover(float x, float y);
-      over = player_ptr_hover(PTR.x, PTR.y);
-    } else {
-      const Hit *d = hit_at(PTR.x, PTR.y);
-      over = d && (d->focus || d->act);
-    }
+  if (player_open()) {
+    extern int player_ptr_hover(float x, float y);
+    over = player_ptr_hover(PTR.x, PTR.y);
+  } else {
+    const Hit *d = hit_at(PTR.x, PTR.y);
+    over = d && (d->focus || d->act);
   }
-  if (over != lastHand) {
-    lastHand = over;
-    SDL_Cursor *c = over ? curHand : curArrow;
-    if (c) SDL_SetCursor(c);
-  }
+  float s = over ? 1.0f : 0.0f;
+  float d = 26.0f + 6.0f * s;
+  gfx_circle(PTR.x, PTR.y + 1.0f, (d + 6.0f) * 0.5f, RGBA(0, 0, 0, 115));
+  gfx_circle(PTR.x, PTR.y, d * 0.5f, RGBA(255, 255, 255, 245));
+  d -= 10.0f;
+  gfx_circle(PTR.x, PTR.y, d * 0.5f, RGBA(26, 28, 33, (int)(255.0f * (0.30f + 0.50f * s))));
 #endif
 }
 void app_key(int k, int down, int repeat) {

@@ -9,7 +9,7 @@
      glib context, so nothing here runs on, or waits for, the player's service thread. It is what a rooted TV
      has always used.
    A refused call ("Denied method call", "not allowed") is logged and answered with its error payload, never
-   waited on: the callers read a missing answer as "the PC does not say". */
+   waited on: the callers read a missing answer as "the TV does not say". */
 #include "platform/plat.h"
 #include <dlfcn.h>
 #include <errno.h>

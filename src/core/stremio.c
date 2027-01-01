@@ -66,7 +66,7 @@ int sb_signed_in(void) { return sb_auth_key() != NULL; }
 static int sessGone;
 int sb_session_check(const cJSON *j) { const cJSON *e = js_obj(j, "error"); if (!e) return 0;
   int code = (int)js_num(e, "code", 0); const char *m = js_str(e, "message", ""); if (code != 1 && !strstr(m, "Session does not exist")) return 0;
-  if (sb_signed_in()) { fprintf(stderr, "[account] the session no longer exists (ended elsewhere): signed out here, this PC's data kept\n"); store_remove("authKey"); store_flush(); sessGone = 1; }
+  if (sb_signed_in()) { fprintf(stderr, "[account] the session no longer exists (ended elsewhere): signed out here, this TV's data kept\n"); store_remove("authKey"); store_flush(); sessGone = 1; }
   return 1; }
 int sb_session_gone_take(void) { int g = sessGone; sessGone = 0; return g; }
 const char *sb_user_email(void) { return js_str(store_node("user"), "email", ""); }

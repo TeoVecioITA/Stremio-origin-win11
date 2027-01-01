@@ -131,7 +131,7 @@ static void draw(void) {
     key_hint(rtl ? x + W - P : x + P, y + H - 50, K_OK, T(C.sel == NOTE_ROW ? "Type" : "Send"), WHITE_A(200), rtl);
     if (noteQR) { /* the phone's page: a small card over this one, the code to scan beside its words and the note as it comes */
       float k = ease_q((float)(app_now() - noteAt) / 0.22f), QW = 180, pw = 760, tw3 = pw - 2 * 40 - QW - 36, ph;
-      int n1 = text_wrap_count(T("Scan the code with your camera"), tw3, 2, 26, 600, 0), n2 = text_wrap_count(T("What you type shows up on the PC as you type."), tw3, 3, 22, 400, 0);
+      int n1 = text_wrap_count(T("Scan the code with your camera"), tw3, 2, 26, 600, 0), n2 = text_wrap_count(T("What you type shows up on the TV as you type."), tw3, 3, 22, 400, 0);
       float th = text_line_height(30) + 12 + n1 * 34 + 8 + n2 * 30 + 18 + 3 * 30 + 16; ph = 2 * 40 + fmaxf(QW, th) + 50;
       float px = SB_W / 2 - pw / 2, py = y + H / 2 - ph / 2 + 12 * (1 - k);
       hit_act(x, y, W, H, on_note_close, 0, 0); /* (a click outside its card closes it) */
@@ -141,7 +141,7 @@ static void draw(void) {
       if (noteOk) qr_draw(noteUrl, qx2, qy2, QW, 14, 10); else { gfx_rrect(qx2, qy2, QW, QW, 14, WHITE_A(16)); text_draw_wrapped(T("No internet connection"), qx2 + QW / 2, qy2 + QW / 2 - 30, QW - 20, 2, 22, 500, WHITE_A(200), 0, ALIGN_CENTER, 30); }
       text_draw(T("Add a note (optional)"), t0x, ty3, 30, 700, WHITE_A(255), 0, tw3, al); ty3 += text_line_height(30) + 12;
       text_draw_wrapped(T("Scan the code with your camera"), t0x, ty3, tw3, 2, 26, 600, WHITE_A(230), 0, al, 34); ty3 += n1 * 34 + 8;
-      text_draw_wrapped(T("What you type shows up on the PC as you type."), t0x, ty3, tw3, 3, 22, 400, WHITE_A(170), 0, al, 30); ty3 += n2 * 30 + 18;
+      text_draw_wrapped(T("What you type shows up on the TV as you type."), t0x, ty3, tw3, 3, 22, 400, WHITE_A(170), 0, al, 30); ty3 += n2 * 30 + 18;
       gfx_rrect(t0x - 14, ty3 - 8, tw3 + 28, 3 * 30 + 16, 14, WHITE_A(note[0] ? 20 : 10)); /* the note as it comes */
       text_draw_wrapped(note[0] ? note : "\xe2\x80\xa6", t0x, ty3, tw3, 3, 22, 500, WHITE_A(note[0] ? 235 : 110), 0, al, 30);
       key_hint(rtl ? px + 40 : px + pw - 40, py + ph - 46, K_OK, T("Done"), WHITE_A(200), !rtl);
