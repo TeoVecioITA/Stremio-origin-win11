@@ -1181,11 +1181,14 @@ static int dv7_defer_wanted(void) {
 }
 #ifdef SB_WIN
 /* ---- the sound's delay: libmpv has it, no converter needed; not for a trailer or a channel ---- */
-extern void video_win_audio_delay(double s);
+extern void video_win_audio_delay(double s, int again);
 static int shift_can(void) { return !P.isTrailer && !live_title(); }
 static void shift_off(const char *why) { (void)why; }
 extern void video_win_dv_compat(int id);
-static void shift_tick(void) { if (P.open && !P.closing && mkv) video_win_dv_compat(mkv_dovi_compat(mkv)); /* (Profile 8.4 by its name) */ video_win_audio_delay(P.open && !P.closing && shift_can() ? SHF.s : 0); }
+static void shift_tick(void) { if (P.open && !P.closing && mkv) video_win_dv_compat(mkv_dovi_compat(mkv)); /* (Profile 8.4 by its name) */
+  int on = P.open && !P.closing && shift_can();
+  if (on && ((P.mode == 4 && now_() - SHF.at < 0.5) || P.seekT >= 0)) return; /* (still being set, or a jump under way: once, after) */
+  video_win_audio_delay(on ? SHF.s : 0, on && P.live && !P.ended && !P.failed); }
 #else
 /* ---- the sound's delay: the TV's player has no such setting, so the stream goes through the converter with nothing
    converted (picture and sound copied) and the sound's times moved on the way (core/tsshift.h). A stream already
@@ -2999,7 +3002,7 @@ static void close_player(int goNext, int goSim) {
   if (!P.open || P.closing) return;
   taste_end(goNext); if (P.marked && !P.isTrailer) tonight_seen(P.id, P.vid);
 #ifdef SB_WIN
-  video_win_audio_delay(0); /* (the same player plays Home's trailers after) */
+  video_win_audio_delay(0, 0); /* (the same player plays Home's trailers after) */
 #endif
   if (P.live && !P.isTrailer) { const char *src = P.isP2p ? "torrent" : P.isHls ? "hls" : P.srcDl ? "phone" : (strstr(P.url, "debrid") || strstr(P.url, "premiumize") || strstr(P.url, "torbox") || strstr(P.url, "offcloud")) ? "debrid" : "direct";
     fprintf(stderr, "[film] %d stall%s, %.0f s waited, %s%s%s\n", P.stalls, P.stalls == 1 ? "" : "s", P.waited, src, P.isP2p && P.p2pLine[0] ? ", " : "", P.isP2p ? P.p2pLine : ""); } /* (the film's summary: how it went) */

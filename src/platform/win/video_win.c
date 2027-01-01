@@ -367,12 +367,15 @@ static int parse_rgb_hex(const char *s, int *r, int *g, int *b) {
   return 1;
 }
 
-/* the audio menu's Delay: libmpv moves the sound itself, at once (the TV has to send the file through its converter) */
-void video_win_audio_delay(double s) {
+/* the audio menu's Delay: libmpv moves the sound itself (the TV has to send the file through its converter). It does so by
+   moving the picture to it: a frozen picture for a sound made earlier, a rush of frames for a later one, as long as the
+   change is. again: the film taken up from where it is instead, both right at once */
+void video_win_audio_delay(double s, int again) {
   if (s == g_aud_delay) return;
   g_aud_delay = s;
   if (g_mpv) mpv_set_property_async(g_mpv, 0, "audio-delay", MPV_FORMAT_DOUBLE, &g_aud_delay);
-  fprintf(stderr, "[audio] delay %+.2f s\n", s);
+  if (g_mpv && again) { const char *cmd[] = { "seek", "0", "relative+exact", NULL }; mpv_command_async(g_mpv, 0, cmd); }
+  fprintf(stderr, "[audio] delay %+.2f s%s\n", s, again ? ", taken up from here" : "");
 }
 
 static double g_sub_up; /* where the page wants the lines' bottom now, % of the screen: the Position setting, more while the controls show */
