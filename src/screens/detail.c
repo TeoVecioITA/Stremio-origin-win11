@@ -439,10 +439,10 @@ static void render0(void);
 static int homePlay; /* opened by Play from Home only to find the episode: 1 playing asked, 2 the player open; it closing, back to Home (never this page) */
 static void render(void) { int pn = D.p.playNow; D.p.playNow = 0; render0(); if (pn) { fprintf(stderr, "[detail] Play from Home: its Play, now its episode is known\n"); homePlay = 1; play_best(); } }
 static void render0(void) {
+  if (is_series()) build_seasons(); /* (before the buttons: Random episode counts the episodes, and the ones from before point into the details just let go) */
   D.ver++; int hadPpl = D.nppl; make_btns(); load_watched(); ppl_build(); facts_build(); logo_pick();
   if (D.moreWait) show_more(); else if (D.nppl && !hadPpl && !D.hadPpl) timer_start(&D.pplIn, 0.42f); /* credits that came late fade up on their own */
   D.hadPpl = D.nppl > 0; D.col = -1;
-  if (is_series()) build_seasons();
   int snap = app_now() - D.openAt < 3;
   if (is_series()) {
     const char *av = D.p.it.videoId[0] && strcmp(D.p.it.videoId, ID()) ? D.p.it.videoId : NULL;
