@@ -24,6 +24,6 @@ void linecard_draw(void) {
   gfx_opacity_push(a); gfx_offset_push(nudge_x(&C.nudge), nudge_y(&C.nudge)); gfx_shadow(x, y + 14, LW, h, 32, 50, BLACK_A(120)); gfx_rrect(x, y, LW, h, 32, RGBA(18, 16, 28, 226)); gfx_ring(x, y, LW, h, 32, 1, WHITE_A(34));
   text_draw(T("Line by line"), rtl ? x + LW - PAD : x + PAD, y + 28, 24, 700, ACC2 | 0xff000000u, 0, tw / 2, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
   if (C.what == LINECARD_READY && C.at >= 0) { char b[32]; snprintf(b, sizeof b, "%d / %d", C.at + 1, C.n); text_draw(b, rtl ? x + PAD : x + LW - PAD, y + 28, 24, 600, WHITE_A(140), 0, 0, rtl ? ALIGN_LEFT : ALIGN_RIGHT); }
-  text_draw_wrapped(t, x + PAD, y + 78, tw, 3, 34, 650, WHITE_A(C.what == LINECARD_READY && C.t[0] ? 250 : 170), 0, ALIGN_CENTER, LH);
+  text_draw_wrapped(t, SB_W / 2, y + 78, tw, 3, 34, 650, WHITE_A(C.what == LINECARD_READY && C.t[0] ? 250 : 170), 0, ALIGN_CENTER, LH);
   float ky = y + h - 22 - 20; key_hint(rtl ? x + LW - PAD : x + PAD, ky, rtl ? K_RIGHT : K_LEFT, T("The line just said"), WHITE_A(190), rtl); key_hint(rtl ? x + PAD : x + LW - PAD, ky, rtl ? K_LEFT : K_RIGHT, T("The next line"), WHITE_A(190), !rtl);
   gfx_offset_pop(); gfx_opacity_pop(); }
