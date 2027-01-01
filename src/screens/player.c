@@ -1170,7 +1170,8 @@ static int dv7_defer_wanted(void) {
 extern void video_win_audio_delay(double s);
 static int shift_can(void) { return !P.isTrailer && !live_title(); }
 static void shift_off(const char *why) { (void)why; }
-static void shift_tick(void) { video_win_audio_delay(P.open && !P.closing && shift_can() ? SHF.s : 0); }
+extern void video_win_dv_compat(int id);
+static void shift_tick(void) { if (P.open && !P.closing && mkv) video_win_dv_compat(mkv_dovi_compat(mkv)); /* (Profile 8.4 by its name) */ video_win_audio_delay(P.open && !P.closing && shift_can() ? SHF.s : 0); }
 #else
 /* ---- the sound's delay: the TV's player has no such setting, so the stream goes through the converter with nothing
    converted (picture and sound copied) and the sound's times moved on the way (core/tsshift.h). A stream already

@@ -111,7 +111,7 @@ typedef struct { int resX, resY, nst; AssStyle st[48]; char main[64]; } AssHdr;
 typedef struct {
   int num, type, n, kind;            /* kind 0 = not text, 1 SubRip-like text, 2 ASS */
   char codec[32], lang[16], bcp[24], name[128]; int def, forced, sdh, encrypted, channels;
-  int dvProfile, dvEl;               /* Dolby Vision (its BlockAdditionMapping): the profile (0 none), an enhancement layer */
+  int dvProfile, dvEl, dvCompat;     /* Dolby Vision (its BlockAdditionMapping, an MP4's dvcC/dvvC): the profile (0 none), an enhancement layer, what the base layer is (1 HDR10, 2 SDR, 4 HLG) */
   unsigned char *priv; long privLen; int compAlgo; unsigned char *compSet; long compSetLen; int hasComp;
 } Track;
 typedef struct { double t, d; long long cl; long rel; int num; long len; } Point; /* (len: an MP4 keyframe's exact size; cl its place) */
@@ -208,13 +208,13 @@ static int each_audio(void *c_, unsigned id, long d, long long sz, long at) { Ct
    6, RPU, enhancement layer and base layer present */
 static int each_addmap(void *c_, unsigned id, long d, long long sz, long at) { Ctx *c = c_; (void)at; if (sz < 0) return 0;
   if (id == ID_BLOCKADDTYPE) c->which = (int)read_uint(c->b, d, sz);
-  else if (id == ID_BLOCKADDEXTRA && sz >= 4) c->pos = d;
+  else if (id == ID_BLOCKADDEXTRA && sz >= 5) c->pos = d;
   return 0; }
 static int each_track(void *c_, unsigned id, long d, long long sz, long at) { Ctx *c = c_; Track *t = c->t; (void)at; if (sz < 0) return 0;
   switch (id) {
     case ID_BLOCKADDMAP: { Ctx k = *c; k.which = 0; k.pos = -1; each(c->b, c->n, d, d + (long)sz, each_addmap, &k);
       if (k.pos >= 0 && (k.which == 0x64766343 || k.which == 0x64767643 || k.which == 0x64767743)) { cu8 *r = c->b + k.pos;
-        t->dvProfile = r[2] >> 1; t->dvEl = (r[3] >> 1) & 1; } } break;
+        t->dvProfile = r[2] >> 1; t->dvEl = (r[3] >> 1) & 1; t->dvCompat = r[4] >> 4; } } break;
     case ID_AUDIO: each(c->b, c->n, d, d + (long)sz, each_audio, c); break; /* the channels, for the audio choice */
     case ID_TRACKNUM: t->num = (int)read_uint(c->b, d, sz); break;
     case ID_TRACKTYPE: t->type = (int)read_uint(c->b, d, sz); break;
@@ -892,7 +892,9 @@ static int mp_trak(MkvSession *s, const unsigned char *tk, long tn) {
   if (nvk < 4) { free(vk); return 0; }
   qsort(vk, nvk, sizeof *vk, mp_cmp_t);
   lock(s); Info *f = &s->info; Track *t = &f->tr[0]; memset(t, 0, sizeof *t); t->num = 1; t->type = 1; snprintf(t->codec, sizeof t->codec, "%s", codec);
-  t->priv = malloc(ccn); if (t->priv) { memcpy(t->priv, cc, ccn); t->privLen = ccn; } f->ntr = 1; f->haveTracks = 1; free(f->vk); f->vk = vk; f->nvk = nvk; s->mp4 = 1; unlock(s);
+  t->priv = malloc(ccn); if (t->priv) { memcpy(t->priv, cc, ccn); t->privLen = ccn; }
+  if ((mp_find(en + 8 + 78, (long)esz - 8 - 78, "dvvC", &x, &xn) || mp_find(en + 8 + 78, (long)esz - 8 - 78, "dvcC", &x, &xn)) && xn >= 5) { t->dvProfile = x[2] >> 1; t->dvEl = (x[3] >> 1) & 1; t->dvCompat = x[4] >> 4; }
+  f->ntr = 1; f->haveTracks = 1; free(f->vk); f->vk = vk; f->nvk = nvk; s->mp4 = 1; unlock(s);
   return 1; }
 /* the file as MP4: its moov found among the top boxes (a few small reads past the media data), read whole, its video
    track's keyframes listed. 1 done */
@@ -1163,6 +1165,11 @@ int mkv_dovi(MkvSession *s, int *el) {
   if (!s) return -1; lock(s); int p = -1;
   if (s->listed) { p = 0; for (int k = 0; k < s->info.ntr; k++) if (s->info.tr[k].type == 1) { p = s->info.tr[k].dvProfile; if (el) *el = s->info.tr[k].dvEl; break; } }
   unlock(s); return p;
+}
+int mkv_dovi_compat(MkvSession *s) {
+  if (!s) return 0; lock(s); int c = 0;
+  for (int k = 0; k < s->info.ntr; k++) if (s->info.tr[k].type == 1) { c = s->info.tr[k].dvCompat; break; }
+  unlock(s); return c;
 }
 int mkv_video_codec(MkvSession *s, char *out, int cap) {
   if (!s || cap <= 0) return 0; lock(s); out[0] = 0;

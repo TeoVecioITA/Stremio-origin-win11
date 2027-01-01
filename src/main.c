@@ -755,6 +755,9 @@ int main(int argc, char **argv) {
     { extern void crashrep_tick(void); crashrep_tick(); } /* (a waiting crash report, once the app has run a few seconds) */
     app_tick(dt); splash_tick(dt);
     Uint32 tA = SDL_GetTicks();
+#ifdef SB_WIN
+    { extern void video_win_page_begin(void); video_win_page_begin(); } /* (in the app's window, or over the film's own) */
+#endif
     { extern uint32_t hub_frame_clear(uint32_t page, int live); int lv = player_live(); gfx_begin(hub_frame_clear(lv ? RGBA(0, 0, 0, 0) : PAGE, lv)); } /* the video plane shows through the transparent window; All channels covering it all: cleared to its own colour (its base then costs nothing) */
 #ifdef SB_MAC
     { extern void video_mac_underlay(void); video_mac_underlay(); } /* the preview's playing picture, first, where the TV's plane would be under the window */
@@ -777,15 +780,17 @@ int main(int argc, char **argv) {
     app_pointer_draw();
 #endif
     gfx_end();
-#ifdef SB_WIN
-    { extern void video_win_overlay_tick(int active_player); video_win_overlay_tick(player_open()); }
-#endif
     Uint32 tC = SDL_GetTicks(); accEnd += tC - tB;
     img_release_unused(0);
     Uint32 tCpu1 = SDL_GetTicks(); accPump += tCpu1 - tC;
     static int glFinishDev = -1; if (glFinishDev < 0) glFinishDev = getenv("SB_GLFINISH") != NULL; /* development: the GPU's own time shows as "gpu" */
     Uint64 tG0 = SDL_GetPerformanceCounter(); if (glFinishDev) glFinish(); Uint64 tG1 = SDL_GetPerformanceCounter();
-    SDL_GL_SwapWindow(win); Uint32 tSwap = SDL_GetTicks();
+#ifdef SB_WIN
+    { extern void video_win_page_swap(SDL_Window *w); video_win_page_swap(win); }
+#else
+    SDL_GL_SwapWindow(win);
+#endif
+    Uint32 tSwap = SDL_GetTicks();
     { /* the rate the screen really takes frames at: a webOS 4 TV takes 48 a second, not its panel's 60 (paced at 60, a
          fifth of the frames were never shown and all motion ran at four fifths of its speed). Measured once, at the first
          quiet moment (nothing pressed for 3 s, after the start): 60 frames with the driver waiting for the screen, their

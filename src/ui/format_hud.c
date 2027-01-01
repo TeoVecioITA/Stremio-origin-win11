@@ -90,9 +90,9 @@ void format_hud_classify(const FormatRawInput *in, MediaBadgeState *out) {
       snprintf(out->video_sub, sizeof out->video_sub, is_hlg ? "PROFILE 8.4" : "PROFILE 8.1");
     }
   } else if (is_dv && in->vf_strip_dv) {
-    out->video = VB_HDR10;
-    snprintf(out->video_label, sizeof out->video_label, "HDR10");
-    snprintf(out->video_png, sizeof out->video_png, "hdr10.png");
+    out->video = is_hlg ? VB_HLG : VB_HDR10; /* (the layer under Profile 8.4 is HLG) */
+    snprintf(out->video_label, sizeof out->video_label, is_hlg ? "HLG" : "HDR10");
+    snprintf(out->video_png, sizeof out->video_png, is_hlg ? "hdr.png" : "hdr10.png");
     snprintf(out->video_sub, sizeof out->video_sub, tone_mapped ? "SDR TM" : "DV FALLBACK");
   } else if (in->has_hdr10_plus) {
     out->video = VB_HDR10_PLUS;

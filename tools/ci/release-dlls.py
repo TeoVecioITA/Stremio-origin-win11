@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The port's own libraries, taken from its released package (release/installer.exe) into build/win.
 
-Their source is under tools/ (engine, prismdl, d3d11_overlay, hdrpipe, winux, smtc, dts); building them needs toolchains
+Their source is under tools/ (engine, prismdl, hdrpipe, winux, smtc, dts); building them needs toolchains
 of their own, so a build of the app alone uses the ones released with the same version. Only the names below are written:
 never the program, never its generated headers.
 """
@@ -10,7 +10,7 @@ import os
 import struct
 import sys
 
-WANT = {"libsbengine.dll", "libprismdl.dll", "libd3d11_overlay.dll", "libhdrpipe.dll", "libwinux.dll", "libsbsmtc.dll", "libsbprev.dll"}
+WANT = {"libsbengine.dll", "libprismdl.dll", "libhdrpipe.dll", "libwinux.dll", "libsbsmtc.dll", "libsbprev.dll"}
 
 
 def main(pkg: str, out: str) -> int:
