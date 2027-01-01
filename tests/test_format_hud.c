@@ -118,6 +118,11 @@ int main(void) {
   assert(format_hud_anim_state(8300, NULL, NULL, &out));
   assert(out.audio == AB_TRUEHD);
 
-  printf("format_hud tests: ALL PASSED (9/9)\n");
+  /* 10. The same thing told at each frame does not put it off (gpu-next, HDR10 shown in SDR) */
+  format_hud_reset();
+  for (uint32_t t = 9000; t <= 9300; t += 16) { format_hud_notify_change(&in, t); format_hud_tick(t, 1, 1); }
+  assert(format_hud_anim_state(9300, NULL, NULL, NULL));
+
+  printf("format_hud tests: ALL PASSED (10/10)\n");
   return 0;
 }

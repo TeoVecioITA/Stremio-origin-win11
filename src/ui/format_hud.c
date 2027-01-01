@@ -203,7 +203,8 @@ void format_hud_reset(void) {
 }
 
 void format_hud_notify_change(const FormatRawInput *in, uint32_t now_ms) {
-  if (!in || !memcmp(&H.pending_in, in, sizeof *in)) return; /* (gpu-next measures an HDR10 film's brightness at each frame and tells it each time: waiting for quiet, its badge never came) */
+  if (!in) return;
+  if (H.pending && !memcmp(&H.pending_in, in, sizeof *in)) return; /* (gpu-next measures an HDR10 film's brightness at each frame and tells it each time: the wait for quiet goes on from the first) */
   H.pending = 1;
   H.pending_at = now_ms;
   H.pending_in = *in;
