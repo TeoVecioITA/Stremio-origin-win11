@@ -376,7 +376,7 @@ static void build(void) {
   set_s(&audBase[1], "subsLang", "Default subtitles", "Chosen by itself when a film starts", LANG_OPTS, NLANGOPTS, "eng");
   { static const Opt SM[] = { { "all", "All subtitles" }, { "forced", "Forced only" } }; /* (PR #50: forced tracks are the lines in another language and the signs) */
     set_s(&audBase[2], "subsMode", "Subtitle preference", "Forced only: just the lines in another language and the signs, from a forced track", SM, 2, "all"); }
-  set_s(&audBase[8], "sub2Lang", "Second subtitle language", "Two languages at once, one at the top and one at the bottom", LANG_OPTS, NLANGOPTS, "");
+  set_s(&audBase[8], "sub2Lang", "Second subtitle language", "Two languages at once, one above the other", LANG_OPTS, NLANGOPTS, "");
   set_s(&audBase[6], "subsCleanMarks", "Clean subtitle marks", "Takes out ( ) and quotation marks around lines; the words inside and the punctuation stay", OO, 2, "true");
   set_s(&audBase[7], "subsArabicTashkeel", "Remove Arabic diacritics", "Takes out the vowel marks (tashkeel) from Arabic subtitles", OO, 2, "false"); audBase[7].sub = 1;
   /* a subtitle height kept as one of the old six steps carries over to the % the player and its studio use */
