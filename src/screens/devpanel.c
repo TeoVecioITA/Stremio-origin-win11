@@ -8,6 +8,7 @@
 #include "core/stremio.h"
 #include "core/watchfor.h"
 #include "screens/limitcard.h"
+#include "screens/waitcard.h"
 #include "screens/player.h"
 #include "screens/saver.h"
 #include "screens/tasteoffer.h"
@@ -43,7 +44,7 @@ static const Ev EV[] = {
   { "limit", "The child's time is over", "Tempo del bambino finito", "The film closes and the card says so", "Il film si chiude e compare l'avviso", 1 },
   { NULL, "HOME", "HOME", NULL, NULL, 0 },
   { "since", "Away for 30 days", "Assente da 30 giorni", "\xe2\x80\x9cNew while you were away\xe2\x80\x9d with a month of episodes. Again: off", "\xc2\xabUsciti da quando manchi\xc2\xbb con un mese di episodi. Di nuovo: spento", 0 },
-  { "waitmsg", "\xe2\x80\x9cNow you can watch it\xe2\x80\x9d", "\xc2\xabOra puoi vederlo\xc2\xbb", "Only the notice", "Solo l'avviso", 0 },
+  { "waitmsg", "\xe2\x80\x9cNow you can watch it\xe2\x80\x9d", "\xc2\xabOra puoi vederlo\xc2\xbb", "The card with Watch now and Later", "Il riquadro con Guarda ora e Pi\xc3\xb9 tardi", 0 },
   { "waitnow", "Look now for the films waited for", "Cerca subito i film che aspetto", "The real check, for the one looked for longest ago", "Il controllo vero, per quello cercato da pi\xc3\xb9 tempo", 0 },
   { "taste", "Rate it at the end", "Voto a fine film", "For the first of Continue Watching. A mark given is kept", "Per il primo di Continua a guardare. Il voto che dai resta", 0 },
   { "limitcard", "\xe2\x80\x9cThat's all for today\xe2\x80\x9d", "\xc2\xabPer oggi basta\xc2\xbb", "The card of a child's time, over Home", "L'avviso del tempo del bambino, sopra la Home", 0 },
@@ -72,8 +73,8 @@ static const char *ev_do(const Ev *e, int run) {
     since_dev(30); ItemList l; int n = since_items(&l); itemlist_clear(&l); app_refresh_boards(); char m[160];
     if (n) snprintf(m, sizeof m, DL("Series with new episodes: %d. The row is on Home", "Serie con episodi nuovi: %d. La riga \xc3\xa8 nella Home"), n); else { since_dev(0); snprintf(m, sizeof m, "%s", DL("No unwatched episode of your series came out in the last 30 days", "Nessun episodio non visto delle tue serie \xc3\xa8 uscito negli ultimi 30 giorni")); }
     if (n) toast(m, 5000, NULL); else toast_warn(m, 5000); return NULL; }
-  if (!strcmp(id, "waitmsg")) { if (run) { const cJSON *w = store_node("watchFor"); toast(T1("{title}: now you can watch it", "title", cJSON_IsObject(w) && w->child ? js_str(w->child, "name", "Inception") : "Inception"), 6000, NULL); } return NULL; }
-  if (!strcmp(id, "waitnow")) { if (!watchfor_now(0)) return DL("No film is waited for: hold OK on a new one", "Non aspetti nessun film: tieni premuto OK su uno appena uscito"); if (run) { watchfor_now(1); toast(DL("Looking. The notice comes if there are good sources", "Cerco. L'avviso arriva solo se ci sono fonti buone"), 4000, NULL); } return NULL; }
+  if (!strcmp(id, "waitmsg")) { if (run) { Item f; if (!watchfor_first(&f)) { memset(&f, 0, sizeof f); snprintf(f.id, sizeof f.id, "tt1375666"); snprintf(f.type, sizeof f.type, "movie"); snprintf(f.name, sizeof f.name, "Inception"); snprintf(f.metaLine, sizeof f.metaLine, "2010"); snprintf(f.poster, sizeof f.poster, "https://images.metahub.space/poster/medium/tt1375666/img"); } waitcard_open(&f); } return NULL; }
+  if (!strcmp(id, "waitnow")) { if (!watchfor_now(0)) return DL("No film is waited for: hold OK on a new one", "Non aspetti nessun film: tieni premuto OK su uno appena uscito"); if (run) { watchfor_now(1); toast(DL("Looking. The card comes if there are good sources", "Cerco. Il riquadro arriva solo se ci sono fonti buone"), 4000, NULL); } return NULL; }
   if ((why = home_only()) && strcmp(id, "saver") && strcmp(id, "guide") && strcmp(id, "news")) return why;
   if (!strcmp(id, "taste")) { if (!run) return NULL; ItemList l; memset(&l, 0, sizeof l); int n = lib_cw_items(&l); if (n > 0) tasteoffer_show(&l.items[0]); itemlist_clear(&l); if (n <= 0) toast_warn(DL("Continue Watching is empty", "Continua a guardare \xc3\xa8 vuoto"), 3000); return NULL; }
   if (!run) return NULL;

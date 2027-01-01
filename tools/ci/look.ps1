@@ -55,6 +55,8 @@ if (Test-Path "$w\film.mkv") {
     Look 'menus' @(700, 800) ($film + @{ SB_SCRIPT = '600:down,610:right,620:right,630:right,640:ok,740:back,750:right,760:right,770:right,780:ok' })
     python -I "$root\tools\ci\addon.py" "$data\StremioOrigin\state.json" 8765 | Tee-Object -Append "$root\out\look.txt"
     Look 'sources' @(600, 700, 800, 900) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '620:up,640:ok,720:right,740:right,760:ok,820:right,840:ok' }
+    Look 'waitgo' @(380, 480, 640, 900) @{ SB_SCRIPT = '300:dev waitmsg,400:ok,700:back,760:back' } # a film waited for: Watch now, then out of it: its own page
+    Look 'waitlater' @(440, 560) @{ SB_SCRIPT = '300:dev waitmsg,400:right,480:ok' } # and Later: the page as it was
     Look 'warn' @(560, 760) @{ SB_SCRIPT = '500:say No films found for this person,700:say Addons updated' } # a notice of what went wrong, and a plain one
     Look 'hold' @(740, 840) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '700:press 1500 620,800:release 1500 620' } # a source held with the mouse: its details
     Look 'folders' @(700, 1000) @{ SB_OPEN = 'disc' }
