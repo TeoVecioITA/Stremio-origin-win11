@@ -27,6 +27,8 @@ public static class O {
 '@
 [O]::SetProcessDPIAware() | Out-Null
 function Note($s) { $s | Tee-Object -Append "$root\out\over.txt" }
+function Send { if (!$env:GH_PUSH) { return }; try { $t = "$root\over-send"; Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue; New-Item -ItemType Directory $t | Out-Null; Copy-Item "$root\out\over*" $t
+  git -C $t init -q; git -C $t checkout -q -b ci-film; git -C $t add -A; git -C $t -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run $env:GITHUB_RUN_ID of $env:GITHUB_SHA (so far)"; git -C $t push -qf $env:GH_PUSH ci-film } catch { Note "not sent: $_" } }
 function Photo($n, $ms = 900) { Start-Sleep -Milliseconds $ms; if ($p.HasExited) { Note "${n}: THE APP ENDED, code $($p.ExitCode)"; return }
   try { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $i.Save("$root\out\over-$n.png"); $g.Dispose(); $i.Dispose() } catch { Note "${n}: no photograph ($_)" } }
 function Log { if (Test-Path $script:lg) { $f = [IO.File]::Open($script:lg, 'Open', 'Read', 'ReadWrite'); $r = New-Object IO.StreamReader $f; $t = $r.ReadToEnd(); $r.Dispose(); $t } else { '' } }
@@ -35,18 +37,24 @@ function Open($n, $vars) { $script:lg = "$root\out\over-$n.log"; $env:LOCALAPPDA
   $e = @{ SB_SKIP_LOGIN = '1'; SB_LANG = 'it'; SB_SUPPORTCARD = '0'; SB_PLAY_TITLE = 'Prova 1080p'; SB_RENDER_MODE = 'gpu-next' }; foreach ($k in $vars.Keys) { $e[$k] = $vars[$k] }
   foreach ($k in $e.Keys) { Set-Item "env:$k" $e[$k] }
   $script:p = Start-Process "$root\build\win\stremioorigin.exe" -PassThru -WorkingDirectory "$root\build\win" -RedirectStandardError $lg -RedirectStandardOutput "$root\out\over-o.txt"
+  try { $p.PriorityClass = 'Idle'; $p.ProcessorAffinity = 3 } catch { } # (the picture is drawn by the processor there: some of it left to the machine)
   foreach ($k in $e.Keys) { Remove-Item "env:$k" -ErrorAction SilentlyContinue }; $env:LOCALAPPDATA = $lad
   for ($t = 0; $t -lt 60 -and !$p.HasExited; $t++) { Start-Sleep 1; $p.Refresh(); if ($p.MainWindowHandle -ne 0) { break } }; $script:h = $p.MainWindowHandle; [O]::SetForegroundWindow($h) | Out-Null }
 function Shut($n) { if ($p.HasExited) { Note "${n}: THE APP ENDED BY ITSELF, code $($p.ExitCode)"; return }; [O]::PostMessage($h, 0x112, [IntPtr]0xF060, [IntPtr]::Zero) | Out-Null; $ok = $p.WaitForExit(15000); Note "${n}: $(if ($ok) { "closed, code $($p.ExitCode)" } else { 'STILL OPEN' })"; if (!$ok) { Stop-Process -Id $p.Id -Force; Start-Sleep 1 } }
 $lad = $env:LOCALAPPDATA; $u = 'http://127.0.0.1:8765'
 $srv = Start-Process python -ArgumentList "-I", "$root\tools\ci\serve.py", "$root\look-film", '8765' -PassThru -WindowStyle Hidden
 try {
-  Open 'first' @{ SB_PLAY = "$u/film.mkv" } # (the guide of a first start, out of the way)
-  Wait '\[page\] drawn over' | Out-Null; Photo 'first' 6000; Shut 'first'
+  Open 'first' @{ SB_PLAY = "$u/film.mkv"; SB_PAGE_FAIL = '1' } # (the guide of a first start, out of the way)
+  Wait 'trying libmpv' | Out-Null; Photo 'first' 6000; Shut 'first'
+  Open 'broken' @{ SB_PLAY = "$u/film.mkv"; SB_VO_BREAK = 'd3d11,vulkan' }
+  Note "gpu-next broken: the last renderer: $(Wait 'trying libmpv')"; Start-Sleep 8; [O]::Key($h, 0x28, 0x50, $true); Photo 'broken'; Shut 'broken'
+  Open 'nopage' @{ SB_PLAY = "$u/film.mkv"; SB_PAGE_FAIL = '1' }
+  Note "no surface over the film: the other renderer: $(Wait 'trying libmpv')"; Start-Sleep 8; [O]::Key($h, 0x28, 0x50, $true); Photo 'nopage'; Shut 'nopage'
+  Send # (what follows has hung the whole machine: no graphics card there)
 
   Open 'film' @{ SB_PLAY = "$u/film.mkv" }
   Note "film: the page's own surface: $(Wait '\[page\] drawn over')"; Start-Sleep 8
-  Photo 'playing'
+  Photo 'playing'; Send
   [O]::Key($h, 0x28, 0x50, $true); Photo 'controls'
   [O]::Mouse($h, 960, 500, $false); Photo 'mouse' 500
   [O]::Mouse($h, 960, 500, $true); Photo 'clicked' 1200
@@ -58,9 +66,4 @@ try {
 
   Open 'hdr10' @{ SB_PLAY = "$u/hdr10.mkv" }; Wait '\[page\] drawn over' | Out-Null
   for ($i = 1; $i -le 6; $i++) { Photo "hdr10-$i" 800 }; Shut 'hdr10 (closed while it plays)'
-
-  Open 'broken' @{ SB_PLAY = "$u/film.mkv"; SB_VO_BREAK = 'd3d11,vulkan' }
-  Note "gpu-next broken: the last renderer: $(Wait 'trying libmpv')"; Start-Sleep 8; [O]::Key($h, 0x28, 0x50, $true); Photo 'broken'; Shut 'broken'
-  Open 'nopage' @{ SB_PLAY = "$u/film.mkv"; SB_PAGE_FAIL = '1' }
-  Note "no surface over the film: the other renderer: $(Wait 'trying libmpv')"; Start-Sleep 8; [O]::Key($h, 0x28, 0x50, $true); Photo 'nopage'; Shut 'nopage'
 } finally { Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue; $env:LOCALAPPDATA = $lad }
