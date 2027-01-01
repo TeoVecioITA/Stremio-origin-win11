@@ -17,4 +17,11 @@ function Look($name, $frames, $vars) {
   $e.Keys | ? { $_ -ne 'LOCALAPPDATA' } | % { Remove-Item "env:$_" -ErrorAction SilentlyContinue }
 }
 Look 'home' @(400, 900) @{}
+Look 'discover' @(500, 800) @{ SB_OPEN = 'disc' }
+Look 'calendar' @(500) @{ SB_OPEN = 'cal' }
+Look 'library' @(400) @{ SB_OPEN = 'lib' }
+Look 'downloads' @(400) @{ SB_OPEN = 'dl' }
+Look 'title' @(700) @{ SB_OPEN = 'detail:movie:tt1375666' }
+Look 'series' @(700) @{ SB_OPEN = 'detail:series:tt0903747' }
+Look 'search' @(500) @{ SB_OPEN = 'search:dune' }
 Look 'settings' @(400) @{ SB_OPEN = 'settings:' }

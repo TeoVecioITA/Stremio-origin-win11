@@ -3,6 +3,7 @@
    for a texture every frame; 0 means "not yet" (and starts the load). */
 #ifndef SB_IMG_H
 #define SB_IMG_H
+#include "core/profpics.h"
 #include "ui/gl.h"
 #include "ui/palette.h"
 
@@ -14,6 +15,7 @@ GLuint img_get(const char *url, int w, int h, float *aspect);
    centre, 2: cover-cropped from the top) with its corners rounded by `radius` (layout units), so it
    draws with the plain image program. A variant of its own; shares the download with img_get. */
 GLuint img_get_shaped(const char *url, int w, int h, float radius, int fit); /* fit 10 + a shape: the same, blurred soft (made once, as it decodes) */
+GLuint img_get_framed(const char *url, int s, const FaceFrame *f, int ask, int *state); /* a round s x s, as the frame says (core/profpics.h; NULL or z 0: from the top); ask 0: only if it is in; state 1 in, 0 not yet, -1 it won't come */
 int    img_shaped_loaded(const char *url, int w, int h, float radius, int fit);
 int    img_shaped_failed(const char *url, int w, int h, float radius, int fit);
 int    img_palette(const char *url, int w, int h, int alpha, Palette *out); /* 1 ready, 0 loading, -1 failed */

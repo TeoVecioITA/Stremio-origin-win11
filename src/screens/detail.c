@@ -1,15 +1,18 @@
 /* The title page: cover art, logo, meta, the facts, the synopsis and the faces, the buttons, seasons and episodes.
    Buttons + seasons + episodes are one block that slides up over the synopsis as you go down. */
+#include "screens/epcard.h"
 #include "screens/detail.h"
 #include "core/traktwatch.h"
 #include "ui/spoil.h"
 #include "core/credits.h"
+#include "core/filler.h"
 #include "screens/cwmenu.h"
 #include "screens/streams.h"
 #include "screens/sheet.h"
 #include "screens/faces.h"
 #include "screens/player.h"
 #include "core/keys.h"
+#include "core/countdown.h"
 #include "core/i18n.h"
 #include "core/json.h"
 #include "core/best.h"
@@ -140,7 +143,7 @@ static void on_trailer(const Trailer *t, const char *err, void *ud) {
   if (!t) { player_close(); toast(T("No trailer available"), 2600, NULL); return; }
   Stream s; memset(&s, 0, sizeof s); snprintf(s.url, sizeof s.url, "%s", t->url); snprintf(s.name, sizeof s.name, "%s", T(t->name[0] ? t->name : "Trailer"));
   if (t->alt[0]) player_fallback(t->alt); /* HLS first (IMDb's MP4s mark too few keyframes to seek), the MP4 when it fails */
-  player_trailer_subs(t->subs, t->nsubs);
+  player_trailer_next(t);
   app_play(&s, "other", TR.id, TR.id, 0);
 }
 static void trailer_go(const cJSON *m) { TR.tok = trailer_find_meta(m, TR.id, 0, on_trailer, NULL); }
@@ -169,13 +172,14 @@ static void play_best(void) {
 }
 
 /* ---- buttons: Play (best stream on), Trailer, Similar, Library, Reviews, the watched eye ---- */
-enum { B_PLAY, B_TRAILER, B_SIMILAR, B_LIB, B_DL, B_EYE, B_REVIEWS, B_COLL, B_MARK, B_KINDS };
+enum { B_PLAY, B_TRAILER, B_SIMILAR, B_LIB, B_DL, B_EYE, B_REVIEWS, B_COLL, B_MARK, B_RANDOM, B_KINDS };
 static void btn_label_now(int kind, char *out, size_t cap, const char **icon) {
   switch (kind) {
     case B_PLAY: { cJSON *lb = lib_get(ID()); int rs = js_num(js_obj(lb, "state"), "timeOffset", 0) > 60000; *icon = "play"; snprintf(out, cap, "%s", T(rs ? "Resume" : "Play")); break; }
     case B_TRAILER: *icon = "trailer"; snprintf(out, cap, "%s", T("Trailer")); break;
     case B_SIMILAR: *icon = "similar"; snprintf(out, cap, "%s", T(SB_TASTE_MORE ? "More like this" : "Similar")); break;
     case B_MARK: { int m = taste_mark(ID()); *icon = taste_mark_icon(m); snprintf(out, cap, "%s", taste_mark_name(m)); break; } /* Love, Like, Not for me, or none yet */
+    case B_RANDOM: *icon = "dice"; snprintf(out, cap, "%s", T("Random episode")); break;
     case B_REVIEWS: *icon = "reviews"; snprintf(out, cap, "%s", T("Reviews")); break;
     case B_COLL: { char nb[16]; snprintf(nb, sizeof nb, "%d", D.collN); *icon = "collection"; snprintf(out, cap, "%s · %s", D.collName[0] ? D.collName : T("Collection"), nb); break; } /* its name and how many films */
     case B_LIB: { int on = lib_has(ID()); *icon = on ? "check" : "plus"; snprintf(out, cap, "%s", T(on ? "In Library" : "Library")); break; }
@@ -204,12 +208,21 @@ static double mkPopAt = -10; static int mkPopJ = -1; static Tween mkOnT[NSEG]; /
 static void eye_toggle(void);
 static void mk_set(int j) { char im[32]; if (j < 0 || j >= NSEG) return; if (j == 0) { fpill_press(&D.pill); mkPopAt = app_now(); mkPopJ = 0; eye_toggle(); return; } /* (Watched: the title's, or the episode's in its reviews) */
   if (!imdb_of(im, sizeof im)[0]) return; int m = taste_mark(im) == MKS[j - 1] ? TASTE_NONE : MKS[j - 1]; sound_play(SND_TOGGLE); fpill_press(&D.pill); mkPopAt = app_now(); mkPopJ = j; /* (the focus pill presses as Play's does) */ taste_set_mark(im, D.p.it.type, m); D.ver++; app_refresh_boards(); }
+/* "Random episode" (screens/epcard.h): the aired ones, the specials left out */
+static int rand_n(void) { int n = 0; for (int s = 0; s < D.nseasons && n < 2; s++) if (D.seasons[s].n) for (int e = 0; e < D.seasons[s].neps && n < 2; e++) n += !unreleased(D.seasons[s].eps[e]); return n; }
+static void rand_play(const char *vid) { select_episode(vid, 0); if (best_on()) play_best_vid(vid); else detail_open_streams(vid); }
+static void rand_open(void) {
+  int m = 0, n = 0; for (int s = 0; s < D.nseasons; s++) m += D.seasons[s].neps; EpCand *l = m ? calloc((size_t)m, sizeof *l) : NULL; if (!l) return;
+  for (int s = 0; s < D.nseasons; s++) if (D.seasons[s].n) for (int e = 0; e < D.seasons[s].neps; e++) { const cJSON *v = D.seasons[s].eps[e]; if (unreleased(v) || !js_str(v, "id", "")[0]) continue; EpCand *c = &l[n++];
+    snprintf(c->vid, sizeof c->vid, "%s", js_str(v, "id", "")); snprintf(c->name, sizeof c->name, "%s", js_str(v, "name", js_str(v, "title", ""))); snprintf(c->plot, sizeof c->plot, "%s", js_str(v, "overview", js_str(v, "description", ""))); snprintf(c->still, sizeof c->still, "%s", js_str(v, "thumbnail", "")); c->s = D.seasons[s].n; c->e = (int)js_num(v, "episode", js_num(v, "number", 0)); c->watched = ep_watched(v); }
+  if (!n) { free(l); return; } epcard_open(ID(), l, n, rand_play); }
 static void make_btns(void) {
   char im[32]; int kinds[MAXBTN], n = 0;
   kinds[n++] = B_PLAY; /* always: the best stream on, it plays it (held: all of them); off, it opens the list */
   if (trailer_available(D.meta, ID())) kinds[n++] = B_TRAILER;
   if (D.collKey[0] && D.collN >= 2) kinds[n++] = B_COLL; /* (in a collection: before Similar) */
   kinds[n++] = B_SIMILAR; kinds[n++] = B_LIB; if (!is_series()) kinds[n++] = B_DL; if (imdb_of(im, sizeof im)[0] && is_series()) kinds[n++] = B_REVIEWS; /* (movies have Download -> pick source; series download per episode via long-click) */
+  if (is_series() && rand_n() >= 2) kinds[n++] = B_RANDOM;
   if (SB_TASTE_MARKS && imdb_of(im, sizeof im)[0]) kinds[n++] = B_MARK; else kinds[n++] = B_EYE; /* (Watched is the mark pill's first part; alone only where there are no marks) */
   int same = n == D.nbtn; for (int i = 0; same && i < n; i++) same = D.btn[i].kind == kinds[i];
   if (!same) { /* the buttons change (a trailer or the reviews became known): laid out again in place */
@@ -246,6 +259,7 @@ static void btn_act(int kind) {
   }
   else if (kind == B_EYE) eye_toggle();
   else if (kind == B_REVIEWS) show_reviews();
+  else if (kind == B_RANDOM) rand_open();
   else if (kind == B_MARK) mk_set(D.mkSel); /* the mark under the focus (Not for me: the title leaves every row; here it stays) */
 }
 void detail_paint_lib(void) {}
@@ -314,18 +328,20 @@ static float names_h_now(void) { int two = 0, role = 0; for (int i = 0; i < D.np
 
 /* ---- what the page draws, made once: again when the details, the library, the language or the minute move ---- */
 /* one episode card's words and picture address, as draw_ep shows them */
-typedef struct { int unrel, w, res, epNum; float tagW; const char *ov; char rel[64], src[512], tag[96], title[300], info[160], ovb[300]; } EpRec;
+typedef struct { int unrel, fill, w, res, epNum; float tagW; const char *ov; char rel[64], src[512], tag[96], title[300], info[160], ovb[300]; } EpRec;
 static struct {
-  int ok; unsigned ver, lv, lg, frame, tv; long mn, mnNow;
+  int ok; unsigned ver, lv, lg, frame, tv, fv; long mn, mnNow;
   char btnLbl[B_KINDS][64]; const char *btnIcon[B_KINDS]; float btnW[B_KINDS]; int wNow; int mark;   /* the buttons by kind */
   char cover[512], fb[512]; const char *name, *desc; int nameN; float descH, namesH;
+  char nextIn[96];                                                        /* a series still going: "Next episode · In 2 d 5 h" */
   MetaParts mp[2];                                                        /* the meta line: without / with the translated name */
   char sLbl[MAXSEASON][48]; float sW[MAXSEASON][2];                       /* the seasons, at 600 and 700 */
   EpRec *ep; unsigned char *epOk; int nep; const cJSON **eps;             /* the season's episodes, made as they show */
 } DC;
 static void dc_check(void) {
   unsigned f = app_frame(); if (f != DC.frame || !DC.ok) { DC.frame = f; DC.mnNow = (long)(time(NULL) / 60); }
-  if (DC.ok && DC.ver == D.ver && DC.lv == lib_version() && DC.lg == i18n_gen() && DC.mn == DC.mnNow && DC.tv == taste_version()) return;
+  if (DC.ok && DC.ver == D.ver && DC.lv == lib_version() && DC.lg == i18n_gen() && DC.mn == DC.mnNow && DC.tv == taste_version() && DC.fv == filler_version()) return;
+  DC.fv = filler_version(); if (D.nseasons) filler_ask();
   DC.tv = taste_version(); DC.ok = 1; DC.ver = D.ver; DC.lv = lib_version(); DC.lg = i18n_gen(); DC.mn = DC.mnNow;
   for (int k = 0; k < B_KINDS; k++) { btn_label_now(k, DC.btnLbl[k], sizeof DC.btnLbl[k], &DC.btnIcon[k]); DC.btnW[k] = text_width(DC.btnLbl[k], 26, 600, 0); } DC.mark = taste_mark(ID());
   DC.wNow = watched_now();
@@ -341,6 +357,9 @@ static void dc_check(void) {
     char gen[200] = ""; const cJSON *gs = js_arr(D.meta, "genres"); if (gs) { int n = 0; const cJSON *g; cJSON_ArrayForEach(g, gs) { if (n >= 3 || !cJSON_IsString(g)) break; size_t l = strlen(gen); snprintf(gen + l, sizeof gen - l, "%s%s", n ? T(", ") : "", T(g->valuestring)); n++; } }
     const char *ln = js_str(D.meta, "locName", ""), *ll = js_str(D.meta, "locLogo", ""); /* a translated name beside an English logo */
     meta_prep(&DC.mp[0], ml, gen, NULL, 27); meta_prep(&DC.mp[1], ml, gen, *ln && !*ll ? ln : NULL, 27); }
+  { double now = (double)time(NULL), best = 0; int kind = AIR_NONE; DC.nextIn[0] = 0; /* (made again every minute, as all of this) */
+    for (int s = 0; s < D.nseasons; s++) if (D.seasons[s].n > 0) for (int e = 0; e < D.seasons[s].neps; e++) { const cJSON *v = D.seasons[s].eps[e]; double at; int k = air_time(js_str(v, "released", js_str(v, "firstAired", "")), &at); if (air_coming(at, k, now) && (!kind || at < best)) { best = at; kind = k; } }
+    char in[64]; if (kind) { air_in(best, kind, now, 0, in, sizeof in); snprintf(DC.nextIn, sizeof DC.nextIn, "%s \xc2\xb7 %s", T("Coming next"), in); } }
   for (int i = 0; i < D.nseasons; i++) { char *lbl = DC.sLbl[i]; if (D.seasons[i].n == 0) snprintf(lbl, sizeof DC.sLbl[i], "%s", T("Specials")); else { char n[8]; snprintf(n, sizeof n, "%d", D.seasons[i].n); snprintf(lbl, sizeof DC.sLbl[i], "%s", T1("Season {n}", "n", n)); }
     DC.sW[i][0] = text_width(lbl, 27, 600, 0); DC.sW[i][1] = text_width(lbl, 27, 700, 0); }
   DC.desc = desc_text(); DC.descH = desc_h_now(); DC.namesH = names_h_now();
@@ -359,6 +378,7 @@ static void ep_make(EpRec *r, int i) {
   else if (sb_is_imdb(ID()) && season >= 0) snprintf(r->src, sizeof r->src, "https://episodes.metahub.space/%s/%d/%d/w780.jpg", ID(), season, r->epNum);
   r->tag[0] = 0; r->tagW = 0;
   if (r->unrel) { if (r->rel[0]) snprintf(r->tag, sizeof r->tag, "%s", T1("Upcoming · {d}", "d", r->rel)); else snprintf(r->tag, sizeof r->tag, "%s", T("Upcoming")); r->tagW = text_width(r->tag, 22, 600, 0.2f) + 50; } /* (sentence case, on dark glass: see draw_ep) */
+  r->fill = !r->unrel && filler_is(js_str(v, "id", ""), js_arr(D.meta, "videos")); if (r->fill) { snprintf(r->tag, sizeof r->tag, "%s", T("Filler")); r->tagW = text_width(r->tag, 22, 600, 0.2f) + 50; } /* (not part of the story) */
   r->res = !strcmp(js_str(v, "id", ""), D.resVid);
   const char *nm = js_str(v, "name", js_str(v, "title", NULL)); if (nm && *nm) snprintf(r->title, sizeof r->title, "%d. %s", r->epNum, nm); else { char n[16]; snprintf(n, sizeof n, "%d", r->epNum); snprintf(r->title, sizeof r->title, "%d. %s", r->epNum, T1("Episode {n}", "n", n)); }
   { char rt[32] = ""; int mn = sb_runtime_min(js_str(v, "runtime", "")); if (mn) sb_fmt_runtime(mn, rt, sizeof rt); else snprintf(rt, sizeof rt, "%s", js_str(v, "runtime", "")); snprintf(r->info, sizeof r->info, "%s%s%s", r->rel, r->rel[0] && rt[0] ? "  ·  " : "", rt); }
@@ -717,7 +737,7 @@ static void draw_ep(int i, float x, float y, int parts) { /* parts: 1 the still 
   if (!t && (fb || hid) && !blurOk && !upBlur) { const char *bu = DC.fb; GLuint bt = *bu ? img_get_shaped(bu, (int)TW, (int)TH, 18, 1) : 0;
     if (bt) gfx_image(bt, x, y, TW, TH, 0, WHITE_A(107), 0, 0, 1, 1); } /* the show's backdrop, dimmed */
   if (shade > 0.001f) gfx_rrect_v(x, y + TH * 0.55f, TW, TH * 0.45f, 0, BLACK_A(0), BLACK_A((int)(128 * shade)));
-  if (unrel) { const char *tag = r->tag;
+  if (unrel || r->fill) { const char *tag = r->tag;
     /* the same dark glass as the episode hint: a small accent dot, then the words, readable on any still */
     float tw = r->tagW, th = 14 + text_line_height(22), tx = app_rtl() ? x + TW - 14 - tw : x + 14, ty0 = y + 14;
     gfx_shadow(tx, ty0 + 4, tw, th, th / 2, 18, BLACK_A(110)); gfx_rrect(tx, ty0, tw, th, th / 2, RGBA(14, 12, 20, 178)); gfx_rrect_v(tx, ty0, tw, th, th / 2, WHITE_A(26), WHITE_A(6)); gfx_ring(tx, ty0, tw, th, th / 2, 1, WHITE_A(46));
@@ -793,7 +813,9 @@ static void draw(void) {
     else if (now - D.openAt < 0.9) { y += nameH; drewLogo = 1; } } /* waiting for the text art: the name's place is kept, empty (it fades in when it comes) */
   if (!drewLogo) { char sk[80]; snprintf(sk, sizeof sk, "logo:%s", ID()); int n = sx_text_wrapped(sk, DC.name, lx, y, W * 0.7f, 2, 78, 800, WHITE_A(255), -1.6f, al, 78 * 1.04f); y += n * 78 * 1.04f; }
   y += 22;
-  meta_draw_p(&DC.mp[drewLogo ? 1 : 0], lx, y, WHITE_A(230), al); y += text_line_height(27);
+  { const MetaParts *mp = &DC.mp[drewLogo ? 1 : 0]; meta_draw_p(mp, lx, y, WHITE_A(230), al); float room = W * 0.72f - mp->w - 34; /* (what is left beside the poster) */
+    if (DC.nextIn[0] && room > 200) text_draw(DC.nextIn, rtl ? lx - mp->w - 34 : lx + mp->w + 34, y + 1, 25, 700, col_mix(ACC2 | 0xff000000u, 0xffffffffu, 0.35f), 0, room, al); }
+  y += text_line_height(27);
   /* the facts: the awards in gold, the country */
   if (D.nfacts) { y += 12; float fx = lx, fy = y, flh = text_line_height(24);
     for (int i = 0; i < 3; i++) { if (!D.facts[i][0]) continue; uint32_t c = i == 0 ? RGB(0xf5, 0xc5, 0x18) : WHITE_A(204); float iw = 24 + 8;

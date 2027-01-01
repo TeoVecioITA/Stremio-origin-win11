@@ -11,6 +11,7 @@
 #include "core/bgtrailer.h"
 #include "core/best.h"
 #include "core/keys.h"
+#include "core/video.h"
 #include "core/store.h"
 #include "core/json.h"
 #include "core/i18n.h"
@@ -27,6 +28,7 @@
 #include "ui/gfx.h"
 #include "ui/text.h"
 #include "ui/img.h"
+#include "ui/navtab.h"
 #include "ui/icon.h"
 #include "ui/palette.h"
 #include "screens/player.h"
@@ -52,10 +54,10 @@
 Scr SCR = SCR_HOME;
 Screen *screens[SCR_N];
 Screen *app_overlay;
-static Screen *seenOv[8]; static int nseenOv; /* overlays that have shown: drawn and ticked while they close */
-static Screen *ovOpener[8], *lastOv; /* what each was opened over: one closing back onto it stays above it till gone (a sheet held open over All channels, which is full screen) */
+static Screen *seenOv[16]; static int nseenOv; /* overlays that have shown: drawn and ticked while they close */
+static Screen *ovOpener[16], *lastOv; /* what each was opened over: one closing back onto it stays above it till gone (a sheet held open over All channels, which is full screen) */
 static int ov_idx(Screen *s) { for (int k = 0; k < nseenOv; k++) if (seenOv[k] == s) return k; return -1; }
-void app_overlay_keep(Screen *s) { for (int k = 0; k < nseenOv; k++) if (seenOv[k] == s) return; if (nseenOv < 8) seenOv[nseenOv++] = s; } /* drawn and ticked from now on, shown or not */
+void app_overlay_keep(Screen *s) { for (int k = 0; k < nseenOv; k++) if (seenOv[k] == s) return; if (nseenOv < 16) seenOv[nseenOv++] = s; } /* drawn and ticked from now on, shown or not */
 int app_splash_done;
 int app_launch_cast; /* the app was opened by a phone to play something (launch params "cast":1, Android TV ?cast=1) */
 char app_dev_play[1024], app_dev_title[160]; /* development builds only (not made by tools/release.sh): launch params "devPlay" (an http(s) address) and "devTitle", played as SB_PLAY is, through the TV's own launcher so it is on screen */
@@ -116,6 +118,8 @@ static int rtlHeld; /* a picture drawn left to right and mirrored as a whole (th
 int app_rtl(void) { return rtlHeld ? 0 : i18n_rtl(); }
 void app_rtl_hold(int on) { rtlHeld = on; }
 int app_mirror_key(int k) { if (!i18n_rtl()) return k; return k == K_LEFT ? K_RIGHT : k == K_RIGHT ? K_LEFT : k; }
+/* the tab a page is under: Discover opens on its folders, an open folder and the page with every catalog are in it */
+static Scr tabScr(Scr s) { return s == SCR_DETAIL || s == SCR_SIM ? SCR_HOME : s == SCR_DISC || s == SCR_FOLDER ? SCR_FOLD : s; }
 int app_is_board(Scr s) { return s == SCR_HOME || s == SCR_DISC || s == SCR_LIB; }
 static int xinLib; /* the Library's entrance runs 0.42 s on the page's main curve; the others 0.3 s ease-out */
 float app_screen_alpha(void) { return xin.on ? ease_apply(EASE_CSS_EASEOUT, timer_x(&xin)) : 1; } /* an even ease-out: the front-loaded curves read as a pop */
@@ -414,20 +418,20 @@ static void clock_draw(void) { float W = text_width("00:00", CLOCK_PX, 600, -0.6
 
 /* ---- the top bar: centred tabs, the corner icons, one pill that glides to the focused tab ---- */
 TopNav topNav = { .idx = NAV_HOME };
-static const char *chipLabel(int i) { return i == NAV_DISC ? T("Discover") : i == NAV_HOME ? T("Home") : i == NAV_LIB ? T("Library") : T("Downloads"); }
+static const char *chipLabel(int i) { return i == NAV_DISC ? T("Discover") : i == NAV_HOME ? T("Home") : i == NAV_CAL ? T("Calendar") : i == NAV_DL ? T("Downloads") : T("Library"); }
 static int chipCur(int i) {
-  Scr t = i == NAV_SEARCH ? SCR_SEARCH : i == NAV_SET ? SCR_SET : i == NAV_DISC ? SCR_DISC : i == NAV_HOME ? SCR_HOME : i == NAV_LIB ? SCR_LIB : SCR_DL;
-  return t == SCR || (t == SCR_HOME && (SCR == SCR_DETAIL || SCR == SCR_SIM));
+  Scr t = i == NAV_SEARCH ? SCR_SEARCH : i == NAV_SET ? SCR_SET : i == NAV_DISC ? SCR_FOLD : i == NAV_HOME ? SCR_HOME : i == NAV_CAL ? SCR_CAL : i == NAV_DL ? SCR_DL : SCR_LIB;
+  return t == tabScr(SCR);
 }
 static int chipFocused(int i) { return topNav.active && topNav.idx == i && !update_pill_focused(); } /* the update notice holds the highlight */
 /* the Settings + Search pill: the clock's pill's height and glass, a disc each */
 static float corner_pill_w(void) { float w = clockW() + 2 * CLOCK_PAD + (profiles_on() ? CLOCK_FACE + CLOCK_IN : 0); return w < 158 ? 158 : w; } /* the clock's pill's size at rest */
 static float corner_pill_x(void) { return app_rtl() ? topNav.chipX[NAV_SEARCH] : topNav.chipX[NAV_SET]; }
 static void topnav_layout(void) {
-  float w[4], tot = 0;
-  for (int i = 0; i < 4; i++) { int f = chipFocused(NAV_DISC + i) || chipCur(NAV_DISC + i); w[i] = text_width(chipLabel(NAV_DISC + i), 32, f ? 700 : 400, 0) + 64; tot += w[i] + 14; }
-  float x = SB_W / 2 - (tot - 14) / 2;
-  for (int i = 0; i < 4; i++) { int ci = app_rtl() ? NAV_DISC + 3 - i : NAV_DISC + i; topNav.chipX[ci] = x; topNav.chipW[ci] = w[ci - NAV_DISC]; x += w[ci - NAV_DISC] + 14; }
+  const char *lb[NAVTAB_N]; int bold[NAVTAB_N]; float x[NAVTAB_N], w[NAVTAB_N]; /* (their words, icons or both: ui/navtab.c) */
+  for (int i = 0; i < NAVTAB_N; i++) { lb[i] = chipLabel(NAV_DISC + i); bold[i] = chipFocused(NAV_DISC + i) || chipCur(NAV_DISC + i); }
+  navtab_layout(lb, bold, SB_W - 2 * (40 + corner_pill_w() + 32), app_rtl(), x, w);
+  for (int i = 0; i < NAVTAB_N; i++) { topNav.chipX[NAV_DISC + i] = x[i]; topNav.chipW[NAV_DISC + i] = w[i]; }
   { float pw = corner_pill_w(), px = app_rtl() ? SB_W - 40 - pw : 40; /* Settings and Search: one pill, the profile + clock pill's size and glass */
     topNav.chipX[NAV_SET] = app_rtl() ? px + pw / 2 : px; topNav.chipW[NAV_SET] = pw / 2; /* a half each: a small tab bar of two, its focus a drop gliding between them as the tabs' does */
     topNav.chipX[NAV_SEARCH] = app_rtl() ? px : px + pw / 2; topNav.chipW[NAV_SEARCH] = pw / 2; }
@@ -448,12 +452,12 @@ static void topnav_paint(void) {
     tween_to(&topNav.cornerF[i], f, 0.2f, EASE_CSS_EASE); tween_to(&topNav.cornerS[i], f, 0.3f, EASE_OUT); tween_to(&topNav.dotK[i], f, 0.24f, EASE_STD); }
   tween_to(&topNav.setRot, chipFocused(NAV_SET) ? 90 : 0, 0.5f, EASE_OUT);
 }
-static Scr chipScr(int i) { return i == NAV_SEARCH ? SCR_SEARCH : i == NAV_SET ? SCR_SET : i == NAV_DISC ? SCR_DISC : i == NAV_HOME ? SCR_HOME : i == NAV_LIB ? SCR_LIB : SCR_DL; }
+static Scr chipScr(int i) { return i == NAV_SEARCH ? SCR_SEARCH : i == NAV_SET ? SCR_SET : i == NAV_DISC ? SCR_FOLD : i == NAV_HOME ? SCR_HOME : i == NAV_CAL ? SCR_CAL : i == NAV_DL ? SCR_DL : SCR_LIB; }
 void topnav_focus(void) { topNav.active = 1; topnav_paint(); }
 void topnav_switch(int i) {
-  i = i < 0 ? 0 : i > 5 ? 5 : i;
-  if (i == topNav.idx && (app_is_board(SCR) || SCR == SCR_SEARCH || SCR == SCR_SET || SCR == SCR_DL)) return;
-  { Scr c0 = (SCR == SCR_DETAIL || SCR == SCR_SIM) ? SCR_HOME : SCR; int cs = -1; for (int j = 0; j < 6; j++) if (chipScr(j) == c0) cs = j;
+  i = i < 0 ? 0 : i > NAV_DL ? NAV_DL : i;
+  if (i == topNav.idx && (app_is_board(SCR) || SCR == SCR_SEARCH || SCR == SCR_SET || SCR == SCR_CAL || SCR == SCR_FOLD || SCR == SCR_FOLDER || SCR == SCR_DL)) return;
+  { Scr c0 = tabScr(SCR); int cs = -1; for (int j = 0; j <= NAV_DL; j++) if (chipScr(j) == c0) cs = j;
     if (i == NAV_SEARCH || i == NAV_SET) { navf.kind = NAV_ZOOM; navf.x = topNav.chipX[i] + topNav.chipW[i] / 2; navf.y = 50; } else nav_slide(i >= cs ? 1 : -1); }
   topNav.idx = i; nback = 0; topNav.active = 1;
   app_go(chipScr(i), NULL, 1); topNav.active = 1; topnav_paint();
@@ -464,7 +468,8 @@ static void topnav_enter_content(void) {
   topNav.active = 0; Scr t = chipScr(topNav.idx);
   extern void board_from_bar(void), lib_from_bar(void);
   if (SCR == SCR_HOME || SCR == SCR_DISC) board_from_bar();   /* a board: its first row (Discover: its spotlight) */
-  else if (SCR == SCR_LIB) lib_from_bar();                    /* the Library: its categories */
+  else if (SCR == SCR_LIB) lib_from_bar();
+  else if (SCR == SCR_CAL || SCR == SCR_FOLD || SCR == SCR_FOLDER) {}                                 /* the Calendar: its day picked, as it was */                    /* the Library: its categories */
   else if (t != SCR_SEARCH && t != SCR_SET && screens[SCR] && screens[SCR]->key) screens[SCR]->key(K_DOWN); /* Search and Settings keep their own top highlight */
   topnav_paint();
 }
@@ -478,23 +483,23 @@ static int topnav_key(int k) {
   if (topNav.idx == NAV_FACE) {
     if (!profiles_on()) topNav.idx = NAV_DL;
     else if (k == K_OK) { whos_strip_open(); return 1; }
-    else if (k == K_DOWN) { Scr cur = (SCR == SCR_DETAIL || SCR == SCR_SIM) ? SCR_HOME : SCR; topNav.idx = NAV_HOME; for (int j = 2; j < 6; j++) if (chipScr(j) == cur) topNav.idx = j; topnav_enter_content(); return 1; }
+    else if (k == K_DOWN) { Scr cur = tabScr(SCR); topNav.idx = NAV_HOME; for (int j = NAV_DISC; j <= NAV_DL; j++) if (chipScr(j) == cur) topNav.idx = j; topnav_enter_content(); return 1; }
     else if (k == K_UP || k == K_RIGHT) { nudge_start(&topNav.nudge, k); return 1; } /* (the end of the bar) */
-    /* K_LEFT: on as from past Downloads */
+    /* K_LEFT: on as from past Library (idx 5 - 1 = Library) */
   } else if (profiles_on() && topNav.idx == NAV_DL && k == K_RIGHT) { topnav_flush(1); topNav.idx = NAV_FACE; topnav_paint(); return 1; }
   if (k == K_LEFT || k == K_RIGHT) {
-    int i = topNav.idx + (k == K_RIGHT ? 1 : -1); if (i < 0) i = 0; if (i > 5) i = 5;
+    int i = topNav.idx + (k == K_RIGHT ? 1 : -1); if (i < 0) i = 0; if (i > NAV_DL) i = NAV_DL;
     if (i == topNav.idx) { nudge_start(&topNav.nudge, k); return 1; } /* the end of the bar */
     Scr t = chipScr(i);
     if ((t == SCR_SEARCH || t == SCR_SET) && SCR != t) { topnav_flush(1); topNav.idx = i; topnav_paint(); return 1; }
-    { Scr cur = (SCR == SCR_DETAIL || SCR == SCR_SIM) ? SCR_HOME : SCR; if (t == cur && SCR != SCR_DETAIL && SCR != SCR_SIM) { topnav_flush(1); topNav.idx = i; topnav_paint(); return 1; } } /* the page already shown (back from the clock's glass, or from a tab passed through): the highlight only, the page never made again */
+    { Scr cur = tabScr(SCR); if (t == cur && SCR != SCR_DETAIL && SCR != SCR_SIM) { topnav_flush(1); topNav.idx = i; topnav_paint(); return 1; } } /* the page already shown (back from the clock's glass, or from a tab passed through): the highlight only, the page never made again */
     topNav.idx = i; topnav_paint(); topNav.want = i; topNav.swAt = NOW + 0.15;
   } else if (k == K_DOWN || k == K_OK) {
     topnav_flush(0); Scr tg = chipScr(topNav.idx);
     if ((tg == SCR_SEARCH || tg == SCR_SET) && SCR != tg) {
       if (k == K_OK) { topNav.active = 1; app_go(tg, NULL, 1); topnav_enter_content(); return 1; }
       /* Down from a corner icon: into the page you are on */
-      Scr cur = (SCR == SCR_DETAIL || SCR == SCR_SIM) ? SCR_HOME : SCR; for (int j = 2; j < 6; j++) if (chipScr(j) == cur) topNav.idx = j; }
+      Scr cur = tabScr(SCR); for (int j = NAV_DISC; j <= NAV_DL; j++) if (chipScr(j) == cur) topNav.idx = j; }
     topnav_enter_content();
   } else if (k == K_UP) topnav_nudge();
   return 1;
@@ -503,6 +508,7 @@ void topnav_tick(float dt) {
   if (topNav.want >= 0 && NOW >= topNav.swAt) topnav_flush(0);
   tween_tick(&topNav.px, dt); tween_tick(&topNav.pw, dt); tween_tick(&topNav.pill, dt); for (int i = 0; i < 2; i++) { tween_tick(&topNav.cornerF[i], dt); tween_tick(&topNav.cornerS[i], dt); tween_tick(&topNav.dotK[i], dt); } tween_tick(&topNav.setRot, dt);
   nudge_tick(&topNav.nudge, dt); if (edKick > 0) { edKick -= dt / 0.9f; if (edKick < 0) edKick = 0; }
+  if (navtab_tick(dt)) { if (topNav.active) topnav_paint(); else topnav_layout(); }
   if (!topNav.laidOut) topnav_paint();
 }
 /* liquid glass, drawn (no blur read back: the bar sits over moving backdrops and trailers): a tinted see-through
@@ -572,11 +578,11 @@ static void corner_glass(void) { float f = fminf(1, topNav.cornerF[NAV_SET].v + 
   if (f > 0.004f) { gfx_opacity_push(f); gfx_rrect_v(x, y, w, h, h / 2, WHITE_A(46), WHITE_A(18)); gfx_ring(x, y, w, h, h / 2, 1.5f, WHITE_A(64)); gfx_opacity_pop(); } } /* focused, the whole glass lights as the clock's does, in white light only (no accent: the accent's purple read too strong here) */
 void app_overlay_close(void) { if (app_overlay) { app_overlay->key(K_BACK); app_overlay = NULL; } } /* the guide, a card or a menu closed as Back closes it (its marks kept as usual): something else opens over everything */
 static void chip_focus(int i, int b) { (void)b; if (!topNav.active || topNav.idx != i) { topnav_flush(1); if (!topNav.active) { topNav.active = 1; } topNav.idx = i; topnav_paint(); } }
-static void chip_act(int i, int b) { (void)b; Scr tg = chipScr(i); Scr cur = (SCR == SCR_DETAIL || SCR == SCR_SIM) ? SCR_HOME : SCR; int ci = -1; for (int j = 2; j < 6; j++) if (chipScr(j) == cur) ci = j;
+static void chip_act(int i, int b) { (void)b; Scr tg = chipScr(i); Scr cur = tabScr(SCR); int ci = -1; for (int j = NAV_DISC; j <= NAV_DL; j++) if (chipScr(j) == cur) ci = j;
   app_overlay_close();
   topnav_flush(1); topNav.active = 1; topNav.idx = i;
   if (tg == SCR_SEARCH || tg == SCR_SET) topnav_key(K_OK); /* opens it, the highlight inside */
-  else if (i != ci || !app_is_board(SCR)) { topNav.idx = -1; topnav_switch(i); }
+  else if (i != ci || tg != SCR) { topNav.idx = -1; topnav_switch(i); }
   else topnav_enter_content(); }
 /* the face of the one watching, beside Search: the strip of faces on OK (screens/whos.c) */
 static void face_focus(int i, int b) { (void)b; (void)i; if (!topNav.active || topNav.idx != NAV_FACE) { topnav_flush(1); topNav.active = 1; topNav.idx = NAV_FACE; topnav_paint(); } }
@@ -589,7 +595,7 @@ void topnav_draw(void) {
   if (!topNav.laidOut) topnav_paint();
   int signin = SCR == SCR_LOGIN; float pg = revpanel_page_k(); /* the reviews risen into the title page: the bar goes up and away for its buttons */
   if (pg >= 0.999f) return;
-  if (!signin && pg < 0.3f) for (int i = 0; i < 6; i++) { float h = i < 2 ? CLOCK_PH : 66; hit_add_nav(topNav.chipX[i], 50 - h / 2, topNav.chipW[i], h, chip_focus, chip_act, i, 0); }
+  if (!signin && pg < 0.3f) for (int i = 0; i <= NAV_DL; i++) { float h = i < 2 ? CLOCK_PH : 66; hit_add_nav(topNav.chipX[i], 50 - h / 2, topNav.chipW[i], h, chip_focus, chip_act, i, 0); }
   static float barOut, barV; { float want = btr_melt() > 0.04f && !homeedit_on() ? 1.0f : 0.0f, /* (the studio's trailer preview: the bar stays, it says where one is) */ w = 11.0f, dt = DT > 0.05f ? 0.05f : DT; barV += (w * w * (want - barOut) - 2 * w * barV) * dt; barOut += barV * dt; if (fabsf(want - barOut) < 0.002f && fabsf(barV) < 0.01f) { barOut = want; barV = 0; } } /* its own motion: a spring that starts softly, travels and settles (half a second), turning back smoothly from wherever it is */
   float mt = barOut < 0 ? 0 : barOut > 1 ? 1 : barOut, ma = mt < 0.15f ? 0 : mt > 0.75f ? 1 : (mt - 0.15f) / 0.6f, rv = ease_apply(EASE_CSS_EASE, app_reveal_x(0, 0.4f)) * (1 - ma * ma * (3 - 2 * ma)); rv *= 1 - pg; if (rv < 1) gfx_opacity_push(rv); /* the background trailer: the bar rises out of the screen, fading across the middle of its way, and comes back as it goes */ float lift = -70 * pg - 140 * mt; if (lift < 0) gfx_offset_push(0, lift);
   float nx = nudge_x(&topNav.nudge), ny = nudge_y(&topNav.nudge);
@@ -610,7 +616,7 @@ void topnav_draw(void) {
         if (ekS > 0.001f) { float cm = (cx0 + cx1) / 2; gx += (cm - elW / 2 - gx) * ekS; gw += (elW - gw) * ekS; }
         lg_glass(gx, gy, gw, gh, gh / 2, ACC, 0.85f + 0.3f * lit.v); }
       /* the current tab, when the focus is elsewhere: a softer piece of glass inside it */
-      static Tween mk[4]; /* (only while the focus is out of the bar: moving to Search or Settings, nothing is left lit on the tabs) */
+      static Tween mk[NAVTAB_N]; /* (only while the focus is out of the bar: moving to Search or Settings, nothing is left lit on the tabs) */
       for (int i = NAV_DISC; i <= NAV_DL; i++) { tween_to(&mk[i - NAV_DISC], chipCur(i) && !topNav.active ? 1 : 0, 0.2f, EASE_CSS_EASE); tween_tick(&mk[i - NAV_DISC], DT); }
       for (int i = NAV_DISC; i <= NAV_DL; i++) { float a = mk[i - NAV_DISC].v * (1 - (topnav_editk > 1 ? 1 : topnav_editk)); if (a > 0.01f) { gfx_opacity_push(a); gfx_rrect(topNav.chipX[i], 50 - 30, topNav.chipW[i], 60, 30, WHITE_A(20)); gfx_ring(topNav.chipX[i], 50 - 30, topNav.chipW[i], 60, 30, 1, WHITE_A(46)); gfx_opacity_pop(); } } }
     /* the focus: liquid accent glass that stretches as it glides and settles back round (its speed, smoothed) */
@@ -629,10 +635,8 @@ void topnav_draw(void) {
       int opening = i != NAV_HOME && opT < 0.999f; if (opening) { gfx_offset_push((1 - opT) * (hc - (x + w / 2)), 0); gfx_opacity_push(opT); } /* (from under Home) */
       float ek0 = topnav_editk < 0 ? 0 : topnav_editk > 1 ? 1 : topnav_editk; if (ek0 > 0.001f) { gfx_offset_push(0, -12 * ek0); gfx_opacity_push(1 - ek0); } /* (Edit Home: the tabs' words make way) */
       if (f) gfx_offset_push(nx, ny);
-      { static Tween em[4]; Tween *e = &em[i - NAV_DISC]; tween_to(e, f || (cur && !topNav.active) ? 1 : 0, 0.22f, EASE_CSS_EASE); tween_tick(e, DT); /* bold while focused, or the page shown with the focus elsewhere: crossfaded both ways */
-        float ty = 50 - text_line_height(32) / 2.0f, k = e->v;
-        if (k < 0.999f) text_draw(chipLabel(i), x + w / 2, ty, 32, 400, WHITE_A((int)(184 * (1 - k))), 0, 0, ALIGN_CENTER);
-        if (k > 0.001f) text_draw(chipLabel(i), x + w / 2, ty, 32, 700, WHITE_A((int)(255 * k)), 0, 0, ALIGN_CENTER); }
+      { static Tween em[NAVTAB_N]; Tween *e = &em[i - NAV_DISC]; tween_to(e, f || (cur && !topNav.active) ? 1 : 0, 0.22f, EASE_CSS_EASE); tween_tick(e, DT); /* bold while focused, or the page shown with the focus elsewhere: crossfaded both ways */
+        navtab_draw(i - NAV_DISC, chipLabel(i), x, w, app_rtl(), e->v); }
       if (f) gfx_offset_pop();
       if (ek0 > 0.001f) { gfx_opacity_pop(); gfx_offset_pop(); }
       if (opening) { gfx_opacity_pop(); gfx_offset_pop(); }
@@ -846,7 +850,7 @@ void bg_draw(void) {
   if (z != 1) gfx_scale_pop();
 }
 /* the window is cleared transparent while the background trailer shows through it */
-int app_bg_video(void) { return btr_under() && (!player_open() || btr_handing()); } /* (and while the player's art comes over it) */
+int app_bg_video(void) { return btr_under() && (!player_open() || btr_handing() || btr_handed()); } /* (and while the player's art comes over it) */
 
 /* ---- screens, keys ---- */
 static double lastNav; static int curKey; /* the trailer's own idleness: OK (a tap, a hold) neither counts nor stops it */
@@ -860,13 +864,13 @@ static Scr colorFrom; static int colorFromSet;
 /* the screen a Share logs is about, for the developer's list: the one Settings was opened from (Share logs lives in it),
    the player when it is up */
 const char *app_share_screen(void) { if (player_open()) return "player"; Scr s = SCR == SCR_SET && colorFromSet ? colorFrom : SCR;
-  switch (s) { case SCR_HOME: return "home"; case SCR_DISC: return "discover"; case SCR_LIB: return "library"; case SCR_DETAIL: case SCR_SIM: return "detail"; case SCR_SEARCH: return "search"; case SCR_SET: return "settings"; case SCR_DL: return "downloads"; default: return "other"; } }
+  switch (s) { case SCR_HOME: return "home"; case SCR_DISC: case SCR_FOLD: case SCR_FOLDER: return "discover"; case SCR_LIB: return "library"; case SCR_DETAIL: case SCR_SIM: return "detail"; case SCR_SEARCH: return "search"; case SCR_SET: return "settings"; case SCR_CAL: return "calendar"; case SCR_DL: return "downloads"; default: return "other"; } }
 void app_go(Scr s, const void *params, int noStack) {
   idle_touch();
   if (!noStack && SCR != s) { float ox, oy; int has = 1; if (navf.kind == NAV_ZOOM) { ox = navf.x; oy = navf.y; } else has = scr_origin(&ox, &oy); /* nothing focused: a plain fade in, Back toward the middle */
     if (nback == 8) { memmove(backStack, backStack + 1, 7 * sizeof *backStack); memmove(backX, backX + 1, 7 * sizeof *backX); memmove(backY, backY + 1, 7 * sizeof *backY); nback = 7; }
     backX[nback] = ox; backY[nback] = oy; backStack[nback++] = SCR;
-    if (navf.kind == NAV_NONE && has && (s == SCR_DETAIL || s == SCR_SIM)) { navf.kind = NAV_ZOOM; navf.x = ox; navf.y = oy; } }
+    if (navf.kind == NAV_NONE && has && (s == SCR_DETAIL || s == SCR_SIM || s == SCR_FOLDER)) { navf.kind = NAV_ZOOM; navf.x = ox; navf.y = oy; } }
   topNav.active = 0;
   Scr old = SCR;
   if ((s == SCR_SET || s == SCR_SEARCH) && old != SCR_SET && old != SCR_SEARCH && old != SCR_LOGIN) { colorFrom = old; colorFromSet = 1; } /* where Settings / Search were opened from */
@@ -875,14 +879,14 @@ void app_go(Scr s, const void *params, int noStack) {
   /* every switch is a hand-over (no screen pops in), signing out to the sign-in page too; Home and Discover share one
      layer and hand over on their own; signing in restarts behind the start screen */
   int xf = app_splash_done && old != s && old != SCR_LOGIN && !shared;
-  { int tab = (old == SCR_HOME || old == SCR_DISC || old == SCR_LIB) && (s == SCR_HOME || s == SCR_DISC || s == SCR_LIB);
+  { int tab = (old == SCR_HOME || old == SCR_DISC || old == SCR_LIB || old == SCR_CAL || old == SCR_FOLD) && (s == SCR_HOME || s == SCR_DISC || s == SCR_LIB || s == SCR_CAL || s == SCR_FOLD);
     if (old != s && app_splash_done && !tab) sx_begin(0); } /* page to page, the same logo, poster or words move across (never between the tabs) */
   if (screens[old] && screens[old]->leave && old != s) screens[old]->leave();
   SCR = s;
   if (s == SCR_HOME || s == SCR_LIB) sb_sync_soon(0);
   if (s != SCR_DETAIL) accent_scope(NULL, NULL, NULL); /* the title page sets its own cover colour */
   bg_set_mode(s == SCR_DETAIL);
-  if (s == SCR_LOGIN || s == SCR_SEARCH || s == SCR_SET) bg_clear(); /* a title's cover never stays behind them */
+  if (s == SCR_LOGIN || s == SCR_SEARCH || s == SCR_SET || s == SCR_CAL || s == SCR_FOLD) bg_clear(); /* a title's cover never stays behind them */
   if (getenv("SB_NAVLOG")) fprintf(stderr, "[nav] %d -> %d xf %d shared %d splash %d at %.3f\n", old, s, xf, shared, app_splash_done, NOW);
   if (xf) { xinLib = s == SCR_LIB; timer_start(&xin, s == SCR_LIB ? 0.45f : 0.38f); xmv = navf; if (xmv.kind) timer_start(&xmvT, xmv.kind == NAV_SLIDE ? 0.45f : 0.4f); else xmvT.on = 0; }
   navf.kind = NAV_NONE;
@@ -891,13 +895,14 @@ void app_go(Scr s, const void *params, int noStack) {
   topnav_paint();
 }
 void app_back(void) {
-  if (topNav.want >= 0) { topnav_flush(1); Scr cur = (SCR == SCR_DETAIL || SCR == SCR_SIM) ? SCR_HOME : SCR; for (int j = 0; j < 5; j++) if (chipScr(j) == cur) topNav.idx = j; topnav_paint(); return; } /* Back while the pill travels: it returns */
+  if (topNav.want >= 0) { topnav_flush(1); Scr cur = tabScr(SCR); for (int j = 0; j <= NAV_DL; j++) if (chipScr(j) == cur) topNav.idx = j; topnav_paint(); return; } /* Back while the pill travels: it returns */
   if (app_overlay) { app_overlay->key(K_BACK); return; }
   if (SCR == SCR_LOGIN) { if (screens[SCR] && screens[SCR]->key) screens[SCR]->key(K_BACK); return; }
   if (screens[SCR] && screens[SCR]->key && screens[SCR]->key(K_BACK)) return; /* the screen stepped back inside itself */
-  int ci = -1; for (int j = 0; j < 5; j++) if (chipScr(j) == SCR) ci = j;
+  int ci = -1; for (int j = 0; j <= NAV_DL; j++) if (chipScr(j) == SCR) ci = j;
   if (topNav.active) { if (SCR != SCR_HOME) { nav_slide(NAV_HOME >= ci ? 1 : -1); topNav.idx = NAV_HOME; app_go(SCR_HOME, NULL, 1); topNav.active = 0; topnav_paint(); } else exit_ask(); return; }
   if (nback) { Scr prev = backStack[--nback]; navf.kind = NAV_BACKZ; navf.x = backX[nback]; navf.y = backY[nback]; app_go(prev, NULL, 1); return; }
+  if (SCR == SCR_DISC || SCR == SCR_FOLDER) { navf.kind = NAV_BACKZ; navf.x = SB_W / 2; navf.y = SB_H / 2; app_go(SCR_FOLD, NULL, 1); return; } /* (Discover's own pages: its folders) */
   if (ci >= 0) { topnav_focus(); return; } /* inside a tab (Home, Discover, Library, Search, Settings): Back goes up to the tab bar first; from there, Home, then the exit question */
   if (SCR != SCR_HOME) { navf.kind = NAV_BACKZ; navf.x = SB_W / 2; navf.y = SB_H / 2; topNav.idx = NAV_HOME; app_go(SCR_HOME, NULL, 1); return; }
   exit_ask();
@@ -913,7 +918,9 @@ void app_open_external(const char *url, const char *name) {
   QrCardOpts o; memset(&o, 0, sizeof o); o.title = T("Open on another device"); o.sub = nm[0] ? nm : NULL; o.url = url; qrcard_show(&o);
 }
 void app_play(const Stream *s, const char *type, const char *id, const char *vid, int fromStart);
+extern int folder_open_item(const Item *it);
 void app_open_item(const Item *it) {
+  if (folder_open_item(it)) return; /* (an addon's folder in a row: its catalogs, not a title page) */
   if (live_type(it->type)) { /* a channel: straight to a stream that sends a picture (All channels: its page) */
     if (!strcmp(it->id, LIVE_ALL_ID)) { hub_open(0, NULL); return; } /* the live hub */
     const Item *row = NULL; int n = (SCR == SCR_HOME || SCR == SCR_DISC) ? board_row_items(it->id, &row) : 0; live_start(it, row, n, 0); return; }
@@ -994,7 +1001,7 @@ void app_pointer_rest(void) { if (PTR.on && !PTR.down) ptr_put_away(); } /* the 
 static void ptr_idle(void) { if (!PTR.down && (PTR.on || !PTR.tvHid) && NOW - PTR.activeAt > PTR_IDLE && plat_pointer_can_hide()) ptr_put_away(); } /* (the TV's pointer up while the app's waits for a real movement (after an arrow, the hand took the remote): it goes too) */ /* (never while a press is held: a long press, the seek bar dragged) */
 static int ptr_tremor(double now) { if (!PTR.arrowHid) return 0; if (now - PTR.arrowAt < PTR_ARROW_WIN) return 1;
   if (!PTR.anchor || now - PTR.tremAt > PTR_ARROW_PAUSE) { PTR.anchor = 1; PTR.ax = PTR.x; PTR.ay = PTR.y; } PTR.tremAt = now; float dx = PTR.x - PTR.ax, dy = PTR.y - PTR.ay; return dx * dx + dy * dy < PTR_ARROW_DIST * PTR_ARROW_DIST; }
-static void ptr_nav_back(void) { if (topNav.want >= 0) return; Scr cur = (SCR == SCR_DETAIL || SCR == SCR_SIM) ? SCR_HOME : SCR; for (int j = 2; j < 5; j++) if (chipScr(j) == cur && topNav.idx != j) { topNav.idx = j; topnav_paint(); } }
+static void ptr_nav_back(void) { if (topNav.want >= 0) return; Scr cur = tabScr(SCR); for (int j = NAV_DISC; j <= NAV_DL; j++) if (chipScr(j) == cur && topNav.idx != j) { topNav.idx = j; topnav_paint(); } }
 static void ptr_keep(const Hit *h) { PTR.hv = *h; PTR.hasHv = 1; PTR.hx = h->x + h->w / 2; PTR.hy = h->y + h->h / 2; }
 /* the brake: the element the pointer last focused moved (a slide, a scroll) or went away -> note when */
 static void ptr_settle(double now) { if (!PTR.hasHv) return; const Hit *h = hit_at(PTR.hx, PTR.hy); int found = 0; float cx = PTR.hx, cy = PTR.hy;
@@ -1117,7 +1124,20 @@ void app_breadcrumb(const char *what) { char sid[64] = ""; if (screens[SCR] && s
   snprintf(e, 96, "%s on %s%s", what, app_share_screen(), sid); }
 int app_breadcrumbs(char *out, size_t cap) { size_t o = 0; out[0] = 0; for (int i = 0; i < crumbN && o + 100 < cap; i++) o += (size_t)snprintf(out + o, cap - o, "[in] %s\n", crumb[(crumbHead + i) % 30]); return (int)o; }
 static const char *key_word(int k) { static const char *const N[] = { "?", "Left", "Right", "Up", "Down", "OK", "Back", "Play", "Pause", "Play/Pause", "Stop", "Rewind", "Forward", "Red", "Green", "Yellow", "Blue", "Channel up", "Channel down", "Exit", "pointer on", "pointer off", "a typed character", "Info" }; return k >= 0 && k < (int)(sizeof N / sizeof N[0]) ? N[k] : "?"; }
+/* Play/Pause while a trailer plays on Home, Discover or the Library: that very one full screen, where it is (nothing loaded
+   again); Back brings it back. Its captions and its stream (to seek in it) go with it */
+static int trailer_full(void) {
+  if (!btr_playing() || homeedit_on() || app_overlay || !app_play_hook) return 0;
+  const Trailer *t = btr_handoff(); if (!t) return 0;
+  Stream s; memset(&s, 0, sizeof s); snprintf(s.url, sizeof s.url, "%s", t->url); snprintf(s.name, sizeof s.name, "%s", T(t->name[0] ? t->name : "Trailer"));
+  char id[SB_ID]; snprintf(id, sizeof id, "%s", bgt_last_title());
+  if (t->alt[0]) player_fallback(t->alt); player_trailer_next(t); player_adopt_next(s.url, 0, 0, SB_W, SB_H, 0);
+  app_play_hook(&s, "other", id, id, 0); if (player_open()) video_set_volume(100, 500); else video_unload(); /* (not taken: never left playing with nobody holding it) */ return 1; }
 static void key_core(int k, int down, int repeat) {
+  { static int held; /* (that press, still held: not the player's Pause) */ if (down && !repeat) held = 0;
+    if ((k == K_PLAYPAUSE || k == K_PLAY) && down) { if (repeat && held) return; if (!repeat && !player_open() && trailer_full()) { held = 1; return; }
+      if (!repeat && !player_open() && btr_halted() && !app_overlay && btr_back(0)) { held = 1; lastIn = NOW; return; } } /* (stopped: Play goes on with it) */
+    if (k == K_BACK && down && !player_open() && !app_overlay && !homeedit_on() && !topNav.active && !saver_on() && btr_back(repeat)) { if (!repeat) { app_breadcrumb("Back, on the trailer"); sound_play(SND_FOCUS); } lastIn = NOW; return; } } /* Back stops the trailer where it is, and goes on with it */
   if (down && !repeat && k != K_CHAR) app_breadcrumb(crumbClick && k == K_OK ? "a click" : key_word(k)); /* (typed characters: counted where they are typed, never kept) */
   if (down) keyHeld = repeat != 0;
   if (k == K_OK) okDown = down;
@@ -1153,7 +1173,7 @@ static void key_dispatch(int k, int repeat) {
   if ((k == K_RED || k == K_GREEN || k == K_BLUE) && SCR == SCR_HOME && homeedit_on()) return; /* (the studio: no other colour key) */
   if ((k == K_RED || k == K_GREEN) && SCR != SCR_LOGIN) { if (k == K_RED && update_notice_key()) { sound_play(SND_TAB); return; } /* a notice out: red takes you to what it is about */
     int t = k == K_RED ? NAV_SET : NAV_SEARCH; sound_play(SND_TAB);
-    if (SCR == chipScr(t) && colorFromSet) { Scr p = colorFrom; colorFromSet = 0; int ci = -1; for (int j = 0; j < 5; j++) if (chipScr(j) == p) ci = j; /* pressed on its own page: back where it was opened from */
+    if (SCR == chipScr(t) && colorFromSet) { Scr p = colorFrom; colorFromSet = 0; int ci = -1; for (int j = 0; j <= NAV_DL; j++) if (chipScr(j) == tabScr(p)) ci = j; /* pressed on its own page: back where it was opened from */
       topnav_flush(1); navf.kind = NAV_BACKZ; navf.x = topNav.chipX[t] + topNav.chipW[t] / 2; navf.y = 50; topNav.idx = ci >= 0 ? ci : NAV_HOME;
       app_go(p, NULL, 1); topNav.active = 0; topnav_paint(); return; } topnav_flush(1); if (chipScr(t) != SCR) { topNav.idx = -1; topnav_switch(t); } topNav.idx = t; topnav_enter_content(); return; } /* the remote's colour keys: red Settings, green Search */
   if (k == K_YELLOW && SCR == SCR_HOME && home_edit_available() && !homeedit_on()) { topnav_flush(1); homeedit_open(); return; } /* the yellow key on Home: Edit Home (in it, yellow closes it again) */
@@ -1162,7 +1182,7 @@ static void key_dispatch(int k, int repeat) {
     if (fi) { if (!okHold.down) { okHold.down = 1; okHold.menu = 0; okHold.item = *fi; okHold.has = 1; okHold.at = NOW; okHold.ov = NULL; } return; } }
   if (screens[SCR] && screens[SCR]->key) screens[SCR]->key(k);
 }
-void app_text(const char *utf8) { idle_touch(); if (app_overlay && app_overlay->text) app_overlay->text(utf8); else if (screens[SCR] && screens[SCR]->text) screens[SCR]->text(utf8); }
+void app_text(const char *utf8) { idle_touch(); extern int player_text(const char *u); if (player_open() && player_text(utf8)) return; if (app_overlay && app_overlay->text) app_overlay->text(utf8); else if (screens[SCR] && screens[SCR]->text) screens[SCR]->text(utf8); }
 void app_refresh_boards(void) { extern void board_invalidate(void); extern void board_refresh_quiet(void); board_invalidate(); if (app_is_board(SCR)) board_refresh_quiet(); } /* in place: no row replays its entrance */
 void app_init(void) {
   vig_tex(0); vig_tex(1); /* both shadings made at start: the first title page would make its own mid-zoom */
@@ -1206,7 +1226,7 @@ void app_tick(float dt) {
   accent_tick(dt); tint_tick(); toast_tick(dt); clock_tick(); if (SCR == SCR_LOGIN || splash_signed_in()) login_glow_bake(); /* (the sign-in's glass: the glows under it) */ amb_bake(); topnav_tick(dt); bg_tick(dt); lg_tick(); sync_tick(); scrobble_tick(); tw_tick(); live_tick(); update_tick(dt); best_tick(); dl_tick();
   curKey = 0; /* (a page switch later in the frame is not a key's) */
   { extern void taste_tick(int); taste_tick(player_open()); } /* (Taste: a build when due, its answers taken) */
-  btr_tick(dt); lpk_tick(dt); { extern void profiles_tick(void), profcarry_tick(void), face_tick(float); profiles_tick(); profcarry_tick(); face_tick(dt); } whos_tick(); welcome_tick(); { extern void supportcard_tick(void), crashcard_tick(void); supportcard_tick(); crashcard_tick(); } lift_tick(dt); if (!whos_covers()) tabs_warm_tick(); /* (the other tabs made once the profiles page has gone: its first seconds stuttered under them) */
+  btr_tick(dt); lpk_tick(dt); { extern void profiles_tick(void), profcarry_tick(void), face_tick(float), facepic_tick(void); profiles_tick(); profcarry_tick(); face_tick(dt); facepic_tick(); } whos_tick(); welcome_tick(); { extern void supportcard_tick(void), crashcard_tick(void); supportcard_tick(); crashcard_tick(); } lift_tick(dt); if (!whos_covers()) tabs_warm_tick(); /* (the other tabs made once the profiles page has gone: its first seconds stuttered under them) */
   { static int greeted; if (!greeted && app_splash_done) { greeted = 1; sound_play(SND_START); } } /* start-up: one very faint sound */
   { static int wasP, wasQ; int po = player_open(); if (po != wasP) { wasP = po; if (po) sound_play(SND_PLAY); }
     int q = po && !player_page_morphing(); if (q != wasQ) { wasQ = q; sound_quiet(q); } { extern int hub_on(void); sound_keep(hub_on() && !po); } } /* into the player: one faint sound, then the film has the audio alone (let go once a preview has grown: closing the sound device mid-move cost the TV a frame) */
@@ -1215,7 +1235,7 @@ void app_tick(float dt) {
   if (screens[SCR] && screens[SCR]->tick) screens[SCR]->tick(dt);
   /* every overlay that has shown keeps ticking after it lets go (its closing motion plays out, and its state settles:
      frozen half-closed, the next opening was taken for a reopening mid-close and skipped its entrance) */
-  if (app_overlay) { int k = 0; for (; k < nseenOv; k++) if (seenOv[k] == app_overlay) break; if (k == nseenOv && nseenOv < 8) seenOv[nseenOv++] = app_overlay; }
+  if (app_overlay) { int k = 0; for (; k < nseenOv; k++) if (seenOv[k] == app_overlay) break; if (k == nseenOv && nseenOv < 16) seenOv[nseenOv++] = app_overlay; }
   if (app_overlay != lastOv) { int k = app_overlay ? ov_idx(app_overlay) : -1, w = lastOv ? ov_idx(lastOv) : -1; if (k >= 0 && !(w >= 0 && ovOpener[w] == app_overlay)) ovOpener[k] = lastOv; /* (coming back to it: it keeps what it was opened over) */ lastOv = app_overlay; }
   for (int k = 0; k < nseenOv; k++) if (seenOv[k] != app_overlay && seenOv[k]->tick) seenOv[k]->tick(dt);
   if (app_overlay && app_overlay->tick) app_overlay->tick(dt);
@@ -1385,10 +1405,11 @@ void app_draw(void) {
         int g = (int)(255 * pa + .5f); /* (its picture darkened in one pass: the same as black laid over it, one full-screen layer instead of two) */
         if (pgSnapOk) gfx_image(pgSnap.tex, 0, 0, SB_W, SB_H, 0, RGBA(g, g, g, 255), 0, 1, 1, 0);
         else { if (pa > 0.003f) page_draw(); if (pa < 0.999f) gfx_rect(0, 0, SB_W, SB_H, BLACK_A(255 - g)); } }
-      else { if (pa < 0.999f) gfx_opacity_push(pa); if (pa > 0.003f) page_draw(); if (pa < 0.999f) gfx_opacity_pop(); } } sx_layer(1); player_draw(); whos_player_badge(); streams_over_frame(app_dt()); sx_layer(0); sx_flush(); toast_draw(); saver_draw(); return; }
+      else { float zx = 0, zy = 0, z = player_page_zoom(&zx, &zy); if (z != 1) gfx_scale_push(z, z, zx, zy); /* (Home's trailer opening full screen: the page comes nearer as it goes) */
+        if (pa < 0.999f) gfx_opacity_push(pa); if (pa > 0.003f) page_draw(); if (pa < 0.999f) gfx_opacity_pop(); if (z != 1) gfx_scale_pop(); player_zoom_window(); } } sx_layer(1); player_draw(); whos_player_badge(); streams_over_frame(app_dt()); sx_layer(0); sx_flush(); toast_draw(); saver_draw(); return; }
   if (saver_covers()) { saver_draw(); return; } /* nothing under it is seen: not drawn */
   page_draw();
-  sx_flush(); /* a logo or poster on its way from the last page */
+  btr_hint_draw(); sx_flush(); /* a logo or poster on its way from the last page */
   toast_draw();
   saver_draw();
 }

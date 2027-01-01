@@ -1,12 +1,18 @@
 #include "ui/xline.h"
 #include "screens/board.h"
 #include "screens/homeedit.h"
-#include "ui/strip.h"
+#include "ui/picklist.h"
+#include "core/profiles.h"
+#include "screens/catpick.h"
 #include "screens/btrailer.h"
 #include "core/notify.h"
 #include "core/live.h"
 #include "core/store.h"
 #include "core/homeslots.h"
+#include "core/newsince.h"
+#include "core/watchfor.h"
+#include "core/hidewatched.h"
+#include "core/lists.h"
 #include "ui/livewall.h"
 #include "screens/livepeek.h"
 #include "screens/saver.h"
@@ -34,6 +40,7 @@
 #include "screens/lib.h"
 
 #define MAXROWS 128 /* every installed catalog has its row (the answers' tokens carry the row in 7 bits) */
+#define HSLOTS (MAXROWS + 4 + LISTS_MAX) /* Home's rows in order: these, the special ones and the person's lists */
 #define FEAT_ROW (MAXROWS - 1) /* a token's row for a spotlight title */
 #define ROWS_TOP 478.0f             /* a focused row ends ~80 px above the bottom edge */
 #define HERO_X 48.0f
@@ -93,7 +100,7 @@ static int filtOn(Board *b) { return b->kind == 1 && !b->featOn && b->rowIdx >= 
 static int spotLike(Board *b) { return spotOn(b) || filtOn(b); } /* the spotlight stays up: on it, or on the strip under its dots */ /* the spotlight has the focus (its titles may still be on the way) */
 /* the Appearance studio (see the end of this file): a rail and a card over the real Home; Arrange rows over it all */
 static struct { int on, pending, fromSet, cat, inCard, sel, confirm, arr, picked, eye, ai, nsl, ny, cdir; double openAt, restAt, arrAt, trAt;
-  Tween pill, rk, ry, cy, ch, cf, inK, fx, fy, fw, fh, fr, ff, ak, lift, scroll, swk, rest; HomeSlot sl[MAXROWS + 3]; char ykey[MAXROWS + 3][80]; Tween yT[MAXROWS + 3], fT[MAXROWS + 3], eT[MAXROWS + 3], dT[MAXROWS + 3]; double hidAt[MAXROWS + 3]; } ED; /* (dT: a row hidden, eased; hidAt: when it was turned, for its eye's pop) */
+  Tween pill, rk, ry, cy, ch, cf, inK, fx, fy, fw, fh, fr, ff, ak, lift, scroll, swk, rest; HomeSlot sl[HSLOTS]; char ykey[HSLOTS][80]; Tween yT[HSLOTS], fT[HSLOTS], eT[HSLOTS], dT[HSLOTS]; double hidAt[HSLOTS]; } ED; /* (dT: a row hidden, eased; hidAt: when it was turned, for its eye's pop) */
 /* (pill: the top bar making way; rk: the rail and card in; ry: the rail's lit stop; cy, ch: the card's top and height; cf: its words fading in;
    inK: the focus in the card; f*: the focus light's box, corner and fill; ak: Arrange rows over Home; sl: its strips (every row Home can have);
    yT, fT, eT: each strip's place, focus and eye focus) */
@@ -235,7 +242,7 @@ static void slide_row(Row *r) {
 }
 /* ---- Discover's filters: a type, a genre, a decade (the rows asked again with them; the decade sorts the answers) ---- */
 static struct { char type[16], genre[48]; int cat, decade; /* the type, which of its catalogs, its genre (as the official Discover); decade: 0 (unused now) */
-  int open, which, idx, n, top; float listW, roomMax, ow[200], ox[200], rx0, rroom, rfull, hx, hw, sxd; Tween wt[3]; double restAt; Tween sx; int hFrom, hTo; Tween hk, ha; char opt[200][96]; Tween a; float cx[4], cw[4], y; int nchip; } FL;
+  int which; float hx, hw; Tween wt[3]; int hFrom, hTo; Tween hk, ha; float cx[4], cw[4], y; int nchip; } FL; /* which: the pill whose choices were opened last; hx..ha: the highlight gliding along the pills */
 static int item_year(const Item *it) { for (const char *p = it->metaLine; *p; p++) if (p[0] >= '1' && p[0] <= '2' && p[1] >= '0' && p[1] <= '9' && p[2] >= '0' && p[2] <= '9' && p[3] >= '0' && p[3] <= '9') { int y = atoi(p); if (y >= 1890 && y <= 2100) return y; } return 0; }
 static int year_ok(const Item *it) { if (!FL.decade) return 1; int y = item_year(it); if (!y) return 0; return FL.decade == 1 ? y < 1980 : y >= FL.decade && y < FL.decade + 10; }
 static void year_keep(ItemList *l) { if (!FL.decade || !l) return; int k = 0; for (int i = 0; i < l->n; i++) if (year_ok(&l->items[i])) l->items[k++] = l->items[i]; l->n = k; }
@@ -247,7 +254,7 @@ static int first_visible_row(Board *b, int from, int dir);
 static void on_catalog(ItemList *l, int cached, void *ud) {
   (void)cached; uintptr_t t = (uintptr_t)ud; Board *b = &boards[(t >> 31) & 1]; int row = t & 127; unsigned gen = (t >> 7) & 0xffffff;
   if ((b->gen & 0xffffff) != gen || row >= b->n) { itemlist_free(l); return; }
-  int got = l->n; if (b->kind == 1) year_keep(l); /* (Discover's decade) */ taste_hide_list(l); /* (Not for me: out of every row) */
+  int got = l->n; if (b->kind == 1) year_keep(l); /* (Discover's decade) */ hide_row(l); /* (Not for me: out of every row) */
   { Row *r0 = &b->rows[row]; if (!got && l->total < 0 && r0->hasDef && r0->retries < 3) { static const double W[3] = { 8, 20, 45 }; r0->retryAt = app_now() + W[r0->retries]; r0->retries++; itemlist_free(l); /* no answer (an addon still making the list, busy, a blip): asked again in 8, 20 and 45 s before the row is left out */
       fprintf(stderr, "[home] %s: no answer, asked again in %.0f s\n", r0->title, W[r0->retries - 1]); return; } }
   Row *r = &b->rows[row]; row_clear(r); r->items = *l; free(l); r->locAt = 0; r->answered = 1;
@@ -265,9 +272,7 @@ static void uf_frost_tick(void); static void uf_frost_free(void);
    page held by the row on the stage (where that row's top stands). snap: put there at once (entering Home, a layout just
    changed) */
 static struct { int ciRow, ciFrom, ciDir; double ciAt; char ciKey[96]; int ufRow; Tween ufA; int snap; int ufCol, ufDir; double ufAt; } LS = { -1, -1, 1, 0, "", -1, { 0 }, 1, -1, 0, 0 }; /* ufCol / ufDir: the stage's column as last seen, and which way it last moved (0: its row just opened) */
-static int filt_key(Board *b, int k);
-static void filt_close(void);
-static void filt_live(Board *b);
+static int filt_key(Board *b, int k); static void disc_step(Board *b, int d);
 /* the rows as they were, found again by what they are (never by their place: a row appearing above, Upcoming episodes
    after a series is marked, would hand each row below the place of the one above it); on a library change
    (keepItems) a catalog row also keeps what it had loaded, its later pages and where it was in them */
@@ -292,6 +297,8 @@ static void closing_row(Board *b, const KeptRow *kp, int nk, const char *title, 
 static void board_special_row(Board *b, const KeptRow *kp, int nk, int which) {
   if (which == 0) { ItemList cw; if (lib_cw_items(&cw) > 0) { Row *r = row_add(b, "Continue Watching", 1, 0); if (r) { r->items = cw; r->hidden = 0; } else itemlist_clear(&cw); } else { itemlist_clear(&cw); closing_row(b, kp, nk, "Continue Watching", 1, 0); } }
   else if (which == 1) { ItemList up; if (notify_upcoming(&up) > 0) { Row *r = row_add(b, "Upcoming episodes", 1, 0); if (r) { r->items = up; r->hidden = 0; } else itemlist_clear(&up); } else closing_row(b, kp, nk, "Upcoming episodes", 1, 0); } /* the library's series airing in the next two weeks */
+  else if (which == 5) { ItemList nw; if (since_items(&nw) > 0) { Row *r = row_add(b, "New while you were away", 1, 0); if (r) { r->items = nw; r->hidden = 0; } else itemlist_clear(&nw); } else closing_row(b, kp, nk, "New while you were away", 1, 0); } /* (core/newsince.h) */
+  else if (which == 7) { ItemList wf; if (watchfor_items(&wf) > 0) { Row *r = row_add(b, "Now you can watch them", 0, 0); if (r) { r->items = wf; r->hidden = 0; } else itemlist_clear(&wf); } else closing_row(b, kp, nk, "Now you can watch them", 0, 0); } /* (core/watchfor.h) */
   else { ItemList lv; memset(&lv, 0, sizeof lv); /* (Discover never asks live_band: cleared below either way) */ if (b->kind == 0 && live_band(&lv) > 0) { Row *r = row_add(b, "Live TV", 0, 0); if (r) { r->items = lv; r->hidden = 0; r->round = 1; } else itemlist_clear(&lv); } else { itemlist_clear(&lv); if (b->kind == 0) closing_row(b, kp, nk, "Live TV", 0, 1); } } /* a live addon installed: All channels, the pinned, a few more */
 }
 /* ---- Discover's listing: the catalog chosen in the strip, asked with its genre, as lines of posters; its next page
@@ -322,7 +329,7 @@ static void disc_grid(Board *b) {
     else tween_set(&r->a, 0); } /* a new line fades in as it comes into view, never a pop */
 }
 static void on_disc(ItemList *l, int cached, void *ud) {
-  (void)cached; int mi; if (!dud_ok(ud, &mi)) { itemlist_free(l); return; } taste_hide_list(l);
+  (void)cached; int mi; if (!dud_ok(ud, &mi)) { itemlist_free(l); return; } hide_row(l);
   if (DS.nm == 1) { /* one catalog: its answer is the listing (its fresh answer replaces its kept one), as before */
     itemlist_clear(&DS.all); itemlist_clear(&DS.part[0]); DS.used[0] = 0; DS.all = *l; free(l); DS.has[0] = 1; DS.mSkip[0] = DS.all.total > DS.all.n ? DS.all.total : DS.all.n; DS.mMore[0] = DS.m[0].skip && DS.all.n > 0; DS.more = DS.mMore[0]; DS.paging = 0;
     Board *b = &boards[1]; disc_grid(b); if (cur() == b) hero_soon(b, 0); return; }
@@ -333,14 +340,14 @@ static void on_disc(ItemList *l, int cached, void *ud) {
 static void on_disc_page(ItemList *l, int more, void *ud) {
   int mi; if (!dud_ok(ud, &mi)) { itemlist_free(l); return; } DS.mWait[mi] = 0;
   if (!l) { DS.mMore[mi] = 0; DS.pageAt = app_now() + 10; } /* (a page that failed: that member ends there) */
-  else { ItemList *p = &DS.part[mi]; int got = l->n; taste_hide_list(l); /* (got: as the addon sent it, for its next page) */ Item *g = realloc(p->items, (size_t)(p->n + l->n + 1) * sizeof(Item));
+  else { ItemList *p = &DS.part[mi]; int got = l->n; hide_row(l); /* (got: as the addon sent it, for its next page) */ Item *g = realloc(p->items, (size_t)(p->n + l->n + 1) * sizeof(Item));
     if (g) { p->items = g; memcpy(p->items + p->n, l->items, sizeof(Item) * (size_t)l->n); p->n += l->n; }
     DS.mSkip[mi] += got; if (!got || !more) DS.mMore[mi] = 0; itemlist_free(l); }
   int w = 0; for (int i = 0; i < DS.nm; i++) w |= DS.mWait[i]; if (!w) DS.paging = 0;
   disc_merge();
 }
 static void on_disc_page1(ItemList *l, int more, void *ud) { /* one catalog: its next page at the listing's end, as before */
-  int mi; if (!dud_ok(ud, &mi)) { itemlist_free(l); return; } DS.paging = 0; if (!l) { DS.pageAt = app_now() + 10; return; } int got0 = l->n; taste_hide_list(l);
+  int mi; if (!dud_ok(ud, &mi)) { itemlist_free(l); return; } DS.paging = 0; if (!l) { DS.pageAt = app_now() + 10; return; } int got0 = l->n; hide_row(l);
   int got = got0, add = 0; Item *g = realloc(DS.all.items, (size_t)(DS.all.n + l->n + 1) * sizeof(Item)); /* (got: as the addon sent it, for its next page) */
   if (g) { DS.all.items = g; for (int i = 0; i < l->n; i++) { int dup = 0; for (int k = 0; k < DS.all.n && !dup; k++) dup = !strcmp(DS.all.items[k].id, l->items[i].id); if (!dup && l->items[i].id[0]) { DS.all.items[DS.all.n++] = l->items[i]; add++; } } }
   itemlist_free(l); DS.mSkip[0] += got; if (!got || !add || !more || DS.all.n >= (MAXROWS - 2) * grid_n()) DS.more = 0;
@@ -366,42 +373,54 @@ static void disc_more(Board *b) { if (b->kind != 1 || !DS.more || DS.paging || a
   if (DS.nm == 1) { DS.paging = 1; sb_catalog_page(&DS.m[0], DS.mSkip[0], on_disc_page1, DUD(0)); return; }
   int asked = 0; for (int i = 0; i < DS.nm; i++) if (DS.mMore[i] && DS.used[i] >= DS.part[i].n - grid_n()) { DS.mWait[i] = 1; asked = 1; sb_catalog_page(&DS.m[i], DS.mSkip[i], on_disc_page, DUD(i)); } /* (the members running low) */
   DS.paging = asked; }
-/* Under All: every type's catalogs, one entry for the same catalog of one addon across types (its name and addon the
-   same), its members the types that have it; in the order the types come (films, series, the rest) */
-#define DGRP 48
-typedef struct { CatalogDef m[DMEM]; char addon[64]; int nm; } DGroup;
-static DGroup dgrp[DGRP]; static int ndgrp;
-static int disc_groups(void) {
-  static char ty[8][16]; int nt = sb_disc_types(ty, 8); ndgrp = 0;
-  for (int t = 0; t < nt; t++) { static CatalogDef cs[64]; static char an[64][64]; int nc = sb_disc_cats(ty[t], cs, an, 64);
-    for (int i = 0; i < nc; i++) { int g = 0; for (; g < ndgrp; g++) if (!strcmp(dgrp[g].m[0].title, cs[i].title) && !strcmp(dgrp[g].addon, an[i])) break;
-      if (g == ndgrp) { if (ndgrp >= DGRP) continue; ndgrp++; dgrp[g].nm = 0; snprintf(dgrp[g].addon, sizeof dgrp[g].addon, "%s", an[i]); }
-      if (dgrp[g].nm < DMEM) dgrp[g].m[dgrp[g].nm++] = cs[i]; } }
-  return ndgrp; }
+/* The catalogs to choose from: the type's own, in the addons' order; under All every type's, one entry for the same
+   catalog of one addon across types (its name and addon the same), its members the types that have it. Kept until
+   something of the store changes (an addon installed, turned off, set up again): they are asked for in every frame */
+#define DCAT PL_MAX
+typedef struct { short m[DMEM]; int nm; } DGroup;
+static CatalogDef *dcs; static char dan[DCAT][64]; static DGroup dgrp[DCAT]; static int ndgrp;
 static int disc_all(void) { return !strcmp(FL.type, "*"); }
-/* the catalog list the strip offers for its type: the type's own, or under All the groups (each by its first member) */
-static int disc_cats(CatalogDef *cs, char (*an)[64], int max) {
-  if (!disc_all()) return sb_disc_cats(FL.type, cs, an, max);
-  int n = disc_groups(); if (n > max) n = max; for (int i = 0; i < n; i++) { cs[i] = dgrp[i].m[0]; if (an) snprintf(an[i], 64, "%s", dgrp[i].addon); } return n; }
-/* a member's genres as one list: under All, the genres any member has (needed when any member needs one) */
+static int disc_groups(void) {
+  static char ty[16][16], of[16]; static unsigned ser; static double at = -1e9; double now = app_now();
+  if (ndgrp && ser == store_serial() && !strcmp(of, FL.type) && now - at < 5) return ndgrp;
+  if (!dcs && !(dcs = malloc(sizeof *dcs * DCAT))) return 0;
+  ser = store_serial(); at = now; snprintf(of, sizeof of, "%s", FL.type); ndgrp = 0;
+  int nt = 1, n = 0; if (disc_all()) nt = sb_disc_types(ty, 16); else snprintf(ty[0], sizeof ty[0], "%s", FL.type);
+  for (int t = 0; t < nt && n < DCAT; t++) { int nc = sb_disc_cats(ty[t], dcs + n, dan + n, DCAT - n);
+    for (int i = n; i < n + nc; i++) { int g = 0; for (; g < ndgrp; g++) { DGroup *d = &dgrp[g]; if (d->nm >= DMEM || strcmp(dcs[d->m[0]].title, dcs[i].title) || strcmp(dan[d->m[0]], dan[i])) continue;
+        int same = 0; for (int k = 0; k < d->nm; k++) same |= !strcmp(dcs[d->m[k]].type, dcs[i].type); if (!same) break; } /* (two of one type are two catalogs, whatever their names) */
+      if (g == ndgrp) dgrp[ndgrp++].nm = 0;
+      dgrp[g].m[dgrp[g].nm++] = (short)i; }
+    n += nc; }
+  return ndgrp; }
+static const CatalogDef *dg_def(int g, int k) { return &dcs[dgrp[g].m[k]]; }
+static const char *dg_addon(int g) { return dan[dgrp[g].m[0]]; }
+/* the chosen catalog's genres as one list: those any member has (needed when any member needs one) */
 static int disc_cat_genres(char (*out)[48], int max, int *req) {
-  *req = 0; if (!disc_all()) { static CatalogDef cs[64]; int nc = sb_disc_cats(FL.type, cs, NULL, 64); if (!nc) return 0; return sb_disc_cat_genres(&cs[FL.cat < nc ? FL.cat : 0], out, max, req); }
-  int ng = disc_groups(); if (!ng) return 0; DGroup *g = &dgrp[FL.cat < ng ? FL.cat : 0]; int n = 0;
-  for (int k = 0; k < g->nm; k++) { static char gg[199][48]; int r = 0, m = sb_disc_cat_genres(&g->m[k], gg, 199, &r); if (r) *req = 1;
+  *req = 0; int ng = disc_groups(); if (!ng) return 0; int gi = FL.cat < ng ? FL.cat : 0, n = 0;
+  for (int k = 0; k < dgrp[gi].nm; k++) { static char gg[199][48]; int r = 0, m = sb_disc_cat_genres(dg_def(gi, k), gg, 199, &r); if (r) *req = 1;
     for (int i = 0; i < m && n < max; i++) { int dup = 0; for (int j = 0; j < n && !dup; j++) dup = !strcmp(out[j], gg[i]); if (!dup) snprintf(out[n++], 48, "%s", gg[i]); } }
   return n; }
+/* what was chosen last, each profile its own: found again by its names (an addon added since moves the places) */
+static const char *pick_key(void) { static char k[40]; snprintf(k, sizeof k, "discPick_%s", profiles_active()); return k; }
+static void pick_keep(void) { int ng = disc_groups(); if (FL.cat >= ng) return; char v[320]; snprintf(v, sizeof v, "%s\t%s\t%s\t%s", FL.type, dg_addon(FL.cat), dg_def(FL.cat, 0)->title, FL.genre); store_root_set(pick_key(), v); }
+static void pick_back(void) {
+  static char who[16]; if (!strcmp(who, profiles_active())) return; snprintf(who, sizeof who, "%s", profiles_active());
+  char v[320], *f[4] = { v, "", "", "" }; snprintf(v, sizeof v, "%s", store_root_get(pick_key(), "")); int n = 1; for (char *c = v; *c && n < 4; c++) if (*c == '\t') { *c = 0; f[n++] = c + 1; }
+  FL.cat = 0; FL.genre[0] = 0; if (n < 4) { FL.type[0] = 0; return; }
+  static char ty[16][16]; int nt = sb_disc_types(ty, 16), ok = nt >= 2 && !strcmp(f[0], "*"); for (int i = 0; i < nt; i++) ok |= !strcmp(ty[i], f[0]); if (!ok) { FL.type[0] = 0; return; }
+  snprintf(FL.type, sizeof FL.type, "%s", f[0]); int ng = disc_groups(); for (int g = 0; g < ng; g++) if (!strcmp(dg_def(g, 0)->title, f[2]) && !strcmp(dg_addon(g), f[1])) { FL.cat = g; snprintf(FL.genre, sizeof FL.genre, "%s", f[3]); break; } }
 static int disc_catalog(void) { /* the strip's choice into the listing's members (as the official app starts: its first ones; with two types or more, All) */
-  static char ty[8][16]; int nt = sb_disc_types(ty, 8); if (!nt) return 0; int okT = nt >= 2 && disc_all(); for (int i = 0; i < nt; i++) if (!strcmp(ty[i], FL.type)) okT = 1;
+  pick_back(); static char ty[16][16]; int nt = sb_disc_types(ty, 16); if (!nt) return 0; int okT = nt >= 2 && disc_all(); for (int i = 0; i < nt; i++) if (!strcmp(ty[i], FL.type)) okT = 1;
   if (!okT) { snprintf(FL.type, sizeof FL.type, "%s", nt >= 2 ? "*" : ty[0]); FL.cat = 0; FL.genre[0] = 0; }
-  DS.nm = 0;
-  if (!disc_all()) { static CatalogDef cs[64]; int nc = sb_disc_cats(FL.type, cs, NULL, 64); if (!nc) return 0; if (FL.cat >= nc) FL.cat = 0;
-    DS.m[0] = cs[FL.cat]; if (FL.genre[0]) sb_disc_with_genre(&DS.m[0], FL.genre); DS.nm = 1; return 1; }
-  int ng = disc_groups(); if (!ng) return 0; if (FL.cat >= ng) FL.cat = 0; DGroup *g = &dgrp[FL.cat];
-  for (int k = 0; k < g->nm; k++) { CatalogDef d = g->m[k]; static char gg[199][48]; int req = 0, m = sb_disc_cat_genres(&d, gg, 199, &req);
-    if (FL.genre[0]) { int has = 0; for (int i = 0; i < m && !has; i++) has = !strcmp(gg[i], FL.genre); if (!has) continue; sb_disc_with_genre(&d, FL.genre); } /* (a genre: the members that have it) */
-    else if (req && m) sb_disc_with_genre(&d, gg[0]); /* (one that needs a genre: its first, as the official app) */
-    DS.m[DS.nm++] = d; }
-  return DS.nm > 0; }
+  DS.nm = 0; int ng = disc_groups(); if (!ng) return 0; if (FL.cat >= ng) { FL.cat = 0; FL.genre[0] = 0; }
+  for (;;) {
+    for (int k = 0; k < dgrp[FL.cat].nm; k++) { CatalogDef d = *dg_def(FL.cat, k); static char gg[199][48]; int req = 0, m = sb_disc_cat_genres(&d, gg, 199, &req);
+      if (FL.genre[0]) { int has = 0; for (int i = 0; i < m && !has; i++) has = !strcmp(gg[i], FL.genre); if (!has) continue; sb_disc_with_genre(&d, FL.genre); } /* (a genre: the members that have it) */
+      else if (req && m) sb_disc_with_genre(&d, gg[0]); /* (one that needs a genre: its first, as the official app) */
+      DS.m[DS.nm++] = d; }
+    if (DS.nm || !FL.genre[0]) return DS.nm > 0;
+    FL.genre[0] = 0; } } /* (a genre the catalog no longer has: without it) */
 static void load_catalog_rows(Board *b, int disc, int keep) {
   int oldRow = b->rowIdx; KeptRow *kp = NULL; int nk = 0, focK = -1;
   if (keep && b->n && (kp = calloc((size_t)b->n, sizeof *kp))) { nk = b->n; focK = b->rowIdx < b->n ? b->rowIdx : -1;
@@ -414,19 +433,22 @@ static void load_catalog_rows(Board *b, int disc, int keep) {
   if (disc) { DS.gen++; itemlist_clear(&DS.all); for (int i = 0; i < DMEM; i++) { itemlist_clear(&DS.part[i]); DS.used[i] = DS.has[i] = DS.mMore[i] = DS.mSkip[i] = DS.mWait[i] = 0; } DS.more = DS.paging = 0; DS.skipAt = 0; DS.pageAt = 0; DS.askAt = 0;
     if (disc_catalog()) { DS.askAt = app_now(); for (int i = 0; i < DS.nm; i++) sb_catalog_url(DS.m[i].url, DS.m[i].type, 100, on_disc, DUD(i)); fprintf(stderr, "[disc] %s %s (%d catalog%s)%s%s\n", FL.type, DS.m[0].title, DS.nm, DS.nm == 1 ? "" : "s", FL.genre[0] ? " · " : "", FL.genre); } } /* (one row kept for Continue Watching, or the strip) */
   /* Home: its rows in the person's order (core of Edit Home), a hidden one never made */
-  static HomeSlot slots[MAXROWS + 3]; int ns = disc ? 0 : board_home_slots(slots, MAXROWS + 3);
+  static HomeSlot slots[HSLOTS]; int ns = disc ? 0 : board_home_slots(slots, HSLOTS);
   int all = editAll; /* (every row, the hidden ones too) */
   for (int si = 0; si < ns; si++) { if (slots[si].hidden && !all) continue;
     if (slots[si].kind == 4) { int n0 = b->n; ItemList fy; memset(&fy, 0, sizeof fy); /* For you (core/taste.h): the picks for the moment, as a row */
       if (taste_row(&fy, 20) > 0) { Row *r = row_add(b, "For you", 0, 0); if (r) { r->items = fy; r->hidden = 0; } else itemlist_clear(&fy); } else { itemlist_clear(&fy); if (all) { Row *e = row_add(b, "For you", 0, 0); if (e) e->hidden = 0; } }
       if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
-    if (slots[si].kind < 3) { int n0 = b->n; board_special_row(b, kp, nk, slots[si].kind);
-      if (b->n == n0 && all) { Row *e = row_add(b, slots[si].title, slots[si].kind < 2, 0); if (e) { e->round = slots[si].kind == 2; e->hidden = 0; } } /* (editing: an empty one still has its place to move) */
+    if (slots[si].kind == 6) { ItemList ml; int n0 = b->n; /* a list of the person's own (core/lists.h) */
+      if (lists_items(slots[si].d, &ml) > 0) { Row *r = row_add(b, slots[si].title, 0, 0); if (r) { r->items = ml; r->hidden = 0; } else itemlist_clear(&ml); } else { itemlist_clear(&ml); if (all) { Row *e = row_add(b, slots[si].title, 0, 0); if (e) e->hidden = 0; } else closing_row(b, kp, nk, slots[si].title, 0, 0); }
+      if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
+    if (slots[si].kind < 3 || slots[si].kind == 5 || slots[si].kind == 7) { int n0 = b->n; board_special_row(b, kp, nk, slots[si].kind);
+      if (b->n == n0 && all) { Row *e = row_add(b, slots[si].title, slots[si].kind < 2 || slots[si].kind == 5, 0); if (e) { e->round = slots[si].kind == 2; e->hidden = 0; } } /* (editing: an empty one still has its place to move) */
       if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
     int d = slots[si].d; if (d < 0 || d >= nd) continue;
     Row *r = row_add(b, defs[d].title, 0, 0); if (!r) break; int ri = (int)(r - b->rows); r->def = defs[d]; r->hasDef = 1; snprintf(r->key, sizeof r->key, "%s", slots[si].key); r->dim = slots[si].hidden != 0;
     int k = -1; for (int j = 0; j < nk && k < 0; j++) if (same_row(&kp[j], r->title, &r->def, 1)) k = j;
-    if (k >= 0) { r->col = kp[k].col; if (kp[k].items.n) { r->answered = 1; r->items = kp[k].items; memset(&kp[k].items, 0, sizeof kp[k].items); row_lcat(r); r->skipAt = kp[k].skipAt; r->more = kp[k].more; r->hidden = 0; continue; } } /* (what it had, kept: not asked again) */
+    if (k >= 0) { r->col = kp[k].col; if (kp[k].items.n) { r->answered = 1; r->items = kp[k].items; memset(&kp[k].items, 0, sizeof kp[k].items); if (hide_watched(&r->items)) { if (r->col >= r->items.n) r->col = r->items.n ? r->items.n - 1 : 0; } row_lcat(r); r->skipAt = kp[k].skipAt; r->more = kp[k].more; r->hidden = !r->items.n; continue; } } /* (what it had, kept: not asked again) */
     sb_catalog(&defs[d], on_catalog, tok(b, ri)); }
   if (keep) for (int i = 0; i < b->n; i++) { Row *r = &b->rows[i]; if (r->hasDef || r->closing || r->filt || r->grid) continue; int found = 0;
     for (int j = 0; j < nk && !found; j++) if (same_row(&kp[j], r->title, &r->def, 0)) found = 1;
@@ -438,7 +460,7 @@ static void load_catalog_rows(Board *b, int disc, int keep) {
   int focNew = -1; if (focK >= 0) for (int i = 0; i < b->n && focNew < 0; i++) if (same_row(&kp[focK], b->rows[i].title, &b->rows[i].def, b->rows[i].hasDef)) focNew = i;
   for (int j = 0; j < nk; j++) { itemlist_clear(&kp[j].items); free(kp[j].ids); free(kp[j].was); } free(kp);
   if (keep) for (int i = 0; i < b->n; i++) { slide_row(&b->rows[i]); tween_set(&b->rows[i].off, b->rows[i].off.to); } /* each row shown where it was, not slid back from its start */
-  if (keep) { b->rowIdx = focNew >= 0 ? focNew : oldRow < b->n ? oldRow : (b->n ? b->n - 1 : 0); /* the same row as before, wherever it is now */ if (b->rowIdx < b->n && b->rows[b->rowIdx].closing) { int nx = first_visible_row(b, b->rowIdx + 1, 1); if (nx >= 0) b->rowIdx = nx; } /* (never on the row closing) */ for (int j = 0; j < b->n; j++) { Row *r = &b->rows[j]; if (r->items.n && r->col >= r->items.n) r->col = r->items.n - 1; } }
+  if (keep) { b->rowIdx = focNew >= 0 ? focNew : oldRow < b->n ? oldRow : (b->n ? b->n - 1 : 0); /* the same row as before, wherever it is now */ if (b->rowIdx < b->n && (b->rows[b->rowIdx].closing || (b->rows[b->rowIdx].hidden && b->rows[b->rowIdx].answered))) { int nx = first_visible_row(b, b->rowIdx + 1, 1); if (nx >= 0) b->rowIdx = nx; } /* (never on the row closing) */ for (int j = 0; j < b->n; j++) { Row *r = &b->rows[j]; if (r->items.n && r->col >= r->items.n) r->col = r->items.n - 1; } }
   else b->rowIdx = 0;
 }
 /* ---- the spotlight's own picks: this year's new films and the trending series, alternating (not the first row again) ---- */
@@ -460,7 +482,7 @@ static void feat_done(Board *b) {
 }
 static void on_feat(ItemList *l, int cached, void *ud) {
   (void)cached; Board *b = &boards[1]; int series = (int)(uintptr_t)ud;
-  if (b->nfeat || (series ? b->featGotS : b->featGotM)) { itemlist_free(l); return; } taste_hide_list(l);
+  if (b->nfeat || (series ? b->featGotS : b->featGotM)) { itemlist_free(l); return; } hide_row(l);
   if (series) { b->featS = *l; b->featGotS = 1; } else { b->featM = *l; b->featGotM = 1; } free(l);
   feat_done(b);
 }
@@ -1213,7 +1235,7 @@ static void on_page(ItemList *l, int more, void *ud) {
   if ((b->gen & 0xffffff) != gen || row >= b->n) { itemlist_free(l); return; }
   Row *r = &b->rows[row]; if (!r->paging) { itemlist_free(l); return; } r->paging = 0; /* the row was filled again meanwhile */
   if (!l) { r->pageAt = app_now() + 10; return; }
-  int got = l->n; if (b->kind == 1) year_keep(l); taste_hide_list(l);
+  int got = l->n; if (b->kind == 1) year_keep(l); hide_row(l);
   int add = 0; Item *grow = realloc(r->items.items, (size_t)(r->items.n + l->n + 1) * sizeof(Item));
   if (grow) { r->items.items = grow;
     for (int i = 0; i < l->n; i++) { int dup = 0; for (int k = 0; k < r->items.n && !dup; k++) dup = !strcmp(r->items.items[k].id, l->items[i].id); if (!dup && l->items[i].id[0]) r->items.items[r->items.n++] = l->items[i], add++; } }
@@ -1243,6 +1265,7 @@ static void uf_carry(Board *b, int from, int to) { if (b->kind != 0 || style_sho
 static void spot_leave(Board *b) { b->featOn = 0; b->featAt = 0; if (b->scoped[0]) { b->scoped[0] = 0; accent_scope(NULL, NULL, NULL); } }
 static int board_key(Board *b, int k) {
   if (b->ptrHold) { b->ptrHold = 0; Row *hr = b->rowIdx >= 0 && b->rowIdx < b->n ? &b->rows[b->rowIdx] : NULL; if (hr) slide_row(hr); } /* a key: the rows follow the focus again */
+  if (b->kind == 1 && (k == K_CH_UP || k == K_CH_DOWN)) { disc_step(b, k == K_CH_UP ? 1 : -1); return 1; }
   if (spotOn(b)) { feat_fill(b); if (fy_key(b, k)) return 1;
     if (k == K_BACK && fy_back(b)) return 1; /* (More like this: a step back along its trail) */
     if (k == K_LEFT || k == K_RIGHT) { feat_go(b, k == K_RIGHT ? 1 : -1); sound_focus(); return 1; } /* a move by hand taps; the dots stepping by themselves do not */
@@ -1252,7 +1275,7 @@ static int board_key(Board *b, int k) {
     return k != K_BACK; }
   if (!b->n || b->rowIdx >= b->n) { if (k == K_UP) topnav_focus(); return 1; }
   if (b->rows[b->rowIdx].filt && filt_key(b, k)) return 1;
-  if (k == K_BACK && b->kind == 1 && b->rows[b->rowIdx].filt) { topNav.idx = NAV_DISC; topnav_focus(); return 1; } /* Back on the strip: up to the bar, on Discover's own tab */
+  if (k == K_BACK && b->kind == 1 && b->rows[b->rowIdx].filt) return 0; /* Back on the strip: Discover's folders, where it was opened from */
   Row *r = &b->rows[b->rowIdx];
   if (k == K_RIGHT) move_h(b, 1);
   else if (k == K_LEFT) move_h(b, -1);
@@ -1280,7 +1303,7 @@ static void board_tick(float dt) {
   disc_wait_tick(); fy_tick(&boards[1], dt);
   { static int offered; if (!offered && getenv("SB_TASTE_OFFER") && app_now() > 14 && SCR == SCR_HOME) { offered = 1; ItemList r; if (taste_row(&r, 1) > 0) tasteoffer_show(&r.items[0]); itemlist_clear(&r); } } /* (development: the end-of-film marks, for a picture) */
   for (int k = 0; k < 2; k++) { Board *bb = &boards[k]; double now = app_now(); for (int i = 0; i < bb->n; i++) { Row *r = &bb->rows[i]; if (r->retryAt > 0 && now >= r->retryAt && r->hasDef) { r->retryAt = 0; sb_catalog(&r->def, on_catalog, tok(bb, i)); } } } /* (rows that had no answer: asked again) */
-  Board *b = cur(); if (!b) return; tween_tick(&FL.a, dt); if (FL.open && !filtOn(b)) filt_close(); if (b->kind == 1) filt_live(b);
+  Board *b = cur(); if (!b) return; 
   timer_tick(&b->fade, dt); nudge_tick(&b->nudge, dt);
   if (b->kind == 1) { int sp = spotOn(b), hs = b->heroSet && b->heroSpot;
     /* the rows lower and dim with the spotlight's face (it changes while the hero is invisible); its dots come with it */
@@ -1319,6 +1342,7 @@ static const char *card_art(Row *r, const Item *it, int near, char *buf, size_t 
   *hold = 0; *final = 1; if (land(r) || !tmdb_wanted(it->id)) return NULL;
   const TmdbLoc *L = tmdb_loc(it->type, it->id, 1);
   if (L && L->poster && L->poster[0]) { return sb_img_poster_url(L->poster, buf, cap); }
+  if (!tmdb_posters()) return NULL; /* (the addon's poster is wanted: nothing to wait for) */
   if (!L) *final = 0; /* nothing known yet (or nothing at all): asked again each frame, as before */
   if (near && !L && app_now() - r->locAt < TMDB_WAIT_CARD && tmdb_state(it->type, it->id, 1) == TMDB_PENDING) *hold = 1;
   return NULL;
@@ -1353,7 +1377,7 @@ static void row_prefetch(Row *r, int slot, int from, int to) {
   int cw = (int)own_w(r), ch = (int)own_h(r), fit = land(r) ? 1 : 0; /* (the card's own size: Home's size scales it whole) */
   img_prefetch_mode(1); /* (a look-ahead: after what is on screen) */
   for (int i = from; i <= to; i++) { int hold, ch2; const CardPrep *cp = row_prep(r, i, 0, &hold, &ch2); if (!cp) continue; if (r->cpSt[i] != 1) wait = 1;
-    const Item *it = &r->items.items[i]; if (r->cpSt[i] != 1 && !land(r) && tmdb_wanted(it->id) && tmdb_state(it->type, it->id, 1) == TMDB_PENDING) continue; /* its translated poster still being looked up: not the English one now (it would be fetched and decoded twice); asked once the answer is in */
+    const Item *it = &r->items.items[i]; if (r->cpSt[i] != 1 && !land(r) && tmdb_posters() && tmdb_wanted(it->id) && tmdb_state(it->type, it->id, 1) == TMDB_PENDING) continue; /* its translated poster still being looked up: not the English one now (it would be fetched and decoded twice); asked once the answer is in */
     if ((!same || ch2) && cp->pre[0]) img_get_shaped(cp->pre, cw, ch, CARD_R, fit); }
   img_prefetch_mode(0);
   r->pfWait[slot] = (unsigned char)wait;
@@ -1374,140 +1398,82 @@ void board_playing_mark(float x, float y, float h, float a) {
   gfx_opacity_pop();
 }
 /* the strip, as the official Discover's: a type, one of its catalogs, the catalog's genre (when it has genres); each a
-   pill with its value; OK on one opens its list under it */
-static int curOpt; static char optType[16][16]; /* the list's choice in use; the types behind the type list */
-static int disc_genres(char (*out)[48], int max, int *req) { return disc_cat_genres(out, max, req); }
+   pill with its value; OK on one opens a page with its choices (screens/catpick.c), however many they are. The remote's
+   CH key goes to the next catalog, or the one before, from anywhere on the page */
+static char optType[16][16]; /* the types behind the type page */
 static const char *type_txt(const char *t) { return !strcmp(t, "*") ? T("All") : !strcmp(t, "movie") ? T("Films") : !strcmp(t, "series") ? T("Series") : t; }
 static const char *chip_txt(int i, char *buf, size_t cap) {
-  if (FL.open && FL.which == i && FL.idx >= 0 && FL.idx < FL.n) { /* open: the choice the highlight is on (a catalog without its addon) */
-    if (i == 1) { static CatalogDef cs[64]; int nc = disc_cats(cs, NULL, 64); if (FL.idx < nc) { snprintf(buf, cap, "%s", cs[FL.idx].title); return buf; } }
-    return FL.opt[FL.idx]; }
   if (i == 0) return type_txt(FL.type[0] ? FL.type : "movie");
-  if (i == 1) { static CatalogDef cs[64]; int nc = disc_cats(cs, NULL, 64); if (!nc) return T("Catalog"); snprintf(buf, cap, "%s", cs[FL.cat < nc ? FL.cat : 0].title); return buf; }
+  if (i == 1) { int ng = disc_groups(); if (!ng) return T("Catalog"); snprintf(buf, cap, "%s", dg_def(FL.cat < ng ? FL.cat : 0, 0)->title); return buf; }
   return FL.genre[0] ? FL.genre : T("All genres");
 }
-static int filt_chips(void) { char g[2][48]; int req; return disc_genres(g, 2, &req) > 0 ? 3 : 2; }
-static void filt_chip_focus(int r, int c) { Board *b = cur(); if (!b || r >= b->n) return; if (FL.open) { if (c == FL.which) FL.idx = -1; return; } /* (open: the pointer on its pill puts the highlight back on it) */ topNav.active = 0; if (spotOn(b)) { b->featOn = 0; b->featAt = 0; } b->rowIdx = r; b->rows[r].col = c; hero_soon(b, hs_ms(b)); }
-#define FL_PAD 12.0f        /* an open list: its gap from its pill */
-#define OPT_TW 520.0f       /* a choice's words at most this wide (an ellipsis after) */
-#define OPT_H 46.0f         /* a choice: a little smaller than its pill (56), centred on the same line */
-#define OPT_PX 22
-#define OPT_PAD 18.0f
-/* a pill's chevron, centred at (cx, cy): pointing to where its choices open when closed, back to the pill when they are
-   open, turning over as they open and close; two short strokes of dots, nothing else */
-static void chev_draw(float cx, float cy, float k, int rtl, uint32_t col) {
-  float an = rtl ? 1.5708f + 3.1416f * k : -1.5708f - 3.1416f * k, c = cosf(an), sn = sinf(an); /* (right closed, left open; mirrored) */ const float P[3][2] = { { -6.5f, -3.2f }, { 0, 3.2f }, { 6.5f, -3.2f } };
+static int filt_chips(void) { char g[2][48]; int req; return disc_cat_genres(g, 2, &req) > 0 ? 3 : 2; }
+static void filt_chip_focus(int r, int c) { Board *b = cur(); if (!b || r >= b->n) return; topNav.active = 0; if (spotOn(b)) { b->featOn = 0; b->featAt = 0; } b->rowIdx = r; b->rows[r].col = c; hero_soon(b, hs_ms(b)); }
+#define CHIP_TW 700.0f /* a pill's words at most this wide (an ellipsis after) */
+/* a pill's chevron, centred at (cx, cy): pointing on (k 0), or back (1), turning over between them; two short strokes of
+   dots, nothing else. down_draw: the same, pointing down */
+static void chev_at(float cx, float cy, float an, uint32_t col) {
+  float c = cosf(an), sn = sinf(an); const float P[3][2] = { { -6.5f, -3.2f }, { 0, 3.2f }, { 6.5f, -3.2f } };
   for (int sgm = 0; sgm < 2; sgm++) for (int q = 0; q <= 10; q++) { float t = q / 10.0f, x = P[sgm][0] + (P[sgm + 1][0] - P[sgm][0]) * t, y = P[sgm][1] + (P[sgm + 1][1] - P[sgm][1]) * t;
     gfx_circle(cx + x * c - y * sn, cy + x * sn + y * c, 1.45f, col); }
 }
-static float filt_list_w(void) { float w = FL.listW, m = FL.roomMax > 200 ? FL.roomMax : 900; return w < m ? w : m; } /* the room its line takes: all of it, or what the row has left (then it scrolls) */
-/* the strip's one highlight, on a pill (code < 100) or an open pill's choice (100 + its index): where it is now */
-static void hl_rect(int c, float *x, float *w) {
-  if (c < 100) { int i = c < FL.nchip ? c : 0; *x = FL.cx[i]; *w = FL.cw[i]; return; }
-  int j = c - 100; if (j < 0 || j >= FL.n) { *x = FL.cx[FL.which < FL.nchip ? FL.which : 0]; *w = 0; return; }
-  float k = ease_apply(EASE_CSS_EASEOUT, FL.a.v), ox = FL.ox[j] - FL.sxd - 24 * (1 - k); *w = FL.ow[j]; *x = app_rtl() ? FL.rx0 + FL.rroom - ox - *w : FL.rx0 + ox;
-}
+static void chev_draw(float cx, float cy, float k, int rtl, uint32_t col) { chev_at(cx, cy, rtl ? 1.5708f + 3.1416f * k : -1.5708f - 3.1416f * k, col); }
+static void down_draw(float cx, float cy, uint32_t col) { chev_at(cx, cy, 0, col); }
 static float hl_over(float hx, float hw, float x, float w) { float l = hx > x ? hx : x, r = hx + hw < x + w ? hx + hw : x + w; return w > 0 && r > l ? (r - l) / w : 0; } /* how much of a box the highlight covers */
 static void filt_draw(Board *b, Row *r, int ri, float y, float rowA, int active) {
   int rtl = app_rtl(), n = filt_chips(); if (r->col >= n) r->col = n - 1; float h = 56, cy = y + 24; char buf[3][96]; const char *t[3]; float tw[3], w[3], tot = 0;
   gfx_opacity_push(rowA); FL.y = cy; FL.nchip = n;
-  for (int i = 0; i < n; i++) { t[i] = chip_txt(i, buf[i], sizeof buf[i]); tw[i] = text_width(t[i], 24, 700, 0); float ww = 26 + tw[i] + 10 + 18 + 26;
+  for (int i = 0; i < n; i++) { t[i] = chip_txt(i, buf[i], sizeof buf[i]); tw[i] = fminf(text_width(t[i], 24, 700, 0), CHIP_TW); float ww = 26 + tw[i] + 10 + 18 + 26;
     if (FL.wt[i].v < 1) tween_set(&FL.wt[i], ww); else if (fabsf(FL.wt[i].to - ww) > 0.5f) tween_to(&FL.wt[i], ww, 0.24f, EASE_ROW); tween_tick(&FL.wt[i], app_dt()); w[i] = FL.wt[i].v; /* (its words changed: it widens or narrows smoothly) */
     tot += w[i] + (i ? 12 : 0); }
-  FL.roomMax = SB_W - 96 - tot - FL_PAD; /* (what the row has left for an open pill's choices) */
-  float ka = FL.which < n && FL.a.v > 0.001f ? ease_apply(EASE_CSS_EASEOUT, FL.a.v) : 0, full = ka > 0 ? filt_list_w() : 0, room = (FL_PAD + full) * ka; tot += room; /* an open pill's room, on its right: the pills after it move aside */
   float x = SB_W / 2 - tot / 2; /* centred under the spotlight */
-  for (int i = 0; i < n; i++) { float px = rtl ? SB_W - x - w[i] : x; FL.cx[i] = px; FL.cw[i] = w[i]; x += w[i] + 12; if (i == FL.which) x += room; }
-  /* the open pill's room and where its line is scrolled to (the focused choice in view) */
-  if (FL.which < n) { float px = FL.cx[FL.which], pw = FL.cw[FL.which]; FL.rroom = full * ka; FL.rfull = full; FL.rx0 = rtl ? px - FL_PAD - FL.rroom : px + pw + FL_PAD;
-    float want = strip_drawn(FL.sx.to, FL.listW, full); if (FL.open && FL.idx >= 0 && FL.idx < FL.n) want = strip_target(want, FL.ox[FL.idx], FL.ow[FL.idx], FL.listW, full); /* (the focused one whole, clear of the faded ends) */
-    if (fabsf(want - FL.sx.to) > 0.5f) tween_to(&FL.sx, want, 0.24f, EASE_ROW); tween_tick(&FL.sx, app_dt()); FL.sxd = strip_drawn(FL.sx.v, FL.listW, full); } /* (drawn never past an end, whatever the glide is doing) */
+  for (int i = 0; i < n; i++) { FL.cx[i] = rtl ? SB_W - x - w[i] : x; FL.cw[i] = w[i]; x += w[i] + 12; }
   /* the highlight: one accent pill gliding from where the focus was to where it is (both as they stand this frame) */
-  int fi = !active ? -1 : FL.open ? (FL.idx >= 0 ? 100 + FL.idx : FL.which) : r->col;
-  if (fi >= 0 && fi != FL.hTo) { if (FL.ha.v < 0.01f) FL.hFrom = fi; else FL.hFrom = FL.hTo; FL.hTo = fi; tween_set(&FL.hk, 0); tween_to(&FL.hk, 1, GLIDE_DUR, GLIDE_EASE); }
+  int fi = active ? r->col : -1;
+  if (fi >= 0 && fi != FL.hTo) { FL.hFrom = FL.ha.v < 0.01f ? fi : FL.hTo; FL.hTo = fi; tween_set(&FL.hk, 0); tween_to(&FL.hk, 1, GLIDE_DUR, GLIDE_EASE); }
   tween_to(&FL.ha, fi >= 0 ? 1 : 0, 0.16f, EASE_IN_OUT); tween_tick(&FL.hk, app_dt()); tween_tick(&FL.ha, app_dt());
-  float hx = 0, hw = 0, hh = h, ha = FL.ha.v; { float ax, aw, bx2, bw2; hl_rect(FL.hFrom, &ax, &aw); hl_rect(FL.hTo, &bx2, &bw2); float g = FL.hk.v; if (aw <= 0) { ax = bx2; aw = bw2; } hx = ax + (bx2 - ax) * g; hw = aw + (bw2 - aw) * g;
-    float ah = FL.hFrom >= 100 ? OPT_H : h, bh = FL.hTo >= 100 ? OPT_H : h; hh = ah + (bh - ah) * g; } /* (its height too: a choice is smaller than a pill) */
+  int p0 = FL.hFrom < n ? FL.hFrom : 0, p1 = FL.hTo < n ? FL.hTo : 0; float g = FL.hk.v, ha = FL.ha.v, hx = FL.cx[p0] + (FL.cx[p1] - FL.cx[p0]) * g, hw = FL.cw[p0] + (FL.cw[p1] - FL.cw[p0]) * g;
   /* the pills (quiet), the highlight over them, then their words (taking the highlight's colours where it lies) */
   for (int i = 0; i < n; i++) { int set = i == 2 && FL.genre[0]; float px = FL.cx[i]; gfx_rrect(px, cy, w[i], h, h / 2, WHITE_A(active ? 24 : 18)); gfx_ring(px, cy, w[i], h, h / 2, set ? 2 : 1, set ? col_alpha(ACC2, 0.9f) : WHITE_A(36)); }
-  if (ha > 0.001f && hw > 1) { float nx = nudge_x(&r->nudge); int inLine = FL.hFrom >= 100 && FL.hTo >= 100 && FL.rroom > 1; if (inLine) gfx_clip_push(FL.rx0, cy - 8, FL.rroom, h + 16); lglass_accent(hx + nx, cy + (h - hh) / 2, hw, hh, hh / 2, ha); if (inLine) gfx_clip_pop(); } /* (along the choices: inside their room) */
+  if (ha > 0.001f && hw > 1) lglass_accent(hx + nudge_x(&r->nudge), cy, hw, h, h / 2, ha);
   for (int i = 0; i < n; i++) { int set = i == 2 && FL.genre[0]; float px = FL.cx[i], u = hl_over(hx, hw, px, w[i]) * ha;
     uint32_t tc = col_mix(WHITE_A(set ? 255 : 225), ACC_FG, u); float tx = rtl ? px + w[i] - 26 - tw[i] : px + 26;
-    gfx_clip_push(px + 12, cy, w[i] - 24 - 18, h); text_draw(t[i], tx, cy + h / 2 - text_line_height(24) / 2, 24, 700, tc, 0, 0, ALIGN_LEFT); gfx_clip_pop(); /* (inside its pill while it changes size) */
-    float ax = rtl ? px + 26 - 2 : px + w[i] - 26 - 18 + 2, ay = cy + h / 2 - 9, rk = i == FL.which ? FL.a.v : 0;
-    chev_draw(ax + 9, ay + 9, ease_apply(EASE_CSS_EASEOUT, rk), rtl, tc); /* its chevron turns over as its choices open and close */
+    gfx_clip_push(rtl ? px + 30 : px + 12, cy, w[i] - 42, h); text_draw(t[i], tx, cy + h / 2 - text_line_height(24) / 2, 24, 700, tc, 0, tw[i] + 1, ALIGN_LEFT); gfx_clip_pop(); /* (inside its pill while it changes size) */
+    down_draw(rtl ? px + 26 + 7 : px + w[i] - 26 - 7, cy + h / 2 + 1, tc);
     hit_add(px, cy, w[i], h, filt_chip_focus, NULL, ri, i); }
   FL.hx = hx; FL.hw = hw;
   gfx_opacity_pop();
 }
-/* the list under a pill: its choices, the one in use ticked; Up / Down, OK chooses, Back closes */
+static void filt_apply(Board *b) { /* the listing asked again with the strip's choice; the focus on the strip, on the pill that changed */
+  int col = FL.which < 3 ? FL.which : 0; load_catalog_rows(b, 1, 0); b->rowIdx = 0; if (b->n && b->rows[0].filt) b->rows[0].col = col; b->featOn = 0; timer_start(&b->fade, 0.5f); for (int i = 0; i < b->n; i++) { slide_row(&b->rows[i]); tween_set(&b->rows[i].off, b->rows[i].off.to); }
+  pick_keep();
+}
+static void genre_default(void) { int req; char g[1][48]; FL.genre[0] = 0; if (disc_cat_genres(g, 1, &req) > 0 && req) snprintf(FL.genre, sizeof FL.genre, "%s", g[0]); } /* (a genre the catalog needs: its first, as the official app) */
+/* a choice taken on its page (the official rules: a type resets its catalog and genre, a catalog its genre) */
+static void filt_pick(int i) {
+  Board *b = &boards[1]; int ch = 0;
+  if (FL.which == 0) { if (i < 16 && strcmp(optType[i], FL.type)) { snprintf(FL.type, sizeof FL.type, "%s", optType[i]); FL.cat = 0; genre_default(); ch = 1; } }
+  else if (FL.which == 1) { if (i != FL.cat && i < disc_groups()) { FL.cat = i; genre_default(); ch = 1; } }
+  else { int req; static char g[199][48]; int n = disc_cat_genres(g, 199, &req), k = req ? i : i - 1; const char *v = k >= 0 && k < n ? g[k] : ""; if (strcmp(v, FL.genre)) { snprintf(FL.genre, sizeof FL.genre, "%s", v); ch = 1; } }
+  if (ch) filt_apply(b);
+}
 static void filt_open(int which) {
-  FL.which = which; FL.n = 0; FL.idx = 0; FL.top = 0; curOpt = 0;
+  FL.which = which; int cur = 0;
   if (which == 0) { static char tt[15][16]; int nt = sb_disc_types(tt, 15), k = 0; if (nt >= 2) snprintf(optType[k++], 16, "*"); /* (two types or more: All first) */
     for (int i = 0; i < nt; i++) snprintf(optType[k++], 16, "%s", tt[i]);
-    for (int i = 0; i < k && i < 200; i++) { snprintf(FL.opt[i], sizeof FL.opt[i], "%s", type_txt(optType[i])); if (!strcmp(optType[i], FL.type)) curOpt = i; } FL.n = k; }
-  else if (which == 1) { static CatalogDef cs[64]; static char an[64][64]; int nc = disc_cats(cs, an, 64);
-    for (int i = 0; i < nc && i < 200; i++) snprintf(FL.opt[i], sizeof FL.opt[i], "%s%s%s", cs[i].title, an[i][0] ? " · " : "", an[i]); FL.n = nc; curOpt = FL.cat < nc ? FL.cat : 0; }
-  else { int req, k = 0; static char g[199][48]; int ng = disc_genres(g, 199, &req); if (!req) snprintf(FL.opt[k++], sizeof FL.opt[k], "%s", T("All genres"));
-    for (int i = 0; i < ng && k < 200; i++) { snprintf(FL.opt[k], sizeof FL.opt[k], "%s", g[i]); if (!strcmp(g[i], FL.genre)) curOpt = k; k++; } FL.n = k; }
-  FL.idx = curOpt; if (FL.idx > 3) FL.top = FL.idx - 3; FL.listW = 0; for (int i = 0; i < FL.n; i++) { { float tw = text_width(FL.opt[i], OPT_PX, 700, 0); FL.ow[i] = (tw < OPT_TW ? tw : OPT_TW) + 2 * OPT_PAD; } /* (as drawn: bold, a long name cut at OPT_TW) */ FL.ox[i] = FL.listW; FL.listW += FL.ow[i] + (i + 1 < FL.n ? 6 : 0); } tween_set(&FL.sx, 0); /* (the choices in one line, measured once) */
-  FL.open = 1; tween_set(&FL.a, 0); tween_to(&FL.a, 1, 0.32f, EASE_CSS_EASEOUT); sound_focus(); /* its choices open out in the line, the pills after it move aside */
+    CatPick *c = catpick_room(k); if (!c) return; for (int i = 0; i < k; i++) { snprintf(c[i].title, sizeof c[i].title, "%s", type_txt(optType[i])); if (!strcmp(optType[i], FL.type)) cur = i; }
+    catpick_open(T("What to show"), k, cur, 0, filt_pick); }
+  else if (which == 1) { int n = disc_groups(); CatPick *c = catpick_room(n); if (!c) return;
+    for (int i = 0; i < n; i++) { snprintf(c[i].title, sizeof c[i].title, "%s", dg_def(i, 0)->title); snprintf(c[i].group, sizeof c[i].group, "%s", dg_addon(i));
+      if (disc_all()) for (int k = 0; k < dgrp[i].nm; k++) { size_t l = strlen(c[i].note); snprintf(c[i].note + l, sizeof c[i].note - l, "%s%s", k ? ", " : "", type_txt(dg_def(i, k)->type)); } } /* (under All: what each one has) */
+    catpick_open(T("Catalogs"), n, FL.cat, 1, filt_pick); }
+  else { int req; static char g[199][48]; int ng = disc_cat_genres(g, 199, &req), k = 0; CatPick *c = catpick_room(ng + !req); if (!c) return; if (!req) snprintf(c[k++].title, sizeof c[0].title, "%s", T("All genres"));
+    for (int i = 0; i < ng; i++) { if (!strcmp(g[i], FL.genre)) cur = k; snprintf(c[k++].title, sizeof c[0].title, "%s", g[i]); }
+    catpick_open(T("Genres"), k, cur, 0, filt_pick); }
 }
-static void filt_close(void) { if (!FL.open) return; FL.open = 0; tween_to(&FL.a, 0, 0.26f, EASE_IN_OUT); } /* its choices go back into the pill, the pills after it close the gap */
-static void filt_apply(Board *b) { /* the listing asked again with the strip's choice; the focus stays on the strip, on the same pill */
-  int col = FL.which < 3 ? FL.which : 0; load_catalog_rows(b, 1, 0); b->rowIdx = 0; if (b->n && b->rows[0].filt) b->rows[0].col = col; b->featOn = 0; timer_start(&b->fade, 0.5f); for (int i = 0; i < b->n; i++) { slide_row(&b->rows[i]); tween_set(&b->rows[i].off, b->rows[i].off.to); }
-}
-static void genre_default(void) { int req; char g[1][48]; FL.genre[0] = 0; if (disc_genres(g, 1, &req) > 0 && req) snprintf(FL.genre, sizeof FL.genre, "%s", g[0]); } /* (a genre the catalog needs: its first, as the official app) */
-static int filt_set(int i) { /* the choice i of the open pill taken (the official rules: a type resets its catalog and genre, a catalog its genre); 1 when it changed */
-  if (i < 0 || i >= FL.n) return 0; int ch = 0;
-  if (FL.which == 0) { if (i < 16 && strcmp(optType[i], FL.type)) { snprintf(FL.type, sizeof FL.type, "%s", optType[i]); FL.cat = 0; genre_default(); ch = 1; } }
-  else if (FL.which == 1) { if (i != FL.cat) { FL.cat = i; genre_default(); ch = 1; } }
-  else { int req; char g[1][48]; disc_genres(g, 1, &req); const char *v = !req && i == 0 ? "" : FL.opt[i]; if (strcmp(v, FL.genre)) { snprintf(FL.genre, sizeof FL.genre, "%s", v); ch = 1; } }
-  if (ch) curOpt = i; return ch;
-}
-static void filt_choose(Board *b) {
-  int i = FL.idx; if (i < 0 || i >= FL.n) { filt_close(); return; }
-  int ch = filt_set(i); filt_close(); sound_play(SND_TOGGLE); if (ch) filt_apply(b);
-}
-/* the highlight resting on a choice: it applies by itself, the line staying open (as the Library's filters do) */
-static void filt_live(Board *b) { if (!FL.open || FL.idx < 0 || FL.idx == curOpt || app_now() - FL.restAt < 0.7) return; if (filt_set(FL.idx)) filt_apply(b); }
-#define FL_LH 54.0f
-#define FL_VIS 7
-static void filt_pick(int i, int bb) { (void)bb; Board *b = cur(); if (!b || !FL.open) return; if (FL.idx != i) { FL.idx = i; FL.restAt = app_now(); return; } filt_choose(b); }
-/* (the pointer on the open pill itself: the highlight goes back onto it) */
-static void filt_list_draw(Board *b) {
-  float a = FL.a.v; if (b->kind != 1 || a <= 0.001f || FL.which >= FL.nchip) return; int rtl = app_rtl(), live = FL.open && a > 0.5f;
-  /* an open pill's choices: in the same line, on its right (the pills after it have moved aside for them); the room
-     opens out from the pill and the choices slide in from it; more than fit: the line scrolls to the focused one and
-     its words fade into the end that has more beyond it (ui/strip.h). The strip's highlight comes along them (drawn
-     with the strip) */
-  float room = FL.rroom, ph = 56, x0 = FL.rx0, y0 = FL.y;
-  if (room < 2) return;
-  int mb = strip_more_before(FL.sxd), ma = strip_more_after(FL.sxd, room, FL.listW), fl = rtl ? ma : mb, fr = rtl ? mb : ma; /* (the start is on the right in RTL) */
-  gfx_clip_push(x0, y0 - 8, room, ph + 16); gfx_opacity_push(a * a);
-  for (int i = 0; i < FL.n; i++) { float cx, w; hl_rect(100 + i, &cx, &w); if (cx + w < x0 - 2 || cx > x0 + room + 2) continue;
-    int cur = i == curOpt; float u = hl_over(FL.hx, FL.hw, cx, w) * FL.ha.v;
-    float oy = y0 + (ph - OPT_H) / 2; /* (centred on the pills' line) */
-    if (cur && u < 0.5f) { float k = strip_fade_at(cx + w / 2, x0, room, fl, fr); if (k > 0.05f) gfx_ring(cx, oy, w, OPT_H, OPT_H / 2, 1.5f, WHITE_A((int)(70 * k))); } /* the one in use */
-    text_draw_hfade(FL.opt[i], cx + OPT_PAD, oy + OPT_H / 2 - text_line_height(OPT_PX) / 2, OPT_PX, cur ? 700 : 600, col_mix(WHITE_A(cur ? 255 : 200), ACC_FG, u), 0, OPT_TW, x0, room, fl, fr);
-    if (live) hit_add(cx, oy, w, OPT_H, filt_pick, NULL, i, 0); }
-  gfx_opacity_pop(); gfx_clip_pop();
-}
+static void disc_step(Board *b, int d) { int n = disc_groups(); if (n < 2) return; FL.which = 1; FL.cat = ((FL.cat < n ? FL.cat : 0) + d + n) % n; genre_default(); sound_focus(); topNav.active = 0; if (spotOn(b)) spot_leave(b); filt_apply(b); }
 static int filt_key(Board *b, int k) { /* the strip's own keys; 0: as any row */
-  Row *r = &b->rows[b->rowIdx];
-  if (FL.open) {
-    if (k == K_RIGHT || k == K_LEFT) { int d = app_mirror_key(k) == K_RIGHT ? 1 : -1, n = filt_chips(); /* along the open line; before its first choice, the pill itself; past either end, the next pill */
-      FL.restAt = app_now();
-      if (FL.idx + d >= 0 && FL.idx + d < FL.n) FL.idx += d;
-      else if (d < 0 && FL.idx == 0) FL.idx = -1;
-      else if (d < 0 && FL.idx < 0) { filt_close(); if (r->col > 0) r->col--; else nudge_start(&r->nudge, k); }
-      else if (d > 0 && FL.idx < 0 && FL.n) FL.idx = 0;
-      else { filt_close(); if (r->col + 1 < n) r->col++; else nudge_start(&r->nudge, k); }
-      sound_focus(); }
-    else if (k == K_OK) { if (FL.idx < 0) filt_close(); else filt_choose(b); } /* OK on the pill: closed again */
-    else if (k == K_BACK || k == K_UP || k == K_DOWN) { filt_close(); }
-    return 1; }
-  int n = filt_chips();
+  Row *r = &b->rows[b->rowIdx]; int n = filt_chips();
   if (k == K_RIGHT || k == K_LEFT) { int d = app_mirror_key(k) == K_RIGHT ? 1 : -1; if (r->col + d < 0 || r->col + d >= n) nudge_start(&r->nudge, k); else { r->col += d; sound_focus(); } return 1; }
   if (k == K_OK) { filt_open(r->col); return 1; }
   return 0;
@@ -1764,7 +1730,7 @@ static void uf_draw(Board *b, float A) {
     else row_ahead(b, r, i);
     y += h; }
   gfx_clip_pop(); }
-enum { C_LAYOUT, C_COLOUR, C_TRAILERS, C_ROWS, C_SPOILERS, C_CLOCK, C_SAVER, C_APPLY, NCATS }; /* (Apply: the rail's last stop, OK there closes it all kept) */ /* (the studio's stops: its code is further down) */
+enum { C_LAYOUT, C_COLOUR, C_TOPBAR, C_PLATS, C_TRAILERS, C_ROWS, C_SPOILERS, C_CLOCK, C_SAVER, C_APPLY, NCATS }; /* (Apply: the rail's last stop, OK there closes it all kept) */ /* (the studio's stops: its code is further down) */
 /* Unfold: the flat page and one soft glow (one quad), both in the theme's colour: a chosen accent's own; with a dynamic one
    (From the logo / From the artwork) the focused title's, from its logo or its artwork as that setting says, gliding to the
    next title's in about half a second (a channel, or a title whose colours are still worked out: the accent as it is) */
@@ -2062,7 +2028,7 @@ static void board_page(Board *b) {
   gfx_clip_pop();
   if (filtI >= 0) { Row *r = &b->rows[filtI]; float rk = 1; /* (the strip never replays: a choice applied keeps it as it is) */
     float sm = 1 - 0.81f * btr_melt(); /* a background trailer: the strip melts with the rows */
-    gfx_offset_push(0, sy); row_draw(b, r, filtI, filtY, 1, rk * r->a.v * sm); if (sm < 1) gfx_opacity_push(sm); filt_list_draw(b); if (sm < 1) gfx_opacity_pop(); gfx_offset_pop(); } /* the strip and its list over everything: never cut */
+    gfx_offset_push(0, sy); row_draw(b, r, filtI, filtY, 1, rk * r->a.v * sm); gfx_offset_pop(); } /* the strip over everything: never cut */
 }
 /* Home: its page (Arrange rows: zoomed out to its list; a new layout rising 24 px into place as it fades in), then the studio over it */
 static void board_draw(void) {
@@ -2225,13 +2191,14 @@ static void home_size_tick(float dt) { Board *b = &boards[0]; float t = home_k()
    stand (its note: arr_enter). Saved under Settings › Appearance's own keys (they follow the person: store.c, profiles.c). */
 #include "screens/settings.h"
 #include "ui/spoil.h"
+#include "ui/platlogo.h"
 #include "core/trailer.h"
 #include "core/bgtrailer.h"
 #include "core/json.h"
 extern const uint32_t *settings_accent_rgb(int i); /* (core/app.c: the accent's colours) */
-static const char *const CAT_NAME[NCATS] = { "Layout", "Colour", "Trailers", "Rows", "Spoilers", "Clock", "Screensaver", "Apply" };
-static const char *const CAT_ICON[NCATS] = { "st_layout", "st_colour", "st_trailer", "st_rows", "st_spoil", "st_clock", "st_saver", "check" };
-static const char *const CAT_KEY[NCATS] = { "homeStyle", "accent", "trailerPlace", NULL, "spoilers", "clockFormat", "ssDelay", NULL };
+static const char *const CAT_NAME[NCATS] = { "Layout", "Colour", "Top bar", "Platforms in Discover", "Trailers", "Rows", "Spoilers", "Clock", "Screensaver", "Apply" };
+static const char *const CAT_ICON[NCATS] = { "st_layout", "st_colour", "st_topbar", "st_plats", "st_trailer", "st_rows", "st_spoil", "st_clock", "st_saver", "check" };
+static const char *const CAT_KEY[NCATS] = { "homeStyle", "accent", "topBar", "platTiles", "trailerPlace", NULL, "spoilers", "clockFormat", "ssDelay", NULL };
 #define NLAY 3
 static const char *const LAY_NAME[NLAY] = { "Classic", "Cinema", "Unfold" }; /* (LY_CLASSIC, LY_CINEMA, LY_UNFOLD) */
 static const char *const LAY_VAL[NLAY] = { "0", "1", "3" }; /* (homeStyle's numbers: 2 was Billboard's) */
@@ -2247,8 +2214,9 @@ static int lastCat = C_LAYOUT; /* yellow opens on the category used last (Layout
 static float MXR(float x, float w) { return app_rtl() ? SB_W - x - w : x; }
 static int st_cats(int *out) { if (home_rows_only()) { out[0] = C_ROWS; out[1] = C_APPLY; return 2; } for (int i = 0; i < NCATS; i++) out[i] = i; return NCATS; }
 static int st_stop(int cat) { int c[NCATS], n = st_cats(c); for (int i = 0; i < n; i++) if (c[i] == cat) return i; return 0; }
-static float st_rail_h(void) { int c[NCATS], n = st_cats(c); return 92.0f * (float)(n - 1) + 96; }
-static float st_stop_y(float i) { return 576 - st_rail_h() / 2 + 48 + 92 * i; }
+static float st_gap(void) { int c[NCATS]; return st_cats(c) > 9 ? 83 : 92; } /* (ten stops: closer, the rail as tall as with nine) */
+static float st_rail_h(void) { int c[NCATS], n = st_cats(c); return st_gap() * (float)(n - 1) + 96; }
+static float st_stop_y(float i) { return 576 - st_rail_h() / 2 + 48 + st_gap() * i; }
 static float st_card_y(int cat, float h) { float y = st_stop_y((float)st_stop(cat)) - h / 2; if (y > 1040 - h) y = 1040 - h; if (y < 110) y = 110; return y; }
 static const char *st_def(int cat) { return cat == C_LAYOUT ? "0" : settings_look_default(CAT_KEY[cat]); }
 static const char *st_kept(int cat) { if (!CAT_KEY[cat]) return ""; const char *v = store_kept(CAT_KEY[cat], st_def(cat));
@@ -2268,7 +2236,7 @@ static SLay SL, SLo; /* the card shown, and the one it is crossfading from (a mo
 #define APPLY_BODY "Keep everything as it is now and go back to Home."
 #define ST_W 380.0f
 #define ROW_LH 30.0f
-static float st_vol_w(void) { return text_width("100", 26, 700, 0) + 12 + 10 * 13 - 4; } /* Volume: its value and ten small steps */
+static float st_vol_w(void) { return text_width("100", 26, 700, 0) + 12 + 10 * 13 - 4; } /* Volume: its value and ten small steps (none lit: muted) */
 static float st_ctrl_w(const SItem *t) { /* the room the row's far end takes (its control, and the gap before it) */
   if (t->kind == IK_OPT) return 28 + 16; if (t->kind == IK_SWITCH) return 72 + 16;
   if (t->kind == IK_STEP) return (t->act == 0 ? 28 + 14 + 84 + 14 + 28 : st_vol_w()) + 16;
@@ -2310,6 +2278,9 @@ static void st_layout(SLay *L, int cat, int confirm) {
     float h = si_row(L, IK_STEP, 1, y, "Volume", NULL); L->it[L->n - 1].off = off; y += h + 12; break; }
   case C_SPOILERS: n = settings_choices("spoilers", v, lb, 3); for (int i = 0; i < n; i++) y += si_row(L, IK_OPT, 0, y, lb[i], v[i]) + 12;
     L->sampleY = y + 6; y += 6 + 214 + 14 + 36 + 2 * 32 + 12; break;
+  case C_TOPBAR: n = settings_choices("topBar", v, lb, 3); for (int i = 0; i < n; i++) y += si_row(L, IK_OPT, 0, y, lb[i], v[i]) + 12; break;
+  case C_PLATS: n = settings_choices("platTiles", v, lb, 3); for (int i = 0; i < n; i++) y += si_row(L, IK_OPT, 0, y, lb[i], v[i]) + 12;
+    L->sampleY = y + 8; y += 8 + 214 + 12; break;
   case C_CLOCK: n = settings_choices("clockFormat", v, lb, 2); for (int i = 0; i < n; i++) y += si_row(L, IK_OPT, 0, y, lb[i], v[i]) + 12; break;
   case C_SAVER: n = settings_choices("ssDelay", v, lb, 5); for (int i = 0; i < n; i++) y += si_row(L, IK_OPT, 0, y, lb[i], v[i]) + 12; y += si_row(L, IK_ACT, A_SAVER, y, "Preview now", NULL) + 12; break;
   case C_APPLY: L->bodyY = y; L->bl = text_wrap_count(T(APPLY_BODY), ST_W, 4, 24, 400, 0); y += L->bl * 32 + 12; break;
@@ -2348,7 +2319,7 @@ static void st_enter_card(void) { st_build(); int i = st_kept_item(); ED.inCard 
    plate lights and lifts, the others dim); Up / Down carries it, the one it passes sliding round it; OK sets it down,
    Back puts it back where it was picked up (ed_pick / ed_unpick). Right reaches its eye: OK there hides or shows it.
    The order is homeLayout (core/homeslots.c's rule), saved at each step as before. ---- */
-static int ed_i(const char *key) { for (int i = 0; i < ED.ny; i++) if (!strcmp(ED.ykey[i], key)) return i; if (ED.ny >= MAXROWS + 3) return -1; snprintf(ED.ykey[ED.ny], sizeof ED.ykey[0], "%s", key); tween_set(&ED.yT[ED.ny], 0); tween_set(&ED.fT[ED.ny], 0); tween_set(&ED.eT[ED.ny], 0); return ED.ny++; } /* (a row's own motion, kept by its key: yT how far it still is from its place, fT selected, eT its eye) */
+static int ed_i(const char *key) { for (int i = 0; i < ED.ny; i++) if (!strcmp(ED.ykey[i], key)) return i; if (ED.ny >= HSLOTS) return -1; snprintf(ED.ykey[ED.ny], sizeof ED.ykey[0], "%s", key); tween_set(&ED.yT[ED.ny], 0); tween_set(&ED.fT[ED.ny], 0); tween_set(&ED.eT[ED.ny], 0); return ED.ny++; } /* (a row's own motion, kept by its key: yT how far it still is from its place, fT selected, eT its eye) */
 #define OV_S 0.5f      /* the rows, at half their size */
 #define OV_TOP 150.0f  /* the list's top, under the top bar */
 #define OV_BOT 926.0f  /* its foot, over the keys */
@@ -2383,7 +2354,7 @@ static void ov_draw(Board *b, float kk) { int rtl = app_rtl(), h0 = hit_count();
         if (lk > 0.001f) gfx_shadow(px, py + 22 * lk, pw, ph, 28, 50, BLACK_A((int)(180 * lk)));
         gfx_rrect(px, py, pw, ph, 28, RGBA(36, 34, 50, (int)((150 + 90 * lk) * fk))); gfx_rrect(px, py, pw, ph, 28, WHITE_A((int)((12 + 14 * lk) * fk)));
         gfx_ring(px, py, pw, ph, 28, 2, WHITE_A((int)((60 + 180 * lk) * fk))); }
-      float dk = (float)r->dim; if (q >= 0 && q < MAXROWS + 3) { tween_to(&ED.dT[q], r->dim ? 1 : 0, 0.32f, EASE_CSS_EASE); tween_tick(&ED.dT[q], app_dt()); dk = ED.dT[q].v; } /* (hidden or shown: eased, never a jump) */
+      float dk = (float)r->dim; if (q >= 0 && q < HSLOTS) { tween_to(&ED.dT[q], r->dim ? 1 : 0, 0.32f, EASE_CSS_EASE); tween_tick(&ED.dT[q], app_dt()); dk = ED.dT[q].v; } /* (hidden or shown: eased, never a jump) */
       float ra = (1 - 0.7f * dk) * (me ? 1 : 1 - 0.5f * lift), n0 = 0.78f - 0.28f * dk, na = (n0 + (1 - n0) * fk) * (me ? 1 : 1 - 0.4f * lift);
       /* its name; selected: the grip after it (carried: the two ways it can go); at the far end its eye, "Hidden" before it */
       float my = sy + OV_NAME / 2 - 4, in = 24, nx = rtl ? ox + W - in : ox + in, tw = text_draw(T(r->title), nx, my - text_line_height(30) / 2.0f, 30, 700, WHITE_A((int)(255 * na)), -0.3f, W - 300, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
@@ -2391,7 +2362,7 @@ static void ov_draw(Board *b, float kk) { int rtl = app_rtl(), h0 = hit_count();
         if (lk > 0.5f) { icon_draw("k_up", rtl ? gx - 32 : gx, my - 13, 26, WHITE_A(245)); icon_draw("k_down", rtl ? gx : gx + 32, my - 13, 26, WHITE_A(245)); } else icon_draw("st_grip", gx, my - 13, 26, WHITE_A(170));
         gfx_opacity_pop(); }
       { float ev = fmaxf(fk, dk), ea = fmaxf(fk, (0.6f + 0.4f * fk) * dk); if (ea > 0.003f) { float ec = rtl ? ox + in + 22 : ox + W - in - 22; gfx_opacity_push(ea * (me ? 1 : 1 - 0.4f * lift));
-          float pt = q >= 0 && q < MAXROWS + 3 ? (float)((app_now() - ED.hidAt[q]) / 0.36) : 2, pop = pt >= 0 && pt < 1 ? sinf(pt * 3.14159f) * (1 - pt) : 0, es = 1 + 0.3f * pop; /* (turned: the eye pops) */
+          float pt = q >= 0 && q < HSLOTS ? (float)((app_now() - ED.hidAt[q]) / 0.36) : 2, pop = pt >= 0 && pt < 1 ? sinf(pt * 3.14159f) * (1 - pt) : 0, es = 1 + 0.3f * pop; /* (turned: the eye pops) */
           gfx_scale_push(es * (0.85f + 0.15f * ev), es * (0.85f + 0.15f * ev), ec, my);
           gfx_circle(ec, my, 22, RGBA(18, 19, 25, 220)); gfx_circle(ec, my, 22, WHITE_A((int)(24 + 40 * ek))); if (ek > 0.003f) gfx_ring(ec - 22, my - 22, 44, 44, 22, 2.5f, WHITE_A((int)(255 * ek)));
           if (dk < 0.997f) icon_draw("eye", ec - 12, my - 12, 24, WHITE_A((int)(240 * (1 - dk)))); if (dk > 0.003f) icon_draw("eyeOff", ec - 12, my - 12, 24, WHITE_A((int)(170 * dk))); /* (the one crossing into the other) */
@@ -2407,10 +2378,10 @@ static void ov_draw(Board *b, float kk) { int rtl = app_rtl(), h0 = hit_count();
       if (lk > 0.001f) gfx_offset_pop(); } }
   gfx_clip_pop(); gfx_scale_pop(); gfx_opacity_pop(); hit_trim(h0); } /* (the small cards take no pointer: the keys arrange) */
 static void arr_load(void) { /* the slots again (a row moved or hidden): each one's hidden fade and eye pop carried over by its key; opened: each row as it is, no fading */
-  static char ok[MAXROWS + 3][80]; static Tween ot[MAXROWS + 3]; static double oh[MAXROWS + 3]; int on = ED.nsl < MAXROWS + 3 ? ED.nsl : MAXROWS + 3;
+  static char ok[HSLOTS][80]; static Tween ot[HSLOTS]; static double oh[HSLOTS]; int on = ED.nsl < HSLOTS ? ED.nsl : HSLOTS;
   for (int i = 0; i < on; i++) { snprintf(ok[i], sizeof ok[i], "%s", ED.sl[i].key); ot[i] = ED.dT[i]; oh[i] = ED.hidAt[i]; }
-  ED.nsl = board_home_slots(ED.sl, MAXROWS + 3);
-  for (int i = 0; i < ED.nsl && i < MAXROWS + 3; i++) { int f = -1; if (ED.arr) for (int j = 0; j < on && f < 0; j++) if (!strcmp(ok[j], ED.sl[i].key)) f = j;
+  ED.nsl = board_home_slots(ED.sl, HSLOTS);
+  for (int i = 0; i < ED.nsl && i < HSLOTS; i++) { int f = -1; if (ED.arr) for (int j = 0; j < on && f < 0; j++) if (!strcmp(ok[j], ED.sl[i].key)) f = j;
     if (f >= 0) { ED.dT[i] = ot[f]; ED.hidAt[i] = oh[f]; } else { tween_set(&ED.dT[i], ED.sl[i].hidden ? 1 : 0); ED.hidAt[i] = -10; } } }
 static int arr_slot(const char *key) { for (int i = 0; i < ED.nsl; i++) if (!strcmp(ED.sl[i].key, key)) return i; return -1; }
 static void arr_save(void) { /* homeLayout: the keys in order, the hidden ones */
@@ -2452,7 +2423,7 @@ static int arr_key(Board *b, int k) {
     else nudge_start(&b->nudge, k);
     return 1; }
   if (k == K_UP || k == K_DOWN) { int d = k == K_DOWN ? 1 : -1, n = first_visible_row(b, b->rowIdx + d, d); if (n >= 0) { uf_carry(b, b->rowIdx, n); b->rowIdx = n; arr_sync(b); hero_soon(b, hs_ms(b)); sound_play(SND_FOCUS); } else nudge_start(&b->nudge, k); } /* (from row to row, as on Home) */
-  else if (k == (app_rtl() ? K_LEFT : K_RIGHT)) { HomeSlot *sl = &ED.sl[ED.ai]; char key[80]; snprintf(key, sizeof key, "%s", sl->key); sl->hidden = !sl->hidden; int hid = sl->hidden; if (ED.ai < MAXROWS + 3) ED.hidAt[ED.ai] = app_now(); arr_save(); arr_reflow(b, key); app_edit_kick(hid ? -1 : 1, 0.75f); sound_play(SND_TOGGLE); } /* (Right: hidden or shown at once, where it stands) */
+  else if (k == (app_rtl() ? K_LEFT : K_RIGHT)) { HomeSlot *sl = &ED.sl[ED.ai]; char key[80]; snprintf(key, sizeof key, "%s", sl->key); sl->hidden = !sl->hidden; int hid = sl->hidden; if (ED.ai < HSLOTS) ED.hidAt[ED.ai] = app_now(); arr_save(); arr_reflow(b, key); app_edit_kick(hid ? -1 : 1, 0.75f); sound_play(SND_TOGGLE); } /* (Right: hidden or shown at once, where it stands) */
   else if (k == K_OK) { ed_pick(); sound_play(SND_HOLD); }
   else if (k == K_BACK) { arr_leave(b); sound_play(SND_TAB); }
   return 1; }
@@ -2481,10 +2452,10 @@ static void st_leave_quiet(void) { if (!ED.on) return; extern float topnav_editk
   store_preview_clear(); accent_scope(NULL, NULL, NULL); accent_fade_time(0); app_clock_refresh(); tween_set(&ED.pill, 0); tween_set(&ED.rk, 0); tween_set(&ED.ak, 0); topnav_editk = 0; }
 static void st_close(Board *b) { st_finish(b, 0); }
 static void st_reset_all(Board *b) { store_preview_clear(); store_set("homeLayout", "");
-  if (!home_rows_only()) { static const char *const K[] = { "accent", "clockFormat", "spoilers", "ssDelay", "bgTrailer", "trailerPlace", "bgTrailerVol" }; store_set("homeScale", "100"); store_set("homeStyle", "0"); for (size_t i = 0; i < sizeof K / sizeof K[0]; i++) store_set(K[i], settings_look_default(K[i])); }
+  if (!home_rows_only()) { static const char *const K[] = { "accent", "topBar", "platTiles", "clockFormat", "spoilers", "ssDelay", "bgTrailer", "trailerPlace", "bgTrailerVol" }; store_set("homeScale", "100"); store_set("homeStyle", "0"); for (size_t i = 0; i < sizeof K / sizeof K[0]; i++) store_set(K[i], settings_look_default(K[i])); }
   board_home_relayout(); int n = first_visible_row(b, 0, 1); if (b->rowIdx >= b->n || b->rows[b->rowIdx].shelved) b->rowIdx = n >= 0 ? n : 0; app_edit_kick(-1, 1); fprintf(stderr, "[home] studio: reset\n"); }
 static void st_scale(Board *b, int k) { int v = atoi(store_get("homeScale", "100")), mx = scale_max(); if (v < 40 || v > 130) v = 100; if (v > mx) v = mx; v += (k == K_RIGHT ? 10 : -10); if (v < 40 || v > mx) { nudge_start(&b->nudge, k); return; } char t[8]; snprintf(t, sizeof t, "%d", v); store_set("homeScale", t); board_home_rescale(); app_edit_kick(k == K_RIGHT ? 1 : -1, 1); sound_play(SND_TOGGLE); }
-static void st_volume(Board *b, int k) { const char *v[10]; int n = settings_choices("bgTrailerVol", v, NULL, 10), ci = 0; const char *cur = store_get("bgTrailerVol", settings_look_default("bgTrailerVol")); for (int i = 0; i < n; i++) if (!strcmp(v[i], cur)) ci = i;
+static void st_volume(Board *b, int k) { const char *v[12]; int n = settings_choices("bgTrailerVol", v, NULL, 12), ci = 0; const char *cur = store_get("bgTrailerVol", settings_look_default("bgTrailerVol")); for (int i = 0; i < n; i++) if (!strcmp(v[i], cur)) ci = i;
   int nx = ci + (k == K_RIGHT ? 1 : -1); if (nx < 0 || nx >= n) { nudge_start(&b->nudge, k); return; } store_set("bgTrailerVol", v[nx]); btr_volume_apply(); sound_play(SND_TOGGLE); } /* (heard at once on the trailer playing) */
 static void st_commit(Board *b, const SItem *t) { const char *key = CAT_KEY[ED.cat]; if (!key || !t->val) return; store_preview(key, NULL);
   if (!strcmp(store_kept(key, st_def(ED.cat)), t->val)) { nudge_start(&b->nudge, K_OK); return; } store_set(key, t->val); app_edit_kick(1, 0.8f); sound_play(SND_TOGGLE); }
@@ -2539,7 +2510,9 @@ static void st_previews(Board *b) {
   const char *cf = store_get("clockFormat", "24"); if (strcmp(cf, seenClk)) { int first = !seenClk[0]; snprintf(seenClk, sizeof seenClk, "%s", cf); if (!first) { app_clock_refresh(); if (ED.on) app_clock_flash(); } } }
 void edit_tick(float dt) {
   Board *b = &boards[0]; double now = app_now(); extern float topnav_editk; extern const char *topnav_edit_label;
-  tween_to(&ED.pill, ED.on ? 1 : 0, 0.2f, EASE_LINEAR); tween_tick(&ED.pill, dt); topnav_editk = ED.pill.v; topnav_edit_label = ED.arr || ED.ak.to > 0.5f ? "Arrange rows" : "Home Studio"; /* (the Settings + Search pill makes way, the capsule says what this is) */
+  tween_to(&ED.pill, ED.on ? 1 : 0, 0.2f, EASE_LINEAR); tween_tick(&ED.pill, dt);
+  { static Tween bar; float at = ED.cat == C_TOPBAR ? 1 : 0; if (ED.pill.v < 0.01f) tween_set(&bar, at); else if (ED.on && bar.to != at) tween_to(&bar, at, 0.24f, EASE_CSS_EASE); tween_tick(&bar, dt); topnav_editk = ED.pill.v * (1 - bar.v); } /* (its Top bar stop: the bar itself comes back, showing each choice) */
+  topnav_edit_label = ED.arr || ED.ak.to > 0.5f ? "Arrange rows" : "Home Studio"; /* (the Settings + Search pill makes way, the capsule says what this is) */
   if (ED.on) { if (now - ED.openAt >= 0.06) tween_to(&ED.rk, 1, 0.28f, EASE_SNAP); } else tween_to(&ED.rk, 0, 0.16f, EASE_CSS_EASEIN); tween_tick(&ED.rk, dt); /* in 40 px from the edge after the pill starts; out quicker */
   { float at = ED.on && ED.arr ? 1 : 0; if (ED.ak.to != at) tween_to(&ED.ak, at, at > 0 ? 0.38f : 0.3f, EASE_CSS_EASE); ov_tick(b, dt); tween_tick(&ED.ak, dt); } /* (Home steps back into the list, and out of it) */
   tween_tick(&ED.ry, dt); tween_tick(&ED.cf, dt); tween_tick(&ED.lift, dt);
@@ -2644,10 +2617,10 @@ static void st_item_draw(Board *b, int cat, const SItem *t, float X, float Y, in
     float d = rtl ? 1 : -1, px = rtl ? ex : ex - 28, vx = ex + d * (28 + 14 + 42), mxx = rtl ? ex + 28 + 14 + 84 + 14 : ex - 28 - 14 - 84 - 14 - 28, iy = cy - 14;
     icon_draw("plus", px, iy, 28, WHITE_A((int)((lv >= mx ? 70 : 240) * a))); icon_draw("minus", mxx, iy, 28, WHITE_A((int)((lv <= 40 ? 70 : 240) * a)));
     text_draw(sz, vx, cy - text_line_height(26) / 2.0f, 26, 700, tc, 0, 0, ALIGN_CENTER); }
-  else if (t->kind == IK_STEP) { const char *v[10]; int n = settings_choices("bgTrailerVol", v, NULL, 10); const char *cur = store_get("bgTrailerVol", settings_look_default("bgTrailerVol")); int ci = 0; for (int i = 0; i < n; i++) if (!strcmp(v[i], cur)) ci = i; /* Volume: ten steps */
-    float vw = text_width("100", 26, 700, 0), sw = n * 13 - 4, sx0 = rtl ? ex + vw + 12 : ex - vw - 12 - sw; text_draw(cur, ex, cy - text_line_height(26) / 2.0f, 26, 700, tc, 0, 0, rtl ? ALIGN_LEFT : ALIGN_RIGHT);
+  else if (t->kind == IK_STEP) { const char *v[12]; int n = settings_choices("bgTrailerVol", v, NULL, 12); const char *cur = store_get("bgTrailerVol", settings_look_default("bgTrailerVol")); int ci = 0; for (int i = 0; i < n; i++) if (!strcmp(v[i], cur)) ci = i; /* Volume: ten steps */
+    n--; ci--; /* (its first choice is Muted: no step lit) */ float vw = text_width("100", 26, 700, 0), sw = n * 13 - 4, sx0 = rtl ? ex + vw + 12 : ex - vw - 12 - sw; text_draw(cur, ex, cy - text_line_height(26) / 2.0f, 26, 700, tc, 0, 0, rtl ? ALIGN_LEFT : ALIGN_RIGHT);
     for (int i = 0; i < n; i++) { float qx = rtl ? sx0 + (n - 1 - i) * 13 : sx0 + i * 13; gfx_rrect(qx, cy - 7, 9, 14, 3, WHITE_A((int)((i <= ci ? 235 : 60) * a))); } }
-  else if (t->kind == IK_ACT && t->act == A_ARRANGE) { static unsigned ser = ~0u; static int sh, tot; if (ser != store_serial()) { ser = store_serial(); static HomeSlot hs[MAXROWS + 3]; int m = board_home_slots(hs, MAXROWS + 3); tot = m; sh = 0; for (int i = 0; i < m; i++) sh += !hs[i].hidden; } /* (how many show of all there are) */
+  else if (t->kind == IK_ACT && t->act == A_ARRANGE) { static unsigned ser = ~0u; static int sh, tot; if (ser != store_serial()) { ser = store_serial(); static HomeSlot hs[HSLOTS]; int m = board_home_slots(hs, HSLOTS); tot = m; sh = 0; for (int i = 0; i < m; i++) sh += !hs[i].hidden; } /* (how many show of all there are) */
     char c[24]; snprintf(c, sizeof c, "%d / %d", sh, tot); text_draw(c, ex, cy - text_line_height(24) / 2.0f, 24, 600, WHITE_A((int)(170 * a)), 0, 0, rtl ? ALIGN_LEFT : ALIGN_RIGHT); }
   (void)cat;
 }
@@ -2722,6 +2695,7 @@ static void st_content(Board *b, const SLay *L, float cx, float Y, float a, int 
   if (!L->confirm && cat == C_COLOUR) { st_colour_src(b, cx, Y + L->srcY, rtl, a, live);
     const char *nm = NULL; if (live && ED.inCard && ED.sel < L->n && L->it[ED.sel].kind == IK_SW) nm = L->it[ED.sel].lb; else for (int i = 0; i < L->n; i++) if (L->it[i].kind == IK_SW && !strcmp(L->it[i].val, kv)) nm = L->it[i].lb; /* the colour's name: the one focused, else the one kept */
     if (nm) text_draw(T(nm), ax, Y + L->nameY, 24, 500, WHITE_A((int)(170 * a)), 0, 380, al); }
+  if (!L->confirm && cat == C_PLATS) plat_sample(live && ED.inCard && ED.sel < L->n && L->it[ED.sel].val ? L->it[ED.sel].val : kv, cx, Y + L->sampleY, 380, 214, (float)(app_now() - ED.restAt) - 0.25f, a); /* (each choice as its tile shows it, from the moment it is rested on) */
   if (!L->confirm && cat == C_SPOILERS) st_spoil_sample(b, cx, Y + L->sampleY, rtl, a); }
 /* the card: its glass as tall as its content, the content crossfading (and sliding 10 px the way the rail moved) when the
    category changes, while the height and place glide */
@@ -2784,7 +2758,7 @@ int studio_fit_check(const char *assetDir) {
       if (!conf && cat == C_COLOUR) for (int k = 0; k < L.n; k++) if (L.it[k].kind == IK_SW && text_width(T(L.it[k].lb), 24, 500, 0) > ST_W) FAIL("the colour \"%s\" is wider than its line", T(L.it[k].lb)); }
     if (all) fprintf(stderr, "[fit] %s: the tallest card \"%s\" %.0f\n", lc, tallCat, tallest);
     { const char *cl[2] = { T("Home Studio"), T("Arrange rows") }; for (int k = 0; k < 2; k++) if (text_width(cl[k], 32, 700, 0) + 112 > 1400) FAIL("the capsule's \"%s\" is too wide", cl[k]); }
-    { const char *rn[3] = { T("Continue Watching"), T("Upcoming episodes"), T("Live TV") }; for (int k = 0; k < 3; k++) if (!fit_lines(rn[k], ARR_NAME_W, 2, 30, 600)) FAIL("Arrange rows: \"%s\" does not fit its strip", rn[k]); if (text_width(T("Hidden"), 24, 500, 0) > ARR_NAME_W) FAIL("\"%s\"", T("Hidden")); }
+    { const char *rn[4] = { T("Continue Watching"), T("Upcoming episodes"), T("Live TV"), T("New while you were away") }; for (int k = 0; k < 4; k++) if (!fit_lines(rn[k], ARR_NAME_W, 2, 30, 600)) FAIL("Arrange rows: \"%s\" does not fit its strip", rn[k]); if (text_width(T("Hidden"), 24, 500, 0) > ARR_NAME_W) FAIL("\"%s\"", T("Hidden")); }
     { const char *hl[8] = { T("Move"), T("Drop"), T("Cancel"), T("Show"), T("Hide"), T("Back"), T("Done"), T("Show / hide") }; float tot = 0; for (int k = 0; k < 8; k++) { float w = st_hint_w(0, hl[k]); if (w > tot) tot = w; } if (3 * tot + 2 * 56 + 80 > 1800) FAIL("Arrange rows' keys are too wide (%.0f)", 3 * tot + 2 * 56 + 80); } }
   #undef FAIL
   fprintf(stderr, "[fit] studio: %d word%s do not fit\n", bad, bad == 1 ? "" : "s"); return bad; }

@@ -7,4 +7,6 @@ typedef struct SDL_Window SDL_Window;
 typedef struct SDL_KeyboardEvent SDL_KeyboardEvent;
 typedef union SDL_Event SDL_Event;
 Uint32 SDL_GetTicks(void);
+void SDL_StartTextInput(void);
+void SDL_StopTextInput(void);
 #endif

@@ -6,6 +6,24 @@ This is an **unofficial Windows 11 desktop port** of [`stremio-origin/webos`](ht
 
 ---
 
+## What this fork adds: the TV functions, on Windows
+
+This branch brings the functions made in [`TeoVecioITA/tizen`](https://github.com/TeoVecioITA/tizen) (Stremio Origin for Samsung TVs) to the Windows port. Downloads, clean sources and the rest of the port stay as they were.
+
+- **Top bar:** Discover, Home, Library, Calendar and Downloads, as words, icons or both
+- **Calendar** of the next episodes, with a countdown; "new while you were away"
+- **Discover as folders** (platforms and genres) and your own choice of catalogs
+- **Trailers** in your language, from a list renewed every week, growing smoothly to the whole screen
+- **Kids profiles** with a daily limit; pictures of characters, or your own, as the profile's face
+- **Player:** audio delay, a second subtitle language, "What did they say?" (`Page Down`), find a line, who's in it, "Where were we?", "Are you still watching?", another source when one is slow
+- **Your own lists**, Pick for me, Skip filler episodes, Your year
+
+Keys: `Page Up` / `Page Down` are the remote's CH keys (Discover's catalogs, the calendar's months, "What did they say?" while a film plays), `F1`-`F4` its colours, `Esc` Back.
+
+**Credits:** kids profiles by itsjustdeepred; calendar by jespinolao; player fixes by Raul8900 and Rahul Singh; the filler list is [AniFillerPedia](https://github.com/TeoVecioITA/tizen/tree/filler)'s, CC BY-NC-SA 4.0 (not for commercial use). Everything else as credited below, GPL-3.0.
+
+---
+
 ## What's New: `v2.0.0 — Battleworld`
 
 *Like Marvel's Battleworld, this release unites the strongest components from across multiple open-source universes into one native Windows 11 app.*

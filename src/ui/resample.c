@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* Keep the old area reduction path unchanged: it is the common operation on
    low-end webOS TVs, and its output must remain byte-for-byte identical. */
@@ -136,4 +137,16 @@ unsigned char *sb_resample_rgba(const unsigned char *src, int w, int h,
   }
   free(cols); free(rows);
   return out;
+}
+
+unsigned char *sb_resample_square(const unsigned char *src, int w, int h, float x0, float y0, float side, int n) {
+  if (!src || w <= 0 || h <= 0 || n <= 0 || n > 4096 || !isfinite(x0) || !isfinite(y0) || !(side > 0) || !isfinite(side)) return NULL;
+  if (x0 >= -0.5f && y0 >= -0.5f && x0 + side <= w + 0.5f && y0 + side <= h + 0.5f) return sb_resample_rgba(src, w, h, x0, y0, side, side, n, n);
+  unsigned char *out = calloc((size_t)n * n, 4); if (!out) return NULL;
+  float ax = fmaxf(x0, 0), ay = fmaxf(y0, 0), bx = fminf(x0 + side, (float)w), by = fminf(y0 + side, (float)h), k = n / side; if (bx - ax < 1 || by - ay < 1) return out;
+  int dx = (int)((ax - x0) * k + 0.5f), dy = (int)((ay - y0) * k + 0.5f), dw = (int)((bx - x0) * k + 0.5f) - dx, dh = (int)((by - y0) * k + 0.5f) - dy;
+  if (dw > n - dx) dw = n - dx; if (dh > n - dy) dh = n - dy; if (dw <= 0 || dh <= 0) return out;
+  unsigned char *in = sb_resample_rgba(src, w, h, ax, ay, bx - ax, by - ay, dw, dh); if (!in) { free(out); return NULL; }
+  for (int y = 0; y < dh; y++) memcpy(out + ((size_t)(y + dy) * n + dx) * 4, in + (size_t)y * dw * 4, (size_t)dw * 4);
+  free(in); return out;
 }

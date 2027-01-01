@@ -5,6 +5,7 @@
 #include <SDL2/SDL.h>
 #include "screens/search.h"
 #include "core/keys.h"
+#include "core/kids.h"
 #include "core/i18n.h"
 #include "ui/gfx.h"
 #include "ui/text.h"
@@ -17,7 +18,9 @@
 #include "core/hit.h"
 #include "core/httpd.h"
 #include "core/tmdb.h"
+#include "core/recentq.h"
 #include "ui/qr.h"
+#include "ui/sound.h"
 #include "core/app.h"
 #include "core/json.h"
 #include "core/stremio.h"
@@ -40,7 +43,7 @@
 #define GRID_W (SB_W - 72 - RIGHT_X)
 static struct {
   int zone; /* 0 kb (kr -1: the bar's keyboard button), 1 sug, 2 res */ int typing; /* the system keyboard types into the field */ int kr, kc, si, ri; char q[48]; unsigned tok; int built;
-  ItemList items; char sug[6][128]; int nsug; int loading, final;
+  ItemList items; char sug[RECENTQ_MAX + 1][128]; int nsug, recent; /* recent: they are the last searches (core/recentq.h), the last one of them "Clear" */ int loading, final;
   ItemList top, cat[NCAT]; int topDone, ncat, catDone[NCAT], topFail, catFail[NCAT], allFailed; double liveAt, catAt; int livePending, catPending;
   Tween kfx, kfy, kfw, caretX; double caretAt; int caretSeen; /* (the text cursor's glide and breath) */
   Tween sugX; Ring ring; Tween gridY; Timer1 in; Nudge nudge; int kfShown;
@@ -60,6 +63,10 @@ static struct {
 static int rows_of(void) { return (NK + SCOLS - 1) / SCOLS; }
 static int key_at(int r, int c) { if (r < rows_of()) return r * SCOLS + c; return NK + (c / 2 < 2 ? c / 2 : 2); } /* the last row: Space, backspace, (clear) */
 static void live(void);
+/* nothing typed: the last searches where the suggestions go */
+static void recents(void) { S.nsug = recentq_list(S.sug, RECENTQ_MAX); S.recent = S.nsug > 0; if (S.recent) snprintf(S.sug[S.nsug++], 128, "%s", T("Clear recent searches")); if (S.si >= S.nsug) S.si = 0; }
+/* a title opened from what was typed: kept among them (a link never) */
+static void keep_search(const Item *it) { if (S.q[0] && !S.link[0]) recentq_add(S.q, it->name); }
 /* a link instead of words: a stream address or a magnet link, played as it is */
 static int is_link(const char *s) { while (*s == ' ') s++; return !strncasecmp(s, "http://", 7) || !strncasecmp(s, "https://", 8) || !strncasecmp(s, "magnet:", 7); }
 static void link_label(char *out, size_t cap);
@@ -75,7 +82,8 @@ static void link_label(char *out, size_t cap) { const char *u = S.link; out[0] =
   out[o] = 0; if (!out[0]) snprintf(out, cap, "%s", T("Link")); }
 static int linkPhone; /* the link came from the phone page (else typed or pasted here) */
 static void play_link(void) {
-  if (!S.link[0]) return; Stream st; memset(&st, 0, sizeof st); char nm[200]; link_label(nm, sizeof nm);
+  if (!S.link[0]) return; if (kids_on()) { toast(T("Not on a Kids profile"), 2600, NULL); linkPhone = 0; return; } /* (a link is anything: no genres, no age) */
+  Stream st; memset(&st, 0, sizeof st); char nm[200]; link_label(nm, sizeof nm);
   if (!strncasecmp(S.link, "magnet:", 7)) { if (!sb_magnet_url(S.link, st.url, sizeof st.url)) { toast(T("This magnet link names no torrent"), 2600, NULL); return; } st.p2p = 1; }
   else snprintf(st.url, sizeof st.url, "%s", S.link);
   snprintf(st.name, sizeof st.name, "%s", nm); snprintf(st.title, sizeof st.title, "%s", nm);
@@ -154,16 +162,17 @@ static void on_coll(int status, const unsigned char *body, size_t len, void *ud)
   cJSON *j = status == 200 && body ? cJSON_ParseWithLength((const char *)body, len) : NULL; const cJSON *r; int n = 0; Item *it = calloc(2, sizeof(Item));
   if (it) cJSON_ArrayForEach(r, js_arr(j, "results")) { if (n >= 2) break; const char *nm = js_str(r, "name", ""), *pp = js_str(r, "poster_path", ""); int id = (int)js_num(r, "id", 0);
     if (!id || !*nm || !*pp || !words_in(S.q, nm)) continue; Item *x = &it[n++]; snprintf(x->type, sizeof x->type, "collection"); snprintf(x->id, sizeof x->id, "coll:t%d", id); snprintf(x->name, sizeof x->name, "%s", nm); snprintf(x->poster, sizeof x->poster, "https://image.tmdb.org/t/p/w500%s", pp); }
-  cJSON_Delete(j); S.coll.items = it; S.coll.n = n; if (n) fprintf(stderr, "[search] %d collection(s) for the query\n", n); /* (never the words typed: the log may be shared) */ merge(); }
+  cJSON_Delete(j); if (kids_on()) n = 0; /* (a Kids profile: TMDB's collections carry no genres here) */ S.coll.items = it; S.coll.n = n; if (n) fprintf(stderr, "[search] %d collection(s) for the query\n", n); /* (never the words typed: the log may be shared) */ merge(); }
 static void on_sug(ItemList *l, char names[6][128], int nn, void *ud) {
   if ((unsigned)(uintptr_t)ud != S.tok) { if (l) itemlist_free(l); return; }
-  itemlist_clear(&S.top); S.topFail = !l || l->total < 0; if (l) { S.top = *l; free(l); }
-  S.nsug = 0; for (int i = 0; i < nn && S.nsug < 6; i++) { int dup = 0; for (int k = 0; k < S.nsug; k++) if (!strcasecmp(S.sug[k], names[i])) dup = 1; if (!dup && names[i][0]) snprintf(S.sug[S.nsug++], 128, "%s", names[i]); }
+  itemlist_clear(&S.top); S.topFail = !l || l->total < 0; if (l) { kids_filter_list(l); S.top = *l; free(l); } /* (a Kids profile: IMDb's suggestions carry no genres, none kept) */
+  if (kids_on()) nn = 0; /* (nor their names) */
+  S.nsug = S.recent = 0; for (int i = 0; i < nn && S.nsug < 6; i++) { int dup = 0; for (int k = 0; k < S.nsug; k++) if (!strcasecmp(S.sug[k], names[i])) dup = 1; if (!dup && names[i][0]) snprintf(S.sug[S.nsug++], 128, "%s", names[i]); }
   S.topDone = 1; if (!S.firstAt) S.firstAt = app_now(); merge();
 }
 /* a catalog's answer: the query's token above, the catalog's place in the low 5 bits */
 static void on_cat(ItemList *l, int cached, void *ud) { (void)cached; uintptr_t t = (uintptr_t)ud; int c = (int)(t & 31);
-  if ((unsigned)(t >> 5) != (S.tok & 0x7ffffff) || c >= S.ncat) { itemlist_free(l); return; } itemlist_clear(&S.cat[c]); S.catFail[c] = l->total < 0; if (!S.catFail[c]) { int k = 0; for (int i = 0; i < l->n; i++) if (!notice_item(&l->items[i])) k++; else fprintf(stderr, "[search] catalog %d sent a notice, left out: %s (%s)\n", c, l->items[i].name, l->items[i].id); S.catFail[c] = l->n > 0 && !k; } /* only notices: failed too */
+  if ((unsigned)(t >> 5) != (S.tok & 0x7ffffff) || c >= S.ncat) { itemlist_free(l); return; } kids_filter_list(l); /* (a Kids profile: only titles for children) */ itemlist_clear(&S.cat[c]); S.catFail[c] = l->total < 0; if (!S.catFail[c]) { int k = 0; for (int i = 0; i < l->n; i++) if (!notice_item(&l->items[i])) k++; else fprintf(stderr, "[search] catalog %d sent a notice, left out: %s (%s)\n", c, l->items[i].name, l->items[i].id); S.catFail[c] = l->n > 0 && !k; } /* only notices: failed too */
   S.cat[c] = *l; free(l); S.catDone[c] = 1; if (!S.firstAt) S.firstAt = app_now(); merge(); }
 static void urlenc(const char *s, char *out, size_t cap) { size_t o = 0; for (; *s && o + 4 < cap; s++) { unsigned char c = *s; if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.') out[o++] = c; else o += snprintf(out + o, cap - o, "%%%02X", c); } out[o] = 0; }
 static void live(void) {
@@ -171,10 +180,11 @@ static void live(void) {
   if (!S.link[0] && is_link(p)) snprintf(S.link, sizeof S.link, "%s", p); /* (one typed in: a short one fits the field) */
   if (S.link[0]) { S.tok++; for (int c = 0; c < S.ncat; c++) itemlist_clear(&S.cat[c]); S.ncat = 0; itemlist_clear(&S.top); itemlist_clear(&S.coll); S.drawn = 1; /* a link: one card, it plays; nothing searched */
     Item *o = calloc(1, sizeof(Item)); snprintf(o->type, sizeof o->type, "link"); snprintf(o->id, sizeof o->id, "link"); snprintf(o->name, sizeof o->name, "%s", T("Play link"));
-    show(o, 1); S.nsug = 0; S.loading = 0; S.final = 1; S.staged = 0; results_draw_state(); return; }
+    show(o, 1); S.nsug = S.recent = 0; S.loading = 0; S.final = 1; S.staged = 0; results_draw_state(); return; }
   S.tok++; S.topDone = 0; S.topFail = 0; S.allFailed = 0; for (int c = 0; c < S.ncat; c++) { S.catDone[c] = 0; S.catFail[c] = 0; itemlist_clear(&S.cat[c]); } S.ncat = 0; S.drawn = 1;
   itemlist_clear(&S.top); itemlist_clear(&S.coll); S.collDone = 1; S.firstAt = 0;
-  if (!*p) { show(calloc(1, sizeof(Item)), 0); S.nsug = 0; S.loading = 0; S.final = 1; S.staged = 0; results_draw_state(); return; } /* (cleared: the titles fade out where they are) */
+  if (!*p) { show(calloc(1, sizeof(Item)), 0); recents(); S.loading = 0; S.final = 1; S.staged = 0; results_draw_state(); return; } /* (cleared: the titles fade out where they are) */
+  if (S.recent) S.nsug = S.recent = 0;
   S.loading = 1; S.final = 0; S.staged = 1;
   sb_suggest(p, on_sug, (void *)(uintptr_t)S.tok);
   if (strlen(p) >= 3) { char enc[200], path[400]; urlenc(p, enc, sizeof enc); snprintf(path, sizeof path, "/search/collection?query=%s&language=%s&page=1", enc, i18n_lang()); if (tmdb_request(path, on_coll, (void *)(uintptr_t)S.tok)) S.collDone = 0; }
@@ -202,7 +212,7 @@ static void phone_tick(void) {
 }
 static void kbd_start(void);
 static void kbd_stop(void);
-static void enter(const void *p) { (void)p; S.zone = (S.zone == 2 && S.items.n) ? 2 : 0; timer_start(&S.in, 0.42f); results_draw_state(); S.typedAt = app_now() - 0.8; phone_ask();
+static void enter(const void *p) { (void)p; S.zone = (S.zone == 2 && S.items.n) ? 2 : 0; timer_start(&S.in, 0.42f); if (!S.q[0]) recents(); results_draw_state(); S.typedAt = app_now() - 0.8; phone_ask();
 #ifdef SB_WIN
   extern int plat_text_input(void);
   if (S.zone == 0 && plat_text_input()) kbd_start();
@@ -253,6 +263,7 @@ static int key(int k) {
     else if (k == K_RIGHT) { if (S.si < S.nsug - 1) S.si++; }
     else if (k == K_DOWN) { if (S.items.n) { S.zone = 2; S.ri = 0; } }
     else if (k == K_UP) { topnav_focus(); return 1; }
+    else if (k == K_OK && S.recent && S.si == S.nsug - 1) { recentq_clear(); recents(); S.zone = 0; sound_play(SND_TOGGLE); return 1; }
     else if (k == K_OK) { snprintf(S.q, sizeof S.q, "%.40s", S.sug[S.si]); S.livePending = 0; live(); }
     else if (k == K_BACK) { S.zone = 0; return 1; }
     if (k != K_OK && z0 == S.zone && si0 == S.si) nudge_start(&S.nudge, k);
@@ -262,7 +273,7 @@ static int key(int k) {
     else if (k == K_RIGHT) { if (c < C - 1 && S.ri < S.items.n - 1) S.ri++; }
     else if (k == K_UP) { if (r > 0) S.ri -= C; else if (S.nsug) S.zone = 1; }
     else if (k == K_DOWN) { if (S.ri + C < S.items.n) S.ri += C; else if (r < (S.items.n - 1) / C) S.ri = S.items.n - 1; }
-    else if (k == K_OK) { const Item *it = &S.items.items[S.ri]; if (is_lnk(it)) { play_link(); return 1; } if (is_coll(it)) { DetailParams dp; memset(&dp, 0, sizeof dp); dp.it = *it; app_go(SCR_SIM, &dp, 0); } else app_open_item(it); return 1; }
+    else if (k == K_OK) { const Item *it = &S.items.items[S.ri]; if (is_lnk(it)) { play_link(); return 1; } keep_search(it); if (is_coll(it)) { DetailParams dp; memset(&dp, 0, sizeof dp); dp.it = *it; app_go(SCR_SIM, &dp, 0); } else app_open_item(it); return 1; }
     else if (k == K_BACK) { S.zone = 0; return 1; }
     if (z0 == S.zone && ri0 == S.ri) nudge_start(&S.nudge, k);
   }
@@ -339,14 +350,14 @@ static void draw(void) {
     float lx = rtl ? rx - 220 : rx, ly = ry + 14; gfx_rrect(lx, ly, 220, 3, 2, WHITE_A(31)); gfx_clip_push(lx, ly, 220, 3);
     float ph = fmodf((float)app_now() / 1.1f, 1), p = ease_apply(EASE_IN_OUT, ph), sx = lx + 220 * 0.4f * (-1 + 3.5f * p);
     gfx_rrect_h(sx, ly, 44, 3, 2, col_alpha(ACC2, 0), ACC2); gfx_rrect_h(sx + 44, ly, 44, 3, 2, ACC2, col_alpha(ACC2, 0)); gfx_clip_pop(); }
-  else if (S.drawn) { static char h[160], hq[48]; static int hn = -1; static unsigned hLg; /* the hint line: made when the query, the results or the language change */
-    int hs = S.items.n ? 1 : S.allFailed ? 2 : 0;
+  else if (S.drawn || S.recent) { static char h[160], hq[48]; static int hn = -1; static unsigned hLg; /* the hint line: made when the query, the results or the language change */
+    int hs = S.recent ? 3 : S.items.n ? 1 : S.allFailed ? 2 : 0;
     if (hLg != i18n_gen() || hn != hs || strcmp(hq, S.shownQ)) { hLg = i18n_gen(); hn = hs; snprintf(hq, sizeof hq, "%s", S.shownQ);
-      if (!S.q[0]) snprintf(h, sizeof h, "%s", T("Type to search films and series")); else if (hs == 2) snprintf(h, sizeof h, "%s", T("Search is unavailable right now. Try again in a moment"));
+      if (hs == 3) snprintf(h, sizeof h, "%s", T("Recent searches")); else if (!S.q[0]) snprintf(h, sizeof h, "%s", T("Type to search films and series")); else if (hs == 2) snprintf(h, sizeof h, "%s", T("Search is unavailable right now. Try again in a moment"));
       else snprintf(h, sizeof h, "%s", T1(S.items.n ? "Results for “{q}”" : "No results for “{q}”", "q", S.shownQ)); }
     text_draw(h, rx, ry, 24, 600, WHITE_A(191), 0, GRID_W, al); }
   ry += text_line_height(24) + 18;
-  if (S.nsug) { float cx = 0, xs[6], ws[6]; static char sw[6][128]; static float swW[6]; /* each suggestion measured once */
+  if (S.nsug) { float cx = 0, xs[RECENTQ_MAX + 1], ws[RECENTQ_MAX + 1]; static char sw[RECENTQ_MAX + 1][128]; static float swW[RECENTQ_MAX + 1]; /* each suggestion measured once */
     for (int i = 0; i < S.nsug; i++) { if (strcmp(sw[i], S.sug[i])) { snprintf(sw[i], sizeof sw[i], "%s", S.sug[i]); swW[i] = text_width(S.sug[i], 24, 600, 0); } ws[i] = swW[i] + 40; if (ws[i] > 340) ws[i] = 340; xs[i] = cx; cx += ws[i] + 12; }
     float want = S.sugX.v; if (S.zone == 1) { float L = xs[S.si] + want; if (L < 0) want -= L; else if (L + ws[S.si] > GRID_W) want -= L + ws[S.si] - GRID_W; } tween_to(&S.sugX, want, 0.25f, EASE_OUT); /* the focused one whole */
     gfx_clip_push(rtl ? rx - GRID_W : rx, ry, GRID_W, 60);

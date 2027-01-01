@@ -278,7 +278,7 @@ def main() -> int:
 
     if errors:
         print(f"[win32] Compilation failed in {len(errors)} file(s):", file=sys.stderr)
-        for src_rel, out in sorted(errors)[:15]:
+        for src_rel, out in sorted(errors)[:60]:
             print(f"--- {src_rel} ---\n{out}", file=sys.stderr)
         return 1
 

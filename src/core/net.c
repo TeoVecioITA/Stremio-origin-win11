@@ -69,6 +69,7 @@ typedef struct Req {
   unsigned id; char *url, *hdr, *post, *ctype, *method; size_t postLen; NetCb cb; void *ud; long timeoutMs; cJSON *json; /* postLen: a raw body (net_send), else post is text; json: the body already parsed on the worker */
   int status; unsigned char *body; size_t len, cap; int cancelled, done;
   int size; double total;  /* net_size: only the headers are read */
+  size_t max; int big;     /* net_get_max: the most it takes, and whether there was more */
   int file;                /* net_file: url is a local path */
   double startMs;          /* when a worker took it (monotonic ms): net_running_ms */
   struct Req *next;
@@ -87,6 +88,7 @@ static unsigned nextId = 1; static int npending;
 static size_t on_data(char *p, size_t s, size_t n, void *ud) {
   Req *r = ud; size_t add = s * n;
   if (r->cancelled) return 0;
+  if (r->max && r->len + add > r->max) { r->big = 1; return 0; }
   if (r->len + add + 1 > r->cap) { r->cap = (r->len + add + 1) * 2; r->body = realloc(r->body, r->cap); }
   memcpy(r->body + r->len, p, add); r->len += add; r->body[r->len] = 0; return add;
 }
@@ -195,7 +197,7 @@ static void perform(Req *r) {
   if (hs) f_easy_setopt(c, CURLOPT_HTTPHEADER, hs);
   CURLcode rc = f_easy_perform(c);
   long code = 0; f_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &code);
-  r->status = rc == CURLE_OK ? (int)code : 0; log_fail(rc, r->url);
+  r->status = r->big ? 413 : rc == CURLE_OK ? (int)code : 0; log_fail(rc, r->url);
   if (r->size) { char t[32]; int k = snprintf(t, sizeof t, "%.0f", r->total > 0 ? r->total : 0); free(r->body); r->body = (unsigned char *)strdup(t); r->len = (size_t)k; r->status = (int)code; } /* the server's answer even without a size (a 404 says why a film will not play); 0 = no answer */
   thread_handle_done(c, keep); if (hs) f_slist_free_all(hs); if (pin) f_slist_free_all(pin);
 }
@@ -304,6 +306,9 @@ static unsigned enqueue_c(const char *url, const char *hdr, const char *post, co
 static unsigned enqueue_t(const char *url, const char *hdr, const char *post, long timeoutMs, NetCb cb, void *ud) { return enqueue_x(url, hdr, post, NULL, timeoutMs, 0, cb, ud); }
 static unsigned enqueue(const char *url, const char *hdr, const char *post, NetCb cb, void *ud) { return enqueue_t(url, hdr, post, 0, cb, ud); }
 unsigned net_get_timeout(const char *url, int timeoutMs, NetCb cb, void *ud) { return enqueue_t(url, NULL, NULL, timeoutMs, cb, ud); }
+unsigned net_get_max(const char *url, size_t maxBytes, int timeoutMs, NetCb cb, void *ud) {
+  Req *r = calloc(1, sizeof *r); r->url = strdup(url); r->cb = cb; r->ud = ud; r->timeoutMs = timeoutMs; r->max = maxBytes;
+  pthread_mutex_lock(&mu); r->id = nextId++; push_req(r); npending++; pthread_mutex_unlock(&mu); return r->id; }
 unsigned net_get(const char *url, NetCb cb, void *ud) { return enqueue(url, NULL, NULL, cb, ud); }
 unsigned net_get_hdr(const char *url, const char *hdr, NetCb cb, void *ud) { return enqueue(url, hdr, NULL, cb, ud); }
 unsigned net_size(const char *url, NetCb cb, void *ud) { return enqueue_x(url, NULL, NULL, NULL, 10000, 1, cb, ud); }
@@ -450,7 +455,7 @@ int net_pipe_sync_ct(const char *url, const char *headers, int head, NetHdrSink 
 }
 
 /* ---- ranged reads ---------------------------------------------------------------------------- */
-struct NetRange { CURL *c; char *orig, *eff; int noDirect; }; /* eff: where orig led (its redirects followed once), asked directly after */
+struct NetRange { CURL *c; char *orig, *eff; int noDirect; int (*stop)(void *); void *stopUd; }; /* eff: where orig led (its redirects followed once), asked directly after */
 typedef struct { unsigned char *buf; long len, got, extra; int status, isRange; long long reqStart, crStart, total; int norange; } RangeCtx;
 static size_t range_hdr(char *p, size_t s, size_t n, void *ud) {
   RangeCtx *r = ud; size_t l = s * n; char line[512]; size_t k = l < sizeof line - 1 ? l : sizeof line - 1; memcpy(line, p, k); line[k] = 0;
@@ -473,6 +478,8 @@ static size_t range_data(char *p, size_t s, size_t n, void *ud) {
 }
 NetRange *net_range_new(void) { if (!f_easy_init && !resolve()) return NULL; NetRange *r = calloc(1, sizeof *r); r->c = f_easy_init(); if (!r->c) { free(r); return NULL; } return r; }
 void net_range_free(NetRange *r) { if (!r) return; if (r->c) f_easy_cleanup(r->c); free(r->orig); free(r->eff); free(r); }
+void net_range_stoppable(NetRange *r, int (*stop)(void *), void *ud) { if (r) { r->stop = stop; r->stopUd = ud; } }
+static int range_poll(void *ud, curl_off_t a, curl_off_t b, curl_off_t c, curl_off_t d) { NetRange *h = ud; (void)a; (void)b; (void)c; (void)d; return h->stop && h->stop(h->stopUd); }
 static int range_once(NetRange *h, const char *url, long long start, long len, unsigned char **out, long *got, long long *total, int *httpStatus, int timeoutMs) {
   *out = NULL; *got = 0; if (total) *total = -1; if (httpStatus) *httpStatus = 0;
   if (!h || len <= 0) return NR_NET;
@@ -487,7 +494,9 @@ static int range_once(NetRange *h, const char *url, long long start, long len, u
   f_easy_setopt(c, CURLOPT_CONNECTTIMEOUT_MS, 8000L); f_easy_setopt(c, CURLOPT_TIMEOUT_MS, (long)timeoutMs);
   f_easy_setopt(c, CURLOPT_USERAGENT, "Mozilla/5.0 (Web0S; Linux) StremioOrigin"); f_easy_setopt(c, CURLOPT_TCP_KEEPALIVE, 1L);
   if (caPath[0]) f_easy_setopt(c, CURLOPT_CAINFO, caPath);
-  CURLcode rc = f_easy_perform(c); if (pin) { f_easy_setopt(c, CURLOPT_RESOLVE, (struct curl_slist *)NULL); f_slist_free_all(pin); } /* (a kept-alive handle: no list left behind it) */ log_fail(rc, url);
+  if (h->stop) { f_easy_setopt(c, CURLOPT_XFERINFOFUNCTION, range_poll); f_easy_setopt(c, CURLOPT_XFERINFODATA, h); f_easy_setopt(c, CURLOPT_NOPROGRESS, 0L); }
+  CURLcode rc = f_easy_perform(c); if (pin) { f_easy_setopt(c, CURLOPT_RESOLVE, (struct curl_slist *)NULL); f_slist_free_all(pin); } /* (a kept-alive handle: no list left behind it) */
+  if (rc == CURLE_ABORTED_BY_CALLBACK) { free(r.buf); return NR_STOP; } /* (let go by who asked) */ log_fail(rc, url);
   if (httpStatus) *httpStatus = r.status;
   if (total) *total = r.total;
   if (r.norange) { free(r.buf); return NR_NORANGE; }

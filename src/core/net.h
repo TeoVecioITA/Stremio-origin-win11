@@ -24,6 +24,8 @@ unsigned net_post_hdr_t(const char *url, const char *body, const char *contentTy
 unsigned net_send(const char *method, const char *url, const char *headers, const void *body, size_t len, int timeoutMs, NetCb cb, void *ud);
 /* a GET allowed to take longer (or shorter) than the usual 20 s, e.g. stream addons that resolve debrid links */
 unsigned net_get_timeout(const char *url, int timeoutMs, NetCb cb, void *ud);
+/* a GET of an address someone typed: let go past maxBytes (status 413), whatever it turns out to be */
+unsigned net_get_max(const char *url, size_t maxBytes, int timeoutMs, NetCb cb, void *ud);
 void     net_cancel(unsigned id);
 void     net_pump(void);           /* delivers finished requests; call once per frame */
 /* inside a callback: the JSON body, already parsed on the network worker (else parsed now); the caller owns the tree */
@@ -55,11 +57,12 @@ int      net_pipe_sync_ct(const char *url, const char *headers, int head, NetHdr
 /* Ranged reads on one kept-alive connection (worker threads only: it blocks). net_range_get reads
    [start, start+len) into *out (malloc'd, *got bytes; a short read returns what came) and the file's
    total size (-1 unknown). Returns NR_OK or why it failed. */
-enum { NR_OK = 0, NR_NORANGE, NR_HTTP, NR_BUSY, NR_TIMEOUT, NR_NET };
+enum { NR_OK = 0, NR_NORANGE, NR_HTTP, NR_BUSY, NR_TIMEOUT, NR_NET, NR_STOP };
 typedef struct NetRange NetRange;
 NetRange *net_range_new(void);
 int       net_range_get(NetRange *r, const char *url, long long start, long len, unsigned char **out, long *got, long long *total, int *httpStatus, int timeoutMs);
 void      net_range_free(NetRange *r);
+void      net_range_stoppable(NetRange *r, int (*stop)(void *), void *ud); /* asked about once a second while a read waits: 1 lets it go (NR_STOP, nothing returned) */
 int       net_led_known(const char *url);
 int       net_range_multi(NetRange *h, const char *url, const long long *st, const long *ln, int n, unsigned char **parts, long *plen, int *httpStatus, int timeoutMs); /* several ranges in one request (multipart/byteranges); NR_NORANGE: not answered that way */ /* where this link leads is known (a connection already followed it) */
 #endif

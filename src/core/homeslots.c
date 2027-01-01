@@ -1,6 +1,7 @@
 #include "core/homeslots.h"
 #include "core/store.h"
 #include "core/live.h"
+#include "core/lists.h"
 #include "core/taste.h"
 #include "cJSON.h"
 #include <stdio.h>
@@ -12,8 +13,9 @@ static const char *now_key(const char *k, const HomeSlot *out, int n, const Cata
   for (int i = 0; i < n; i++) if (out[i].kind == 3 && defs[out[i].d].okey[0] && !strcmp(k + 2, defs[out[i].d].okey)) return out[i].key;
   return k; }
 int home_slots(HomeSlot *out, int max, const CatalogDef *defs, int nd, int band) {
-  static const char *const SK[4] = { "cw", "up", "fy", "live" }, *const ST[4] = { "Continue Watching", "Upcoming episodes", "For you", "Live TV" }; static const int KD[4] = { 0, 1, 4, 2 }; int n = 0;
-  for (int i = 0; i < 4 && n < max; i++) { if (KD[i] == 2 && !band) continue; if (KD[i] == 4 && !SB_TASTE_ROW) continue; HomeSlot *h = &out[n++]; memset(h, 0, sizeof *h); snprintf(h->key, sizeof h->key, "%s", SK[i]); snprintf(h->title, sizeof h->title, "%s", ST[i]); h->kind = KD[i]; h->d = -1; }
+  static const char *const SK[6] = { "cw", "can", "new", "up", "fy", "live" }, *const ST[6] = { "Continue Watching", "Now you can watch them", "New while you were away", "Upcoming episodes", "For you", "Live TV" }; static const int KD[6] = { 0, 7, 5, 1, 4, 2 }; int n = 0;
+  for (int i = 0; i < 6 && n < max; i++) { if (KD[i] == 2 && !band) continue; if (KD[i] == 4 && !SB_TASTE_ROW) continue; HomeSlot *h = &out[n++]; memset(h, 0, sizeof *h); snprintf(h->key, sizeof h->key, "%s", SK[i]); snprintf(h->title, sizeof h->title, "%s", ST[i]); h->kind = KD[i]; h->d = -1; }
+  for (int i = 0; i < lists_n() && n < max; i++) { HomeSlot *h = &out[n++]; memset(h, 0, sizeof *h); snprintf(h->key, sizeof h->key, "l:%s", lists_id(i)); snprintf(h->title, sizeof h->title, "%s", lists_name(i)); h->kind = 6; h->d = i; }
   for (int d = 0; d < nd && n < max; d++) { if (band && live_type(defs[d].type)) continue; HomeSlot *h = &out[n++]; memset(h, 0, sizeof *h);
     snprintf(h->key, sizeof h->key, "c:%.76s", defs[d].key[0] ? defs[d].key : defs[d].url); snprintf(h->title, sizeof h->title, "%s", defs[d].title); h->kind = 3; h->d = d; }
   cJSON *lay = cJSON_Parse(store_get("homeLayout", "")); cJSON *o = cJSON_GetObjectItemCaseSensitive(lay, "o"), *hd = cJSON_GetObjectItemCaseSensitive(lay, "h"), *e; int moved = 0;

@@ -12,6 +12,7 @@
 #ifndef SB_PROFILES_H
 #define SB_PROFILES_H
 #include "cJSON.h"
+#include "core/profpics.h"
 
 #define PROF_MAX 5          /* profiles on an account, main included */
 #define PROF_NAME_MAX 8     /* a name: 1 to 8 characters (it shows whole in the clock's glass and under every face) */
@@ -21,6 +22,7 @@
 typedef struct {
   char id[12], name[64], by[12];  /* name: up to PROF_NAME_MAX characters */
   unsigned seed; int pal;        /* the face: drawn from these (ui/face.c) */
+  char pic[512]; int anim; FaceFrame fr;       /* a picture instead (ui/facepic.c): its address, "" none; anim: a GIF. An older app draws the face */
   char pin[80];                  /* "salt$hash" (hex), "" when not locked */
   int ord, del, kids;            /* del: a deleted one (a tombstone, kept so a stale device cannot bring it back) */
   long long r;                   /* revision: a counter, never wall time */
@@ -47,10 +49,14 @@ int  profiles_add(const char *name, unsigned seed, int pal, char *outId, size_t 
 int  profiles_rename(const char *id, const char *name);
 void profiles_short(const char *in, char *out, size_t cap); /* a name cut to PROF_NAME_MAX characters (older, longer ones shown so) */
 int  profiles_set_face(const char *id, unsigned seed, int pal);
+int  profiles_set_pic(const char *id, const char *url, int anim); /* "": back to the drawn face; 0: not an address it takes */
+int  profiles_set_frame(const char *id, FaceFrame f);              /* how its picture sits in the circle (profpics.h; a new picture starts with none said) */
 int  profiles_set_pin(const char *id, const char *pin4);   /* pin4 NULL: unlocked */
 int  profiles_check_pin(const char *id, const char *pin4); /* 1 right (or not locked) */
 int  profiles_locked(const char *id);
 int  profiles_delete(const char *id);                      /* never main; the one in use: main takes over */
+int  profiles_set_kids(const char *id, int on);            /* a Kids profile: only titles for children (core/kids.h); never main */
+int  profiles_kids(const char *id);                        /* 1 a Kids profile */
 double profiles_pin_wait(void);  /* seconds the lock stays closed after five wrong codes (0: open); a wrong code counted with profiles_pin_wrong */
 void profiles_pin_wrong(void);
 void profiles_pin_right(void);

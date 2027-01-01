@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: the TV functions, on Windows
+
+*From [`TeoVecioITA/tizen`](https://github.com/TeoVecioITA/tizen); the list and the credits are in the README.*
+
+- The sound's delay is libmpv's own, at once, for every format (the TV has to send the file through its converter)
+- Home's trailer grows to the whole screen frame by frame (not with `gpu-next`, whose picture has a window of its own: one move, as before)
+- "Find a line" and a new list's name are typed on the keyboard; the new cards answer the mouse
+- Every push builds the app and runs both sides' tests on GitHub
+
 ## v2.2.2 — Direct3D 11 HDR Fix, Dolby Vision Profile 5 Fix & Safe Fallback
 
 *Fixes the three bugs reported in [Issue #1](https://github.com/nandanch19101-byte/Stremio-origin-win11/issues/1) by [@TeoVecioITA](https://github.com/TeoVecioITA).*

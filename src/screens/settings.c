@@ -3,12 +3,15 @@
    the end), the focused category's settings on a see-through panel beside them; one accent highlight glides from
    row to row; switches flip with OK, choices drill in (the settings slide out to the left, the choices come in
    from the right); the accent blobs drift behind (app.c, shared with Search); a key-hint bar at the bottom. */
+#include "screens/recap.h"
 #include "screens/settings.h"
 #include "screens/whos.h"
 #include "core/profiles.h"
 #include "ui/face.h"
+#include "ui/facepic.h"
 #include "screens/homeedit.h"
 #include "screens/pstudio.h"
+#include "screens/still.h"
 #include "screens/board.h"
 #include "platform/plat.h"
 #include "core/prevspike.h"
@@ -19,6 +22,8 @@
 #include "core/trakt.h"
 #include "core/keys.h"
 #include "core/i18n.h"
+#include "screens/yearcard.h"
+#include "core/trlang.h"
 #include "core/store.h"
 #include "core/p2p.h"
 #include "core/json.h"
@@ -66,7 +71,7 @@ typedef struct { const char *g, *lb, *ic, *ds; const char *prev; Setting *opts; 
 static const Opt OO[] = { { "true", "On" }, { "false", "Off" } };
 static const Opt PWO[] = { { "false", "Off" }, { "50", "50%" }, { "60", "60%" }, { "70", "70%" }, { "80", "80%" }, { "90", "90%" }, { "100", "100%" } }; /* (previews before playing: how much of the film first) */
 static const Opt UIVOL[] = { { "5", "5%" }, { "10", "10%" }, { "15", "15%" }, { "20", "20%" }, { "25", "25%" }, { "30", "30%" }, { "35", "35%" }, { "40", "40%" } }; /* (interface sounds: fine steps, never loud) */
-static const Opt SVOL[] = { { "10", "10%" }, { "20", "20%" }, { "30", "30%" }, { "40", "40%" }, { "50", "50%" }, { "60", "60%" }, { "70", "70%" }, { "80", "80%" }, { "90", "90%" }, { "100", "100%" } };
+static const Opt SVOL[] = { { "0", "Muted" }, { "10", "10%" }, { "20", "20%" }, { "30", "30%" }, { "40", "40%" }, { "50", "50%" }, { "60", "60%" }, { "70", "70%" }, { "80", "80%" }, { "90", "90%" }, { "100", "100%" } };
 static const Opt LANG_OPTS[] = { { "", "Off" }, { "eng", "English" }, { "ara", "Arabic" }, { "fre", "French" }, { "spa", "Spanish" }, { "spl", "Spanish (LA)" }, { "ger", "German" }, { "ita", "Italian" }, { "por", "Portuguese" }, { "pob", "Portuguese (BR)" }, { "rus", "Russian" }, { "tur", "Turkish" }, { "pol", "Polish" }, { "dut", "Dutch" }, { "gre", "Greek" }, { "rum", "Romanian" }, { "swe", "Swedish" }, { "heb", "Hebrew" }, { "hin", "Hindi" }, { "jpn", "Japanese" }, { "kor", "Korean" }, { "chi", "Chinese" }, { "zht", "Chinese (traditional)" },
   /* every other language the subtitles know, by name */
   { "alb", "Albanian" }, { "arm", "Armenian" }, { "baq", "Basque" }, { "ben", "Bengali" }, { "bos", "Bosnian" }, { "bul", "Bulgarian" }, { "cat", "Catalan" }, { "hrv", "Croatian" }, { "cze", "Czech" }, { "dan", "Danish" }, { "est", "Estonian" }, { "fin", "Finnish" },
@@ -97,8 +102,10 @@ static const Opt ACCENT_OPTS[] = { { "logo", "From the logo" }, { "adaptive", "F
 static const Opt IMGQ_OPTS[] = { { "standard", "Standard" }, { "high", "High" }, { "original", "Original" } };
 static const Opt TRP[] = { { "bg", "Behind Home" }, { "card", "In the poster" } };
 /* Appearance's keys, their choices and defaults: the one list Settings and the Appearance studio on Home (screens/board.c) both read */
-static const struct { const char *k; const Opt *o; int n; const char *d; } LOOK[] = { { "accent", ACCENT_OPTS, 20, "logo" }, { "ssDelay", SS_OPTS, 5, "5" }, { "clockFormat", CLOCKO, 2, "24" },
-  { "spoilers", SPOILO, 3, "off" }, { "bgTrailer", OO, 2, "true" }, { "trailerPlace", TRP, 2, "bg" }, { "bgTrailerVol", SVOL, 10, "70" },
+static const Opt TOPB[] = { { "words", "Words only" }, { "icons", "Icons only" }, { "both", "Icons and words" } };
+static const Opt PLTO[] = { { "corner", "Logo in the corner" }, { "play", "Animated logo" }, { "none", "Picture only" } };
+static const struct { const char *k; const Opt *o; int n; const char *d; } LOOK[] = { { "accent", ACCENT_OPTS, 20, "logo" }, { "topBar", TOPB, 3, "words" }, { "platTiles", PLTO, 3, "corner" }, { "ssDelay", SS_OPTS, 5, "5" }, { "clockFormat", CLOCKO, 2, "24" },
+  { "spoilers", SPOILO, 3, "off" }, { "bgTrailer", OO, 2, "true" }, { "trailerPlace", TRP, 2, "bg" }, { "bgTrailerVol", SVOL, 11, "70" },
 #ifdef SB_WIN
   { "imageQuality", IMGQ_OPTS, 3, "high" }
 #else
@@ -118,8 +125,8 @@ int settings_player_choices(const char *k, const char **v, const char **lb, int 
 static int lookList, openLookList; /* Appearance as the plain list (else two rows: Home Studio, All options as a list) */
 #define NCAT 13
 #define MAXROWS 48
-static Setting profS[PROF_MAX + 2]; /* Profiles: each one (its editor), Add, Ask at start (screens/whos.c) */
-static Setting lookAcc, lookB[5], playBase[25], playS[22], dlS[6], audBase[8], audS[8], lookS[11], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
+static Setting profS[PROF_MAX + 4]; /* Profiles: each one (its editor), Add, Ask at start, its year, its copy (screens/whos.c) */
+static Setting lookAcc, lookB[7], playBase[31], playS[36], dlS[6], audBase[8], audS[8], lookS[14], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10], trLang[3], trS[6];
 static Cat cats[NCAT]; static int ncat;
 static int cat_of(const Setting *opts) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) return i; return -1; } /* a page by its rows (its place moves as pages come and go) */ /* (Keys leaves when this build carries every key) */
 
@@ -174,16 +181,23 @@ static int addon_opts(void) {
    Trakt (ratings, their spread, people's comments); Language points here */
 static int tmdbOn, traktOn;
 /* Language's page is the list itself: every language a row in its own words (Auto with the TV's), the one in use
-   ticked, OK on one switches to it (the app redrawn in it, in the same place); Titles and descriptions last when the
-   build has no TMDB key of its own */
+   ticked, OK on one switches to it (the app redrawn in it, on that language's row). Above them what TMDB translates:
+   titles and posters, a switch each (in English there is nothing to translate); no key: where to add one */
 static int lang_opts(void) {
   tmdbOn = tmdb_has_key(); int n = 0;
+  if (tmdbOn && strcmp(i18n_lang(), "en")) {
+    set_s(&langS[n++], "tmdbTitles", "Translated titles", "Films, series and episodes named in the app\xe2\x80\x99s language. Off: as your addons name them", OO, 2, "true");
+    set_s(&langS[n++], "tmdbPosters", "Translated posters", "In the app\xe2\x80\x99s language, where there is one. Off: your addons\xe2\x80\x99 own", OO, 2, "true"); }
+  if (!tmdb_builtin()) set_act(&langS[n++], "__keys", "Titles and descriptions", tmdbOn ? "In the app\xe2\x80\x99s language, from TMDB (under Keys)" : "Only in English. Add a TMDB key under Keys");
   for (int i = 0; i < langOpt.nopts && n < 42; i++) { Setting *s = &langS[n++]; char k[24], lb[96]; snprintf(k, sizeof k, "__lang:%s", langOpt.opts[i].v);
     if (!strcmp(langOpt.opts[i].v, "auto")) snprintf(lb, sizeof lb, "%s", T1("Auto ({lang})", "lang", i18n_lang_name(i18n_tv_lang()))); else snprintf(lb, sizeof lb, "%s", langOpt.opts[i].lb);
     set_act(s, k, lb, ""); s->raw = 1; }
-  if (!tmdb_builtin()) set_act(&langS[n++], "__keys", "Titles and descriptions", tmdbOn ? "In the app\xe2\x80\x99s language, from TMDB (under Keys)" : "Only in English. Add a TMDB key under Keys");
   return n;
 }
+/* the rows above the languages come and go with the language: the focus stays on the one chosen */
+static int lang_row(int c, int i) { if (c < 0 || c >= ncat || cats[c].opts != langS) return i; const char *v = store_get("uiLang", "auto");
+  for (int j = 0; j < cats[c].n; j++) if (!strncmp(langS[j].k, "__lang:", 7) && !strcmp(langS[j].k + 7, v)) return j;
+  return i < cats[c].n ? i : cats[c].n - 1; }
 static int keys_opts(void) {
   int n = 0; tmdbOn = tmdb_has_key(); traktOn = trakt_has_key();
   if (!tmdb_builtin()) set_act(&keyS[n++], "__tmdb", "Titles and descriptions", tmdbOn ? "In the app\xe2\x80\x99s language, from TMDB. OK to change the key" : "Only in English. OK to add a TMDB key from your phone");
@@ -239,6 +253,7 @@ static int prof_opts(void) { int n = 0;
   for (int i = 0; i < profiles_count(); i++) { const Profile *p = profiles_at(i); char k[40]; snprintf(k, sizeof k, "__prof:%s", p->id); set_act(&profS[n], k, p->name[0] ? p->name : "\xe2\x80\xa2", ""); profS[n].raw = 1; n++; }
   if (profiles_count() < PROF_MAX) set_act(&profS[n++], "__profAdd", "Add", "");
   if (profiles_on()) set_s(&profS[n++], "__profAsk", "Ask at start", "", OO, 2, "true");
+  set_act(&profS[n++], "__year", "Your year", "Hours, films, genres and faces of this profile"); set_act(&profS[n++], "__backup", "Copy of this profile", "Saved on your phone, and put back after installing the app again");
   return n; }
 static int about_opts(void) {
   int n = 0; const char *av = update_avail(); int st = update_state(); aboutSeen = update_serial();
@@ -265,7 +280,7 @@ static void ts_row(void) { const char *v = store_get("torrentServer", ""); set_a
 static void ts_closed(void *ud) { (void)ud; play_layout(); S.dirty = 1; }
 static void play_layout(void) {
   int on = strcmp(store_get("bgTrailer", "true"), "false") != 0, n = 0;
-  playS[n++] = playBase[4]; if (best_on()) playS[n++] = playBase[16]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (I use debrid & Play from Home: under the best stream) */ playS[n++] = playBase[17]; playS[n++] = playBase[1]; /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
+  playS[n++] = playBase[4]; if (best_on()) playS[n++] = playBase[16]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (I use debrid & Play from Home: under the best stream) */ playS[n++] = playBase[17]; playS[n++] = playBase[1]; if (strcmp(store_get("bingeWatch", "true"), "false")) playS[n++] = playBase[25]; /* (when it asks: under the switch it belongs to) */ playS[n++] = playBase[30]; playS[n++] = playBase[29]; /* (what you have watched: here too, Appearance can be closed behind Home Studio) */ for (int i = 26; i < 29; i++) playS[n++] = playBase[i]; /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
   playS[n++] = playBase[13]; /* torrents: how they connect, where they download, then their USB cache, last */
   ts_row(); playS[n++] = playBase[14];
 #ifdef SB_WIN
@@ -280,11 +295,12 @@ static void play_layout(void) {
   iUsb = n; playS[n++] = playBase[5]; /* the USB cache, last */
   set_count(playS, n);
   if (home_edit_available() && !lookList) { /* two rows: the studio on Home (at its far end: Press [yellow] on Home), and every setting as a list (screen readers, an empty Home, a remote without colour keys) */
-    n = 0; set_act(&lookS[n++], "__homeEdit", home_rows_only() ? "Arrange rows" : "Home Studio", home_rows_only() ? "" : "Change how Home looks, on Home itself"); set_act(&lookS[n++], "__lookList", "All options as a list", "");
+    n = 0; set_act(&lookS[n++], "__homeEdit", home_rows_only() ? "Arrange rows" : "Home Studio", home_rows_only() ? "" : "Change how Home looks, on Home itself"); set_act(&lookS[n++], "__lookList", "All options as a list", ""); lookS[n++] = playBase[29];
     for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = NULL; set_count(lookS, n); }
-  else { n = 1; lookS[0] = lookAcc; lookS[n++] = lookB[4]; for (int i = 0; i < 3; i++) lookS[n++] = lookB[i];
+  else { n = 1; lookS[0] = lookAcc; lookS[n++] = lookB[5]; lookS[n++] = lookB[6]; lookS[n++] = lookB[4]; for (int i = 0; i < 3; i++) lookS[n++] = lookB[i]; lookS[n++] = playBase[29];
     lookS[n++] = playBase[3]; if (on) { if (!home_rows_only()) lookS[n++] = lookB[3]; lookS[n++] = playBase[6]; } /* (Where: the LG face's own; a rows-only face's trailer plays behind Home) */ /* (where they play and their volume, right under them while they are on) */
     for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = "look"; set_count(lookS, n); }
+  n = 0; trS[n++] = playBase[3]; if (on) { trS[n++] = playBase[6]; if (!home_rows_only()) trS[n++] = lookB[3]; } for (int i = 0; i < 3; i++) trS[n++] = trLang[i]; set_count(trS, n); /* Trailers: on Home, how loud and where while they are on, then their language (the title page's too) */
   set_count(traktS, trakt_opts());
   set_count(supS, about_opts());
   { int an = 0;
@@ -309,6 +325,12 @@ static void caps_known(const TvCaps *c, void *ud) { (void)c; (void)ud; play_layo
 static void build(void) {
   set_s(&playBase[0], "seekStep", "Seek step", "How far Left / Right jumps in the player", SEEK, 5, "10");
   set_s(&playBase[1], "bingeWatch", "Auto-play next episode", "When an episode ends, the next one starts", OO, 2, "true");
+  { static const Opt SO[] = { { "0", "Never" }, { "2", "After 2 episodes" }, { "3", "After 3 episodes" }, { "4", "After 4 episodes" }, { "6", "After 6 episodes" } }; set_s(&playBase[25], "stillAsk", "Ask if you are still watching", "When episodes start by themselves and nobody touches the remote", SO, 5, STILL_DEF); playBase[25].sub = 1; }
+  { static const Opt RC[] = { { "0", "Never" }, { "7", "After a week" }, { "14", "After 2 weeks" }, { "30", "After a month" } }; set_s(&playBase[26], "recapAfter", "Where were we?", "Taking up a series again after a while, the story so far before the episode starts", RC, 4, RECAP_DEF); }
+  set_s(&playBase[27], "resumeBack", "Resume a little earlier", "A few seconds before where you stopped, more of them the longer ago it was", OO, 2, "true");
+  set_s(&playBase[28], "slowSource", "Offer another source", "When a film keeps stopping to load and your connection is not to blame", OO, 2, "true");
+  set_s(&playBase[29], "hideWatched", "Hide what you have watched", "On Home and in Discover. Continue Watching, the Library and your lists stay as they are", OO, 2, "false");
+  set_s(&playBase[30], "skipFiller", "Skip filler episodes", "Anime: the next episode is the next one of the story. List by AniFillerPedia", OO, 2, "false");
   { set_s(&playBase[12], "nextCard", "Next episode card", "Compact: a smaller picture and no summary, more of the film shows", NC, 2, "large"); }
   { static const Opt TC[] = { { "auto", "Automatic" }, { "tcp", "TCP only" } }; set_s(&playBase[13], "p2pTcpOnly", "Torrent connections", "TCP only can help on mobile (4G / 5G) routers; a torrent may find fewer peers", TC, 2, "auto"); }
   set_s(&playBase[9], "showChapters", "Chapters", "", OO, 2, "true");
@@ -344,7 +366,7 @@ static void build(void) {
   }
 #endif
   set_s(&playBase[7], "dv7Convert", "Dolby Vision for Blu-ray copies", "Their picture is converted on this TV so it shows in Dolby Vision, not HDR10", OO, 2, "true");
-  set_s(&playBase[6], "bgTrailerVol", "Volume", "The sound comes up softly to this level", SVOL, 10, look_def("bgTrailerVol")); playBase[6].sub = 1; /* (shown right under the trailers while they are on: play_layout; drawn as theirs, set in) */
+  set_s(&playBase[6], "bgTrailerVol", "Volume", "The sound comes up softly to this level", SVOL, 11, look_def("bgTrailerVol")); playBase[6].sub = 1; /* (shown right under the trailers while they are on: play_layout; drawn as theirs, set in) */
   usb_row();
   /* the subtitle languages, beside the audio one (how subtitles look: Player Studio) */
   set_s(&audBase[1], "subsLang", "Default subtitles", "Chosen by itself when a film starts", LANG_OPTS, NLANGOPTS, "eng");
@@ -365,9 +387,17 @@ static void build(void) {
   set_s(&audBase[5], "uiSoundVol", "Interface sound level", "Of the TV\xe2\x80\x99s volume", UIVOL, 8, "10"); audBase[5].sub = 1; /* (under the sounds, while they are on: play_layout) */
   set_s(&lookAcc, "accent", "Accent colour", "Dynamic: the colours of the title you open", ACCENT_OPTS, 20, look_def("accent")); /* first, right under its picture */
   set_s(&lookB[4], "imageQuality", "Image quality", "Standard saves bandwidth; High loads sharp HD posters and stills; Original fetches full-size art", IMGQ_OPTS, 3, look_def("imageQuality"));
+  set_s(&lookB[5], "topBar", "Top bar", "Discover, Home, Library, Calendar and Downloads: how they look at the top", TOPB, 3, look_def("topBar"));
+  set_s(&lookB[6], "platTiles", "Platforms in Discover", "The animated logo plays once each time you move onto a platform", PLTO, 3, look_def("platTiles"));
   set_s(&lookB[1], "clockFormat", "Clock", "24-hour or 12-hour time, everywhere the app shows it", CLOCKO, 2, look_def("clockFormat"));
   set_s(&lookB[2], "spoilers", "Spoilers", "", SPOILO, 3, look_def("spoilers")); /* the episodes not watched yet: their stills blurred, and their descriptions too if asked */
   set_s(&lookB[0], "ssDelay", "Screensaver", "After a while without a key, the titles of the moment fill the screen", SS_OPTS, 5, look_def("ssDelay"));
+  /* trailers: three languages in order (core/trailer.c); the app's own first by default */
+  { static Opt TL[2][NLANGOPTS + 2]; static int nt[2]; if (!nt[0]) for (int k = 0; k < 2; k++) { int m = 0; if (k) TL[k][m++] = (Opt){ "none", "None" }; else TL[k][m++] = (Opt){ "auto", "App language" }; TL[k][m++] = (Opt){ TRL_ORIG, "Original" };
+      for (int i = 1; i < NLANGOPTS; i++) if (trl_lang(LANG_OPTS[i].v)) TL[k][m++] = LANG_OPTS[i]; nt[k] = m; }
+    set_s(&trLang[0], "trailerLang1", "Trailer language", "Trailers dubbed in it play when there are any", TL[0], nt[0], "auto");
+    set_s(&trLang[1], "trailerLang2", "Second choice", "When there is none in the first", TL[1], nt[1], "eng"); trLang[1].sub = 1;
+    set_s(&trLang[2], "trailerLang3", "Third choice", "When there is none in the second either", TL[1], nt[1], TRL_ORIG); trLang[2].sub = 1; }
   /* language names are shown in their own language, never translated */
   set_s(&langOpt, "uiLang", "Language", "The app restarts in the new language", NULL, 0, "auto");
   { Setting *s = &langOpt; int n = 0; s->dyn[n].v = "auto"; s->dyn[n].lb = "Auto"; n++; s->dyn[n].v = "en"; s->dyn[n].lb = "English"; n++;
@@ -386,6 +416,7 @@ static void build(void) {
     { "General", "Player Studio", "ps_picture", "", "pdemo", NULL, 0, 0, 1 }, /* (the tab itself opens it; its page, the studio playing) */
     { "General", "Audio and subtitles", "set_aud", "Audio and subtitle languages, DTS, interface sounds", NULL, audS, 6, 0 }, /* (how subtitles look: Player Studio) */
     { "General", "Appearance", "set_look", "Accent colour, image quality, screensaver, clock, trailers", "look", lookS, 6, 0 }, /* (only where Home cannot be customised whole: Home Studio holds all of it) */
+    { "General", "Appearance", "set_look", "Accent colour, screensaver, clock, trailers", "look", lookS, 6, 0 }, /* (only where Home cannot be customised whole: Home Studio holds all of it) */
     { "Account and system", "Language", "set_lang", "The language of the app", NULL, langS, nl, 0 },
     { "Account and system", "Profiles", "wn_people", "", NULL, profS, prof_opts(), 0 },
     { "Account and system", "Addons", "set_addon", "", NULL, addonS, na, 0 },
@@ -451,7 +482,7 @@ int settings_apply_pref(const char *k, const char *v) {
   if (!strcmp(store_get(k, ""), v)) return 0;
   if (!strcmp(k, "autoBest") && !strcmp(v, "true") && !best_on()) { if (!best_speed_busy()) { best_caps_probe(NULL, NULL); best_speed_run(on_speed, NULL); } return 1; } /* (on only once this TV's line is measured, as here) */
   if (!strcmp(k, "uiLang")) { store_set("uiLang", v); i18n_init(plat_asset_dir(), v); text_set_rtl(i18n_rtl()); text_gc(); board_invalidate(); /* the whole app in the phone's language, at once */
-    if (SCR == SCR_SET) { int c = S.cat, i = S.idx, z = S.zone; enter(NULL); S.cat = c; S.idx = i; S.zone = z == 2 ? 1 : z; show_cat(c, 0); S.enterAt = app_now() - 10; } return 1; }
+    if (SCR == SCR_SET) { int c = S.cat, i = S.idx, z = S.zone; enter(NULL); S.cat = c; S.idx = lang_row(c, i); S.zone = z == 2 ? 1 : z; show_cat(c, 0); S.enterAt = app_now() - 10; } return 1; }
   store_set(k, v); S.dirty = 1;
 #ifdef SB_WIN
   if (!strcmp(k, "winHwdec") || !strcmp(k, "winDvMode") || !strcmp(k, "winRenderMode") ||
@@ -462,7 +493,7 @@ int settings_apply_pref(const char *k, const char *v) {
 #endif
   if (!strcmp(k, "bingeWatch")) store_set("enableNextVideo", v);
   if (!strcmp(k, "p2pTcpOnly")) p2p_connections_changed();
-  if (!strcmp(k, "bgTrailer") || !strcmp(k, "seekPreviews") || !strcmp(k, "uiSound") || !strcmp(k, "showFormatHudOnStart")) play_layout();
+  if (!strcmp(k, "bgTrailer") || !strcmp(k, "bingeWatch") || !strcmp(k, "seekPreviews") || !strcmp(k, "uiSound") || !strcmp(k, "showFormatHudOnStart")) play_layout();
   if (!strcmp(k, "playFromHome")) board_invalidate();
   if (!strcmp(k, "accent")) accent_apply();
   if (!strcmp(k, "imageQuality")) { sb_img_quality_apply(); board_invalidate(); }
@@ -484,7 +515,7 @@ static void set_val(Setting *o, const char *v, int dir) {
   if (strcmp(store_get(o->k, o->d ? o->d : ""), v)) { sound_play(SND_TOGGLE); orbs_pulse(ORB_DONE, is_switch(o) ? 0.45f : 0.3f); } /* a switch or a choice: its own tone, and the glows feel it */
   if (!strcmp(o->k, "autoBest") && !strcmp(v, "true") && !best_on()) { if (!best_speed_busy()) { best_caps_probe(NULL, NULL); best_speed_run(on_speed, NULL); } return; }
   if (!strcmp(o->k, "uiLang")) { if (strcmp(v, store_get("uiLang", "auto"))) { store_set("uiLang", v); i18n_init(plat_asset_dir(), v); text_set_rtl(i18n_rtl()); text_gc(); board_invalidate();
-      int c = S.cat, i = S.idx, z = S.zone; enter(NULL); S.cat = c; S.idx = i; S.zone = z == 2 ? 1 : z; show_cat(c, 0); S.enterAt = app_now() - 10; } return; } /* the same place, in the new language */
+      int c = S.cat, i = S.idx, z = S.zone; enter(NULL); S.cat = c; S.idx = lang_row(c, i); S.zone = z == 2 ? 1 : z; show_cat(c, 0); S.enterAt = app_now() - 10; } return; } /* the same place, in the new language */
   store_set(o->k, v); S.dirty = 1;
 #ifdef SB_WIN
   if (!strcmp(o->k, "winHwdec") || !strcmp(o->k, "winDvMode") || !strcmp(o->k, "winRenderMode") ||
@@ -494,8 +525,9 @@ static void set_val(Setting *o, const char *v, int dir) {
   }
 #endif
   if (!strcmp(o->k, "defaultAudioTrack")) store_set("enableDefaultAudioTrack", strcmp(v, "orig") ? "true" : "false"); /* (a language: picked by itself; Original: the film's own. Kept for the phone's remote and older builds) */
+  if (!strcmp(o->k, "hideWatched")) { extern void board_addons_changed(void); board_addons_changed(); } /* (Home and Discover made again) */
   if (!strcmp(o->k, "playFromHome")) board_invalidate(); /* (Home's buttons come and go with it) */
-  if (!strcmp(o->k, "bgTrailer") || !strcmp(o->k, "seekPreviews") || !strcmp(o->k, "uiSound") || !strcmp(o->k, "showFormatHudOnStart")) play_layout(); /* its volume row comes and goes with it, right under it */
+  if (!strcmp(o->k, "bgTrailer") || !strcmp(o->k, "bingeWatch") || !strcmp(o->k, "seekPreviews") || !strcmp(o->k, "uiSound") || !strcmp(o->k, "showFormatHudOnStart")) play_layout(); /* its volume row comes and goes with it, right under it */
   if (!strcmp(o->k, "traktRows") || !strcmp(o->k, "traktMarks") || !strcmp(o->k, "traktCw")) board_invalidate(); /* Trakt's rows come and go on Home */
   if (!strncmp(o->k, "adOn_", 5)) { extern void board_addons_changed(void); board_addons_changed(); int ac = cat_of(addonS); if (ac >= 0) cats[ac].n = addon_opts(); return; } /* an addon on/off here: rows, metadata and streams follow */
   if (!strcmp(o->k, "bingeWatch")) store_set("enableNextVideo", v);
@@ -685,6 +717,8 @@ static int key(int k) {
       if (!strcmp(op->k, "__dlDefault")) { char defD[600]; dl_default_dir(defD, sizeof defD); if (dl_set_dir(defD)) { snprintf(dlS[1].ds, sizeof dlS[1].ds, "%s", defD); toast("Downloads will be saved in the installed folder", 2600, NULL); S.dirty = 1; } return 1; }
       if (!strncmp(op->k, "__prof:", 7)) { int i = (int)(op - cat->opts); if (i >= 0 && i < PROF_MAX + 2 && pcFd[i] > 0) whos_edit_from(op->k + 7, pcFx[i], pcFy[i], pcFd[i]); else whos_edit(op->k + 7); return 1; }
       if (!strcmp(op->k, "__profAdd")) { whos_edit(NULL); return 1; }
+      if (!strcmp(op->k, "__year")) { yearcard_open(); return 1; }
+      if (!strcmp(op->k, "__backup")) { qrcard_show_backup(); return 1; }
       if (!strcmp(op->k, "__lookList")) { lookList = 1; play_layout(); S.idx = 0; S.dirty = 1; return 1; } /* the plain list, in place (Back: the two rows again) */
       if (!strcmp(op->k, "__pstudio")) { pstudio_open(PSTUDIO_SUBS); return 1; } /* over Settings, on this page's stop; closing: this row again */
       if (!strcmp(op->k, "__homeEdit")) { resumeAt.on = 1; resumeAt.cat = S.cat; resumeAt.idx = S.idx; homeedit_open_home(); return 1; }
@@ -1105,7 +1139,7 @@ static void draw_pcard(const Setting *o, int i, float x, float y, float w, float
   if (k > 0.01f) { gfx_opacity_push(k); gfx_rrect_v(x, y, w, h, 26, col_alpha(g, 0.42f), col_alpha(g, 0.14f)); gfx_ring(x, y, w, h, 26, 2, col_alpha(col_mix(g, 0xffffffffu, 0.35f), 0.9f)); gfx_opacity_pop(); }
   if (p) { int on = !strcmp(p->id, profiles_active());
     if (on) gfx_ring_out(cx - fd / 2 - 6, fy - fd / 2 - 6, fd + 12, fd + 12, fd / 2 + 6, 3, col_alpha(col_mix(g, 0xffffffffu, 0.25f), 0.95f)); /* (the one in use: a ring in its colour) */
-    gfx_shadow(cx - fd / 2, fy - fd / 2 + 10, fd, fd, fd / 2, 28, BLACK_A(70)); face_draw(p->seed, p->pal, cx, fy, fd, NULL, 1);
+    gfx_shadow(cx - fd / 2, fy - fd / 2 + 10, fd, fd, fd / 2, 28, BLACK_A(70)); facepic_of(p, cx, fy, fd, NULL, 1);
     if (i < PROF_MAX + 2) { float ax = cx - fd / 2, ay = fy, bx = cx + fd / 2, by = fy; gfx_xform_point(&ax, &ay); gfx_xform_point(&bx, &by); float g = gfx_scale(); pcFx[i] = (ax + bx) / 2 / g; pcFy[i] = ay / g; pcFd[i] = fabsf(bx - ax) / g; }
     if (profiles_locked(p->id)) { float bx = cx + fd * 0.36f, by = fy + fd * 0.36f; gfx_circle(bx, by, 19, RGBA(30, 27, 40, 235)); icon_draw("pf_lock", bx - 12, by - 12, 24, WHITE_A(230)); } /* (locked: a small lock on the face's corner) */
     char nm[64]; profiles_short(o->lb, nm, sizeof nm); text_draw(nm, cx, y + 30 + fd + 22, 30, k > 0.5f ? 700 : 600, col_mix(WHITE_A(200), WHITE_A(255), k), 0, w - 28, ALIGN_CENTER); }

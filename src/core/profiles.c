@@ -2,6 +2,7 @@
    profile exists: { "acct", "ctr", "active", "ask", "list":[records] }. Each extra profile's own keys live in
    profile-<pacct>-<id>.json beside it, read only while it is in use. */
 #include "core/profiles.h"
+#include "core/profpics.h"
 #include "core/store.h"
 #include "platform/plat.h"
 #include "sha256.h"
@@ -32,9 +33,13 @@ static int rnd(unsigned char *b, size_t n) { return sb_random(b, n); } /* (the s
 static void rec_from(Profile *p, const cJSON *o) { memset(p, 0, sizeof *p);
   snprintf(p->id, sizeof p->id, "%s", pjs(o, "id", "")); snprintf(p->name, sizeof p->name, "%s", pjs(o, "name", "")); snprintf(p->by, sizeof p->by, "%s", pjs(o, "by", ""));
   const cJSON *f = cJSON_GetObjectItemCaseSensitive(o, "face"); p->seed = (unsigned)pjn(f, "s", 0); p->pal = (int)pjn(f, "p", 0);
+  { const char *u = pjs(f, "u", ""); if (pic_url_ok(u)) { snprintf(p->pic, sizeof p->pic, "%s", u); p->anim = pjn(f, "a", 0) != 0;
+    const cJSON *c = cJSON_GetObjectItemCaseSensitive(f, "c"), *x = cJSON_GetArrayItem(c, 0), *y = cJSON_GetArrayItem(c, 1), *z = cJSON_GetArrayItem(c, 2); if (cJSON_IsNumber(x) && cJSON_IsNumber(y) && cJSON_IsNumber(z)) p->fr = pf_make(x->valuedouble / 1000, y->valuedouble / 1000, z->valuedouble / 100); } }
   snprintf(p->pin, sizeof p->pin, "%s", pjs(o, "pin", "")); p->ord = (int)pjn(o, "ord", 0); p->del = (int)pjn(o, "del", 0); p->kids = (int)pjn(o, "kids", 0); p->r = (long long)pjn(o, "r", 0); }
 static cJSON *rec_json(const Profile *p) { cJSON *o = cJSON_CreateObject(); cJSON_AddStringToObject(o, "id", p->id); cJSON_AddStringToObject(o, "name", p->name);
   cJSON *f = cJSON_AddObjectToObject(o, "face"); cJSON_AddNumberToObject(f, "s", (double)p->seed); cJSON_AddNumberToObject(f, "p", p->pal);
+  if (p->pic[0]) { cJSON_AddStringToObject(f, "u", p->pic); if (p->anim) cJSON_AddNumberToObject(f, "a", 1);
+    if (p->fr.z > 0) { cJSON *c = cJSON_AddArrayToObject(f, "c"); cJSON_AddItemToArray(c, cJSON_CreateNumber(p->fr.x)); cJSON_AddItemToArray(c, cJSON_CreateNumber(p->fr.y)); cJSON_AddItemToArray(c, cJSON_CreateNumber(p->fr.z)); } }
   if (p->pin[0]) cJSON_AddStringToObject(o, "pin", p->pin); cJSON_AddNumberToObject(o, "ord", p->ord); cJSON_AddNumberToObject(o, "r", (double)p->r); cJSON_AddStringToObject(o, "by", p->by);
   if (p->del) cJSON_AddNumberToObject(o, "del", 1); if (p->kids) cJSON_AddNumberToObject(o, "kids", 1); return o; }
 static int ord_cmp(const void *a, const void *b) { const Profile *x = &pr[*(const int *)a], *y = &pr[*(const int *)b]; if (!strcmp(x->id, PROF_MAIN)) return -1; if (!strcmp(y->id, PROF_MAIN)) return 1; return x->ord != y->ord ? x->ord - y->ord : strcmp(x->id, y->id); }
@@ -104,7 +109,7 @@ int profiles_add(const char *name, unsigned seed, int pal, char *outId, size_t c
   snprintf(p.name, sizeof p.name, "%s", name); p.seed = seed; p.pal = ((pal % PROF_PALETTES) + PROF_PALETTES) % PROF_PALETTES; int mo = 0; for (int i = 0; i < npr; i++) if (pr[i].ord > mo) mo = pr[i].ord; p.ord = mo + 1; stamp(&p);
   /* its file: a copy of the preferences of the one in use (its language and subtitles right from the first second), an empty library */
   cJSON *t = cJSON_CreateObject(); const char *const *keys = NULL; (void)keys;
-  static const char *const PREFS[] = { "seekStep", "bingeWatch", "enableNextVideo", "nextCard", "showChapters", "seekPreviews", "seekPreviewsWait", "skipIntro", "aspectMode", "trailerPlace", "bgTrailer", "bgTrailerVol", "subsLang", "subsMode", "subtitleSize", "subsFont", "subsFontAr", "subsColor", "subsOutlineColor", "subsBgStyle", "subsBright", "subsPosPct", "subsPosition", "subsAssStyle", "defaultAudioTrack", "enableDefaultAudioTrack", "uiSound", "accent", "clockFormat", "spoilers", "ssDelay", "uiLang", "libSort", "homeLayout", "homeScale", "homeStyle", NULL };
+  static const char *const PREFS[] = { "seekStep", "bingeWatch", "enableNextVideo", "nextCard", "showChapters", "seekPreviews", "seekPreviewsWait", "skipIntro", "stillAsk", "recapAfter", "resumeBack", "slowSource", "hideWatched", "skipFiller", "sub2Lang", "aspectMode", "trailerPlace", "bgTrailer", "bgTrailerVol", "trailerLang1", "trailerLang2", "trailerLang3", "subsLang", "subsMode", "subtitleSize", "subsFont", "subsFontAr", "subsColor", "subsOutlineColor", "subsBgStyle", "subsBright", "subsPosPct", "subsPosition", "subsAssStyle", "defaultAudioTrack", "enableDefaultAudioTrack", "uiSound", "accent", "topBar", "platTiles", "clockFormat", "spoilers", "ssDelay", "uiLang", "tmdbTitles", "tmdbPosters", "libSort", "homeLayout", "homeScale", "homeStyle", NULL };
   for (int i = 0; PREFS[i]; i++) { const char *v = store_kept(PREFS[i], NULL); /* (never a value the studio only previews) */ if (v) cJSON_AddStringToObject(t, PREFS[i], v); }
   { const cJSON *e; cJSON_ArrayForEach(e, store_tree(0)) if (e->string && !strncmp(e->string, "adOn_", 5) && cJSON_IsString(e)) cJSON_AddStringToObject(t, e->string, e->valuestring); } /* (its addons on and off as its maker's) */
   cJSON_AddStringToObject(t, "adOnFrom", profiles_active()); /* (made with them: no taking main's later) */
@@ -113,6 +118,14 @@ int profiles_add(const char *name, unsigned seed, int pal, char *outId, size_t c
   pr[npr++] = p; save(); if (outId) snprintf(outId, cap, "%s", p.id); fprintf(stderr, "[profiles] added %s (%d now)\n", p.id, profiles_count()); return 1; }
 int profiles_rename(const char *id, const char *name) { Profile *p = rec(id); if (!p || p->del || !name_ok(name)) return 0; if (!strcmp(p->name, name)) return 1; snprintf(p->name, sizeof p->name, "%s", name); stamp(p); save(); return 1; }
 int profiles_set_face(const char *id, unsigned seed, int pal) { Profile *p = rec(id); if (!p || p->del) return 0; p->seed = seed; p->pal = ((pal % PROF_PALETTES) + PROF_PALETTES) % PROF_PALETTES; stamp(p); save(); return 1; }
+int profiles_set_pic(const char *id, const char *url, int anim) { Profile *p = rec(id); if (!p || p->del || (url && *url && !pic_url_ok(url))) return 0;
+  char u[sizeof p->pic]; memset(u, 0, sizeof u); if (url) snprintf(u, sizeof u, "%s", url); anim = u[0] && anim; if (!strcmp(u, p->pic) && p->anim == anim) return 1; /* (the whole room written: records are compared whole) */
+  if (strcmp(u, p->pic)) memset(&p->fr, 0, sizeof p->fr);
+  memcpy(p->pic, u, sizeof u); p->anim = anim; stamp(p); save(); return 1; }
+int profiles_set_frame(const char *id, FaceFrame f) { Profile *p = rec(id); if (!p || p->del || !p->pic[0]) return 0; if (f.z <= 0) memset(&f, 0, sizeof f); else if (pf_make(f.x / 1000.0, f.y / 1000.0, f.z / 100.0).z != f.z) return 0;
+  if (!memcmp(&f, &p->fr, sizeof f)) return 1; p->fr = f; stamp(p); save(); return 1; }
+int profiles_set_kids(const char *id, int on) { Profile *p = rec(id); if (!p || p->del || !strcmp(id, PROF_MAIN)) return 0; on = !!on; if (p->kids == on) return 1; p->kids = on; stamp(p); save(); fprintf(stderr, "[profiles] %s %s\n", id, on ? "kids" : "not kids"); return 1; }
+int profiles_kids(const char *id) { const Profile *p = profiles_get(id); return p && !p->del && p->kids && strcmp(id, PROF_MAIN); }
 int profiles_set_pin(const char *id, const char *pin4) { Profile *p = rec(id); if (!p || p->del) return 0;
   if (!pin4) p->pin[0] = 0; else { if (!pin_ok_form(pin4)) return 0; unsigned char b[6]; if (!rnd(b, 6)) return 0; char salt[16]; hexs(b, 6, salt); char h[40]; pin_hash(salt, pin4, h); snprintf(p->pin, sizeof p->pin, "%s$%s", salt, h); }
   stamp(p); save(); fprintf(stderr, "[profiles] %s %s\n", id, pin4 ? "locked" : "unlocked"); return 1; }

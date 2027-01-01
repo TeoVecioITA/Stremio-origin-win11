@@ -67,7 +67,7 @@ static char g_err[256];
 static char g_hdr[32];
 
 static float wx = 0, wy = 0, ww = SB_W, wh = SB_H;
-static int crop_on, cx, cy, cw, ch;
+static int crop_on; static float cx, cy, cw, ch; /* (to a fraction of a pixel: video_plane_step) */
 
 static float vol = 100.0f, volTo = 100.0f, volStep = 0.0f;
 static Uint32 lastPumpMs = 0;
@@ -77,6 +77,7 @@ static VidTrack g_audios[MAX_TRACKS], g_subs[MAX_TRACKS];
 static int g_n_audio, g_n_sub, g_audio_cur, g_sub_cur = -1;
 static int g_audio_ids[MAX_TRACKS], g_sub_ids[MAX_TRACKS];
 static double g_sub_delay;
+static double g_aud_delay; /* the sound moved against the picture, seconds (+ later) */
 
 /* ---- Property observation reply_userdata IDs ---- */
 enum {
@@ -363,6 +364,14 @@ static int parse_rgb_hex(const char *s, int *r, int *g, int *b) {
   *g = (int)((v >> 8) & 0xFF);
   *b = (int)(v & 0xFF);
   return 1;
+}
+
+/* the audio menu's Delay: libmpv moves the sound itself, at once (the TV has to send the file through its converter) */
+void video_win_audio_delay(double s) {
+  if (s == g_aud_delay) return;
+  g_aud_delay = s;
+  if (g_mpv) mpv_set_property_async(g_mpv, 0, "audio-delay", MPV_FORMAT_DOUBLE, &g_aud_delay);
+  fprintf(stderr, "[audio] delay %+.2f s\n", s);
 }
 
 void video_win_sub_style(double delaySec) {
@@ -829,6 +838,7 @@ static int init_mpv_backend_ex(int use_gpu_next, int force_gpu_api) {
 
   if (!g_vo_gpu_next) ensure_render_ctx();
   video_win_sub_style(g_sub_delay);
+  mpv_set_property_async(g_mpv, 0, "audio-delay", MPV_FORMAT_DOUBLE, &g_aud_delay);
   fprintf(stderr, "[video] libmpv initialized (vo=%s api=%s hwdec=%s hdr_display=%d)\n",
           g_vo_gpu_next ? "gpu-next" : "libmpv",
           g_vo_gpu_next ? (g_vo_gpu_api_active == HDRPIPE_GPU_VULKAN ? "vulkan" : "d3d11") : "angle",
@@ -1339,7 +1349,16 @@ void video_set_window(float x, float y, float w, float h) {
 }
 int video_set_crop(int sx, int sy, int sw, int sh, float dx, float dy, float dw, float dh) {
   wx = dx; wy = dy; ww = dw; wh = dh;
-  crop_on = 1; cx = sx; cy = sy; cw = sw; ch = sh;
+  crop_on = 1; cx = (float)sx; cy = (float)sy; cw = (float)sw; ch = (float)sh;
+  return 1;
+}
+/* Home's trailer growing to the whole screen and back (screens/player.c): the picture is a texture under the page, so
+   each frame takes its own step. In its own window (gpu-next) it can't: -1, one move as before */
+int video_plane_glide(int on) { (void)on; return video_partial_plane() ? 0 : -1; }
+int video_plane_pending(void) { return 0; }
+int video_plane_step(const float s[4], const float d[4]) {
+  wx = d[0]; wy = d[1]; ww = d[2]; wh = d[3];
+  crop_on = 1; cx = s[0]; cy = s[1]; cw = s[2]; ch = s[3];
   return 1;
 }
 void video_set_surface(int w, int h) {
@@ -1695,10 +1714,10 @@ static void frame_uv(float *u0, float *v0, float *u1, float *v1) {
   *u0 = 0.0f; *v0 = 0.0f; *u1 = 1.0f; *v1 = 1.0f;
   int vw = video_width(), vh = video_height();
   if (crop_on && vw > 0 && vh > 0) {
-    *u0 = (float)cx / vw;
-    *v0 = (float)cy / vh;
-    *u1 = (float)(cx + cw) / vw;
-    *v1 = (float)(cy + ch) / vh;
+    *u0 = cx / vw;
+    *v0 = cy / vh;
+    *u1 = (cx + cw) / vw;
+    *v1 = (cy + ch) / vh;
   }
 }
 

@@ -19,6 +19,7 @@ typedef struct {
   int ep; char epName[256];      /* an episode card on a title page: its menu offers the streams */
   int newEp; double airAt;       /* Continue Watching: new episodes out since it was watched; Upcoming: when it airs */
   int shape;                     /* the addon's posterShape: 0 poster (2:3), 1 landscape (16:9), 2 square (#116) */
+  int kg;                        /* for a Kids profile, from its genres (core/kids.h): 0 not known, 1 for children, 2 not */
 } Item;
 typedef struct { Item *items; int n; int total; /* total: the metas in the answer (a page may hold more than kept); -1: the source did not answer */ } ItemList;
 
@@ -172,4 +173,6 @@ int  sb_src_bad(const char *vid, const Stream *s);
 void sb_src_bad_add(const char *vid, const Stream *s);
 int  sb_src_bad_count(void);
 void sb_src_bad_clear(void);
+int  sb_disc_cat_ok(const cJSON *cat);                   /* a catalog Discover offers (titles, and nothing needed that is not chosen for it) */
+int  sb_disc_def_at(int ai, int ci, const char *genre, CatalogDef *d); /* a catalog by its places in the addon list and in the addon (0: gone, or its addon off) */
 #endif

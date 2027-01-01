@@ -1,6 +1,7 @@
 #include "platform/plat.h"
 #include "ui/img.h"
 #include "ui/resample.h"
+#include "core/profpics.h"
 #include <SDL2/SDL.h>
 #include "ui/gfx.h"
 #include "core/net.h"
@@ -20,7 +21,6 @@
 #define STBI_NO_HDR
 #define STBI_NO_PIC
 #define STBI_NO_PNM
-#define STBI_NO_GIF
 #include "stb_image.h"
 #include "ui/palette.h"
 #include "stb_image_write.h"
@@ -74,6 +74,9 @@ typedef struct Img {
   double askAt, evictAt, readyAt; int shown; int pfOnly; unsigned seq; int saveLater; /* readyAt: when its decode was done (an on-screen one may wait a moment for the ones before it) */ /* saveLater: its small copy is written once the decode slot is free (corners after) */ /* pfOnly: only a look-ahead asked for it so far (nothing draws it yet); seq: when it was last queued */             /* askAt: when it was first asked for (the wait until it shows is measured); evictAt: when it was last let go; shown: it has been on screen once (no fade again) */
   struct Img *next;
 } Img;
+/* a picture in a frame (img_get_framed): the frame is in its key, "400x400:4:2000|<x>,<y>,<z>|<address>" */
+static int frame_of_key(const Img *im, FaceFrame *f) { const char *b = strchr(im->url, '|'); int x, y, z; if (im->fit != 4 || !b || sscanf(b + 1, "%d,%d,%d|", &x, &y, &z) != 3 || z <= 0) return 0; f->x = (short)x; f->y = (short)y; f->z = (short)z; return 1; }
+static float frame_zoom(const Img *im) { FaceFrame f; return frame_of_key(im, &f) && f.z > 100 ? f.z / 100.0f : 1; } /* (closer: more of its pixels are needed) */
 #define BUCKETS 1024
 static Img *table[BUCKETS];
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
@@ -217,13 +220,13 @@ static void tj_open(void) {
   if (!tj_init || !tj_destroy || !tj_hdr || !tj_dec) tj_init = NULL;
   fprintf(stderr, "[img] jpeg: %s\n", tj_init ? "the system's, scaled" : "built in");
 }
-static unsigned char *jpeg_scaled(const Img *im, const unsigned char *data, size_t len, int *w, int *h) {
+static unsigned char *jpeg_scaled(const Img *im, const unsigned char *data, size_t len, int *w, int *h) { float zm = frame_zoom(im);
   if (len < 4 || data[0] != 0xFF || data[1] != 0xD8 || im->w <= 0 || im->h <= 0) return NULL;
   pthread_once(&tjOnce, tj_open); if (!tj_init) return NULL;
   void *t = tj_init(); if (!t) return NULL;
   int w0, h0, sub, cs; unsigned char *px = NULL;
   if (!tj_hdr(t, data, (unsigned long)len, &w0, &h0, &sub, &cs) && w0 > 0 && h0 > 0) {
-    int n = 1; while (n < 8 && (w0 + 2 * n - 1) / (2 * n) >= im->w && (h0 + 2 * n - 1) / (2 * n) >= im->h) n *= 2; /* (cover: both sides at least the box) */
+    int n = 1; while (n < 8 && (w0 + 2 * n - 1) / (2 * n) >= im->w * zm && (h0 + 2 * n - 1) / (2 * n) >= im->h * zm) n *= 2; /* (cover: both sides at least the box) */
     int sw = (w0 + n - 1) / n, sh = (h0 + n - 1) / n;
     px = malloc((size_t)sw * sh * 4);
     if (px && !tj_dec(t, data, (unsigned long)len, px, sw, sw * 4, sh, 7 /* RGBA */, 0)) { *w = sw; *h = sh; }
@@ -236,7 +239,7 @@ static void decode_part(Img *im, unsigned char *data, size_t len, int fromNet, c
   if (len > 12 && !memcmp(data, "RIFF", 4) && !memcmp(data + 8, "WEBP", 4)) { /* metahub serves WebP: decoded straight at the size it is shown (a third of the work for a poster) */
     int w0 = 0, h0 = 0; px = NULL;
     if (WebPGetInfo(data, len, &w0, &h0) && w0 > 0 && h0 > 0 && im->w > 0 && im->h > 0) {
-      float sx = (float)im->w / w0, sy = (float)im->h / h0, sc = sx > sy ? sx : sy; /* (cover: the larger factor) */
+      float sx = (float)im->w / w0, sy = (float)im->h / h0, sc = (sx > sy ? sx : sy) * frame_zoom(im); /* (cover: the larger factor) */
       if (sc < 0.9f) { WebPDecoderConfig cf; if (WebPInitDecoderConfig(&cf)) { cf.options.use_scaling = 1; cf.options.scaled_width = (int)(w0 * sc + 0.999f); cf.options.scaled_height = (int)(h0 * sc + 0.999f);
           cf.output.colorspace = MODE_RGBA; if (WebPDecode(data, len, &cf) == VP8_STATUS_OK) { px = cf.output.u.RGBA.rgba; w = cf.output.width; h = cf.output.height; cf.output.is_external_memory = 1; /* (ours now: freed with free()) */ } else WebPFreeDecBuffer(&cf.output); } } }
     if (!px) px = WebPDecodeRGBA(data, len, &w, &h); }
@@ -258,7 +261,8 @@ static void decode_part(Img *im, unsigned char *data, size_t len, int fromNet, c
   if (im->fit >= 0) { /* the exact box: crop (or stretch), scale, round the corners (fit 10 + shape: softened too) */
     int shape = im->fit % 10; float cx = 0, cy = 0, cw = (float)w, ch = (float)h, ba = (float)im->w / im->h, ta = (float)w / h;
     if (shape > 0) { if (ta > ba) { cw = h * ba; cx = (w - cw) / 2; } else if (ta < ba) { ch = w / ba; cy = shape == 2 ? 0 : (h - ch) / 2; } }
-    unsigned char *out = resample(px, w, h, cx, cy, cw, ch, im->w, im->h);
+    FaceFrame fr; unsigned char *out; if (shape == 4 && frame_of_key(im, &fr)) { float side; pf_box(&fr, (float)w, (float)h, &cx, &cy, &side); out = sb_resample_square(px, w, h, cx, cy, side, im->w); }
+    else out = resample(px, w, h, cx, cy, cw, ch, im->w, im->h);
     free(px); if (!out) { im->state = 3; return; }
     if (im->fit >= 10) soften(out, im->w, im->h);
     im->saveLater = 1; /* its small copy (before the corners: they are put back on load) is made out of the decode slot */
@@ -371,6 +375,12 @@ GLuint img_get_shaped(const char *url, int w, int h, float radius, int fit) {
   char k[2300]; Img *im = request_as(shaped_key(k, sizeof k, url, w, h, radius, fit), url, w, h, fit, radius);
   return im ? im->tex : 0;
 }
+/* a square of it as the frame says (core/profpics.h), s x s, cut round; state: 1 in, 0 on its way, -1 it won't come */
+GLuint img_get_framed(const char *url, int s, const FaceFrame *f, int ask, int *state) {
+  if (state) *state = 0; if (!url || !*url || s <= 0) return 0; char u[2100], k[2300]; int fit = f && f->z > 0 ? 4 : 2; const char *q = url;
+  if (fit == 4) { snprintf(u, sizeof u, "%d,%d,%d|%s", f->x, f->y, f->z, url); q = u; }
+  shaped_key(k, sizeof k, q, s, s, s / 2.0f, fit); Img *im = ask ? request_as(k, url, s, s, fit, s / 2.0f) : find(k, fnv(k));
+  if (im && state) *state = im->tex ? 1 : im->state == 3 ? -1 : 0; return im ? im->tex : 0; }
 int img_shaped_loaded(const char *url, int w, int h, float radius, int fit) { char k[2300]; shaped_key(k, sizeof k, url, w, h, radius, fit); Img *im = find(k, fnv(k)); return im && im->tex; }
 int img_shaped_failed(const char *url, int w, int h, float radius, int fit) { char k[2300]; shaped_key(k, sizeof k, url, w, h, radius, fit); Img *im = find(k, fnv(k)); return im && im->state == 3; }
 GLuint img_get(const char *url, int w, int h, float *aspect) {

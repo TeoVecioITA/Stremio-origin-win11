@@ -6,6 +6,21 @@ on:
 permissions:
   contents: write # the run's log and pictures go to the branch ci-out
 jobs:
+  tests: # both sides' own tests (the TV's and the computer's), all of them, each with its line in the summary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: for i in 1 2 3; do timeout 120 sudo apt-get update -q && timeout 240 sudo apt-get install -yq --no-install-recommends ffmpeg mkvtoolnix zlib1g-dev clang && exit 0; done; exit 1
+      - name: Every test
+        run: bash tools/ci/all-tests.sh out
+      - name: Their logs, to the branch ci-tests
+        if: always()
+        run: |
+          cp -r out /tmp/out; cd /tmp/out; git init -q; git checkout -q -b ci-tests; git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_id }} of ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-tests
   windows:
     runs-on: windows-latest
     timeout-minutes: 60
