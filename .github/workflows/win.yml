@@ -22,6 +22,7 @@ jobs:
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_id }} of ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-tests
   windows:
+    strategy: { fail-fast: false, matrix: { part: [pages, film] } } # two at once: the package and the pages; the page over a film
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -41,15 +42,18 @@ jobs:
         shell: bash
         run: set -o pipefail; python win32/build.py 2>&1 | tee out/build.log
       - name: The program alone, at once, to the branch ci-exe
+        if: matrix.part == 'pages'
         shell: bash
         run: |
           mkdir /tmp/exe; cp build/win/stremioorigin.exe /tmp/exe/; cd /tmp/exe; git init -q; git checkout -q -b ci-exe; git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_id }} of ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-exe
       - name: Every library there
+        if: matrix.part == 'pages'
         shell: bash
         run: python tools/ci/imports.py build/win C:/msys64/ucrt64/bin/objdump.exe | tee out/imports.log
       - name: The port's tests
+        if: matrix.part == 'pages'
         shell: bash
         run: |
           set -o pipefail; python -m pip -q install pytest; r=0
@@ -58,22 +62,28 @@ jobs:
           gcc -std=gnu11 -Wall -Wextra -DSB_FORMAT_HUD_TEST_ONLY -Isrc -Ithird_party/cjson tests/test_format_hud.c src/ui/format_hud.c -lm -o build/hud.exe 2>&1 | tee out/hud.log && build/hud.exe 2>&1 | tail -15 | tee -a out/hud.log || r=1
           exit $r
       - name: The app opened
-        if: always()
+        if: always() && matrix.part == 'pages'
         shell: pwsh
-        run: if (Test-Path build\win\stremioorigin.exe) { pwsh tools/ci/window.ps1; pwsh tools/ci/look.ps1; pwsh tools/ci/overfilm.ps1 }
-      - name: What came of it, to the branch ci-out
+        run: if (Test-Path build\win\stremioorigin.exe) { pwsh tools/ci/window.ps1; pwsh tools/ci/look.ps1 }
+      - name: The page over a film
+        if: matrix.part == 'film'
+        shell: pwsh
+        run: pwsh tools/ci/overfilm.ps1
+      - name: What came of it, to the branch ci-out (ci-film)
         if: always()
         shell: bash
         run: |
-          cp build/win/stremioorigin.exe out/ || true # the program alone, to try on a PC that has the rest
-          cp -r out /tmp/out; cd /tmp/out; git init -q; git checkout -q -b ci-out; git add -A
+          B=${{ matrix.part == 'film' && 'ci-film' || 'ci-out' }}; cp build/win/stremioorigin.exe out/ || true # the program alone, to try on a PC that has the rest
+          cp -r out /tmp/out; cd /tmp/out; git init -q; git checkout -q -b $B; git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_id }} of ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-out
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B
       - name: The app, without links
+        if: matrix.part == 'pages'
         shell: bash
         run: |
           mkdir -p dist; rm -f build/win/installer_stub.exe
           powershell -NoProfile -Command "robocopy build\win dist\StremioOrigin /E /XD obj tp downloads /XF objs.rsp sbkeys.h sbxk.h /NFL /NDL /NJH; if (\$LASTEXITCODE -lt 8) { exit 0 }"
           cp LICENSE CHANGELOG.md dist/StremioOrigin/
       - uses: actions/upload-artifact@v4
+        if: matrix.part == 'pages'
         with: { name: StremioOrigin-Windows-x64, path: dist/StremioOrigin }

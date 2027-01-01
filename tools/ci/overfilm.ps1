@@ -1,8 +1,8 @@
 # the page over a film shown in a window of its own (vo=gpu-next): photographs of the whole screen (out\over-*.png) with the
 # controls, the menus and the mouse; what follows when gpu-next fails (a film with sound: D3D11, Vulkan, then libmpv).
-# After look.ps1: its film is used
 $ErrorActionPreference = 'Continue'
 $root = (Get-Location).Path; $data = "$root\over-data"; New-Item -ItemType Directory -Force $data, "$root\out" | Out-Null
+pwsh tools/ci/films.ps1
 if (!(Test-Path "$root\look-film\film.mkv")) { 'no film' | Tee-Object "$root\out\over.txt"; exit 0 }
 Copy-Item "$root\out\prova-hdr10.mkv" "$root\look-film\hdr10.mkv" -ErrorAction SilentlyContinue
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
