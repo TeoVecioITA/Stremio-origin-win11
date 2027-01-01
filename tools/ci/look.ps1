@@ -29,7 +29,7 @@ Look 'menu' @(500) @{ SB_OPEN = 'menu:movie:tt1375666:Inception' }
 Look 'night' @(600, 700) @{ SB_OPEN = 'night:tt1375666:Inception,tt0816692:Interstellar,tt1160419:Dune'; SB_SCRIPT = '620:up,640:up,660:ok' }
 Look 'whos' @(260, 330) @{ SB_OPEN = 'whos'; SB_SCRIPT = '215:press 860 530,300:release 860 530' } # a face held with the mouse: its line, then its editor
 Look 'dev' @(420, 470, 640) @{ SB_SCRIPT = '380:dev,430:down,436:down,442:down,448:down,560:dev limitcard' } # the test panel over Home; one of its events
-foreach ($ev in 'since', 'waitmsg', 'limitcard', 'support', 'crash', 'saver', 'news', 'stats') { Look "devhome-$ev" @(560) @{ SB_SCRIPT = "300:dev $ev" } } # each of the panel's events, on Home
+foreach ($ev in 'support', 'crash', 'waitmsg', 'limitcard', 'saver', 'news', 'stats') { Look "devhome-$ev" @(560) @{ SB_SCRIPT = "300:dev $ev" } } # each of the panel's events, on Home
 Look 'search' @(700) @{ SB_OPEN = 'search:dune' }
 Look 'settings' @(500, 800) @{ SB_OPEN = 'settings:'; SB_SCRIPT = '520:down,540:down,560:down,580:right' }
 pwsh tools/ci/films.ps1; $w = "$root\look-film"
@@ -44,7 +44,7 @@ if (Test-Path "$w\film.mkv") {
     Look 'two' @(630, 650, 655, 660, 700, 1000) ($two + @{ SB_SCRIPT = '640:down' })
     Look 'devfilm' @(700, 800, 900, 1100) ($two + @{ SB_SCRIPT = '640:dev,740:dev sting,840:dev intro,960:dev credits' }) # over a film
     Look 'devfail' @(760) ($two + @{ SB_SCRIPT = '640:dev fail' })
-    $ep = $two + @{ SB_PLAY_TYPE = 'series'; SB_PLAY_ID = 'tt0903747'; SB_PLAY_VID = 'tt0903747:1:3'; SB_PLAY_TITLE = 'Breaking Bad' } # an episode: the questions and the cards of a series
+    $ep = @{ SB_PLAY = $two.SB_PLAY; SB_PLAY_TYPE = 'series'; SB_PLAY_ID = 'tt0903747'; SB_PLAY_VID = 'tt0903747:1:3'; SB_PLAY_TITLE = 'Breaking Bad' } # an episode: the questions and the cards of a series
     foreach ($ev in 'still', 'recap', 'slow', 'limit') { Look "devserie-$ev" @(700, 860) ($ep + @{ SB_SCRIPT = "640:dev $ev" }) }
     Look 'delay' @(690, 760, 900) ($film + @{ SB_PLAY_TRAY = 'aud'; SB_SCRIPT = '640:right,650:right,660:right,670:ok,700:right,704:right,708:right,712:right,716:right,720:right' }) # the sound's delay
     Look 'twotray' @(900) ($two + @{ SB_PLAY_TRAY = 'subs' })
