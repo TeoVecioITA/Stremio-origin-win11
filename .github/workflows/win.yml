@@ -40,6 +40,7 @@ jobs:
         run: python tools/ci/release-dlls.py release/installer.exe build/win
       - name: Build
         shell: bash
+        env: { SBX_G1: "${{ secrets.SBX_G1 }}" } # the key of the profiles kept on the account; without it they are not
         run: set -o pipefail; python win32/build.py 2>&1 | tee out/build.log
       - name: The program alone, at once, to the branch ci-exe
         if: matrix.part == 'pages'
