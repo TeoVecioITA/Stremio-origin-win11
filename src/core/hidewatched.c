@@ -13,13 +13,13 @@ int hide_watched_on(void) { return !strcmp(store_get("hideWatched", "false"), "t
 typedef struct { char id[SB_ID]; unsigned sig, gen; unsigned char st, done; double at; } Show; /* st: 0 to ask, 1 asked, 2 known; done: seen to the end */
 #define SHOWS 96
 #define AGAIN 21600 /* (asked again: an episode may have come out) */
-static Show sh[SHOWS]; static int shN, shNext, found, todo;
+static Show sh[SHOWS]; static int shN, found, todo;
 static unsigned marks(const char *id) { const cJSON *s = js_obj(lib_get(id), "state"), *e; const char *w = js_str(s, "watched", ""); const cJSON *we = js_arr(s, "watchedEpisodes"); unsigned h = 2166136261u; int any = *w || tw_show_known(id);
   for (; *w; w++) h = (h ^ (unsigned char)*w) * 16777619u; if (we) cJSON_ArrayForEach(e, we) { any = 1; h = (h ^ 7u) * 16777619u; } h = (h ^ tw_ver()) * 16777619u; return any ? h | 1u : 0; }
 static int seen_through(const Item *it) {
   unsigned sig = marks(it->id); if (!sig || sb_meta_cached(it->type, it->id)) return 0; /* (never begun; or its page is here, and lib_item_watched has answered) */
   int k = 0; while (k < shN && strcmp(sh[k].id, it->id)) k++;
-  if (k == shN) { if (shN < SHOWS) shN++; else { k = shNext; shNext = (shNext + 1) % SHOWS; } unsigned g = sh[k].gen; memset(&sh[k], 0, sizeof sh[k]); sh[k].gen = g + 1; snprintf(sh[k].id, sizeof sh[k].id, "%s", it->id); sh[k].sig = sig; todo = 1; return 0; }
+  if (k == shN) { if (shN >= SHOWS) return 0; /* (full: that one stays, as before; a place taken from another would have both asked again, and the rows made again, for ever) */ shN++; memset(&sh[k], 0, sizeof sh[k]); sh[k].gen = 1; snprintf(sh[k].id, sizeof sh[k].id, "%s", it->id); sh[k].sig = sig; todo = 1; return 0; }
   if (sh[k].sig != sig) { sh[k].sig = sig; sh[k].st = sh[k].done = 0; sh[k].gen++; todo = 1; } return sh[k].done; }
 int hide_watched(ItemList *l) {
   if (!l || !l->n || !hide_watched_on()) return 0; int k = 0, out = 0;
