@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path; $data = "$root\look-data"; $sl = $root -replace '\\', '/'
 New-Item -ItemType Directory -Force $data | Out-Null
 function Look($name, $frames, $vars) {
-  if ($env:LOOK_ONLY -match "look: ([a-z0-9 ]+)" -and $name.Split("-")[0] -notin $Matches[1].Trim().Split(" ")) { return } # "look: two hold" in the commit's words: those pages alone
+  if ($env:LOOK_ONLY -match "look: ([a-z0-9 ]+)" -and $name -ne "welcome" -and $name.Split("-")[0] -notin $Matches[1].Trim().Split(" ")) { return } # "look: two hold" in the commit's words: those pages alone
   $shots = ($frames | % { "${_}:$sl/out/$name-$_.png" }) -join ','
   $e = @{ LOCALAPPDATA = $data; SB_SKIP_LOGIN = '1'; SB_WINDOW = '1280x720'; SB_LANG = 'it'; SB_SHOTS = $shots }
   foreach ($k in $vars.Keys) { $e[$k] = $vars[$k] }
