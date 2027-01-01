@@ -30,7 +30,7 @@ public static class W {
 [W]::SetProcessDPIAware() | Out-Null
 function Note($s) { $s | Tee-Object -Append "$root\out\window.txt" }
 function Photo($name) { Start-Sleep -Milliseconds 1500; Note "${name}: $([W]::Say($h))"
-  try { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $i.Save("$root\out\window-$name.png"); $g.Dispose(); $i.Dispose() } catch { Note "$name: no photograph ($_)" } }
+  try { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $i.Save("$root\out\window-$name.png"); $g.Dispose(); $i.Dispose() } catch { Note "${name}: no photograph ($_)" } }
 function Open($vars) { foreach ($k in $vars.Keys) { Set-Item "env:$k" $vars[$k] }; $env:LOCALAPPDATA = $data; $env:SB_SKIP_LOGIN = '1'; $env:SB_LANG = 'it'; $env:SB_SUPPORTCARD = '0'
   $script:p = Start-Process "$root\build\win\stremioorigin.exe" -PassThru -WorkingDirectory "$root\build\win" -RedirectStandardError "$root\out\window-$($vars.N).log" -RedirectStandardOutput "$root\out\window-o.txt"
   for ($t = 0; $t -lt 60 -and !$p.HasExited; $t++) { Start-Sleep 1; $p.Refresh(); if ($p.MainWindowHandle -ne 0) { break } }; $script:h = $p.MainWindowHandle; [W]::SetForegroundWindow($h) | Out-Null }
