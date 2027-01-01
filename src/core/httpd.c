@@ -36,11 +36,11 @@ static int (*keyFn)(const char *key), (*traktFn)(const char *key), (*tsFn)(const
 
 /* the pages speak the app's language: its translations of these, taken when a screen asks for the server
    (the server thread never reads the dictionaries, which a language change rebuilds) */
-static const char *PK[] = { "Search on TV", "Search on your TV", "What you type shows up on the TV as you type.", "Film or series", "Sent", "Can\xe2\x80\x99t reach the TV",
-  "Titles and descriptions", "Titles and descriptions in your language", "Paste your TMDB API key (or API Read Access Token). Get one at", "It stays on your TV.",
+static const char *PK[] = { "Search on PC", "Search on your PC", "What you type shows up on the PC as you type.", "Film or series", "Sent", "Can\xe2\x80\x99t reach the PC",
+  "Titles and descriptions", "Titles and descriptions in your language", "Paste your TMDB API key (or API Read Access Token). Get one at", "It stays on your PC.",
   "API key", "Save", "Checking\xe2\x80\xa6", "Saved. You can close this page.", "TMDB didn\xe2\x80\x99t accept this key.",
   "Ratings and reviews", "Ratings and reviews from Trakt", "Paste your Trakt Client ID. To get one:", "open", "sign in, then Settings \xe2\x80\xba Your API Apps \xe2\x80\xba New Application. Any name; as the redirect URI paste",
-  "then Save and copy the Client ID.", "Client ID", "Trakt didn\xe2\x80\x99t accept this id.", "This code has changed. Scan the code on your TV again.",
+  "then Save and copy the Client ID.", "Client ID", "Trakt didn\xe2\x80\x99t accept this id.", "This code has changed. Scan the code on your PC again.",
   "Report a bug / Share logs", "Add a note (optional)" };
 #define NPK (int)(sizeof PK / sizeof PK[0])
 static struct { char lang[8]; int rtl; char *t[NPK]; } str;
@@ -98,38 +98,38 @@ static void head(Buf *b, const char *title) {
     "</style></head><body><div id=\"w\"><div class=\"g\" id=\"g1\"></div><div class=\"g\" id=\"g2\"></div></div>");
 }
 static void stale_page(Buf *b) { /* an old code (the app started again since), or a mistyped address: say so, not a bare error */
-  head(b, pt("Search on TV")); b_s(b, "<h1>"); hx(b, pt("This code has changed. Scan the code on your TV again.")); b_s(b, "</h1></body></html>"); }
+  head(b, pt("Search on PC")); b_s(b, "<h1>"); hx(b, pt("This code has changed. Scan the code on your PC again.")); b_s(b, "</h1></body></html>"); }
 static void search_page(Buf *b) {
-  head(b, pt("Search on TV")); b_s(b, "<h1>"); hx(b, pt("Search on your TV")); b_s(b, "</h1><p>"); hx(b, pt("What you type shows up on the TV as you type.")); b_s(b, "</p>");
+  head(b, pt("Search on PC")); b_s(b, "<h1>"); hx(b, pt("Search on your PC")); b_s(b, "</h1><p>"); hx(b, pt("What you type shows up on the PC as you type.")); b_s(b, "</p>");
   b_s(b, "<input id=\"q\" autofocus autocomplete=\"off\" placeholder=\""); hx(b, pt("Film or series")); b_s(b, "\"><small id=\"s\"></small><script>"
     "var q=document.getElementById(\"q\"),s=document.getElementById(\"s\"),t=null;function send(){var x=new XMLHttpRequest();x.open(\"GET\",location.pathname+\"/q?text=\"+encodeURIComponent(q.value));"
     "var d=document.body;d.classList.remove(\"go\");void d.offsetWidth;d.classList.add(\"go\");" /* the glows sweep up towards the TV */
-    "x.onload=function(){s.textContent="); js(b, pt("Sent")); b_s(b, ";};x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the TV")); b_s(b, ";};x.send();}"
+    "x.onload=function(){s.textContent="); js(b, pt("Sent")); b_s(b, ";};x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the PC")); b_s(b, ";};x.send();}"
     "setTimeout(function(){document.body.classList.add(\"go\");},250);" /* opened: the glows sweep up once, towards the TV */
     "q.addEventListener(\"input\",function(){clearTimeout(t);t=setTimeout(send,250);});q.addEventListener(\"keydown\",function(e){if(e.keyCode===13){clearTimeout(t);send();q.blur();}});</script>");
   /* a playback link: pasted here, it plays on the TV at once (a stream address or a magnet link) */
-  b_s(b, "<p style=\"margin-top:28px\">"); hx(b, pt("Or paste your playback link: it plays on the TV right away.")); b_s(b, "</p>");
-  b_s(b, "<input id=\"l\" dir=\"ltr\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" inputmode=\"url\" placeholder=\"https://\xe2\x80\xa6  /  magnet:?\xe2\x80\xa6\"><button id=\"pl\">"); hx(b, pt("Play on TV")); b_s(b, "</button><small id=\"ls\"></small><script>"
+  b_s(b, "<p style=\"margin-top:28px\">"); hx(b, pt("Or paste your playback link: it plays on the PC right away.")); b_s(b, "</p>");
+  b_s(b, "<input id=\"l\" dir=\"ltr\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" inputmode=\"url\" placeholder=\"https://\xe2\x80\xa6  /  magnet:?\xe2\x80\xa6\"><button id=\"pl\">"); hx(b, pt("Play on PC")); b_s(b, "</button><small id=\"ls\"></small><script>"
     "var l=document.getElementById(\"l\"),ls=document.getElementById(\"ls\");function play(){var v=l.value.trim();if(!v)return;var x=new XMLHttpRequest();x.open(\"GET\",location.pathname+\"/p?url=\"+encodeURIComponent(v));"
-    "x.onload=function(){ls.textContent=x.status===204?"); js(b, pt("Playing on the TV")); b_s(b, ":"); js(b, pt("That is not a playback link")); b_s(b, ";};x.onerror=function(){ls.textContent="); js(b, pt("Can\xe2\x80\x99t reach the TV")); b_s(b, ";};x.send();l.blur();}"
+    "x.onload=function(){ls.textContent=x.status===204?"); js(b, pt("Playing on the PC")); b_s(b, ":"); js(b, pt("That is not a playback link")); b_s(b, ";};x.onerror=function(){ls.textContent="); js(b, pt("Can\xe2\x80\x99t reach the PC")); b_s(b, ";};x.send();l.blur();}"
     "document.getElementById(\"pl\").addEventListener(\"click\",play);l.addEventListener(\"keydown\",function(e){if(e.keyCode===13)play();});</script></body></html>");
 }
 static void tmdb_page(Buf *b) {
   head(b, pt("Titles and descriptions")); b_s(b, "<h1>"); hx(b, pt("Titles and descriptions in your language")); b_s(b, "</h1><p>"); hx(b, pt("Paste your TMDB API key (or API Read Access Token). Get one at"));
-  b_s(b, " <a href=\"https://www.themoviedb.org/settings/api\" target=\"_blank\" rel=\"noopener\" dir=\"ltr\">themoviedb.org/settings/api</a>. "); hx(b, pt("It stays on your TV.")); b_s(b, "</p>");
+  b_s(b, " <a href=\"https://www.themoviedb.org/settings/api\" target=\"_blank\" rel=\"noopener\" dir=\"ltr\">themoviedb.org/settings/api</a>. "); hx(b, pt("It stays on your PC.")); b_s(b, "</p>");
   b_s(b, "<input id=\"k\" dir=\"ltr\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" placeholder=\""); hx(b, pt("API key")); b_s(b, "\"><button id=\"b\">"); hx(b, pt("Save")); b_s(b, "</button><small id=\"s\"></small><script>"
     "var k=document.getElementById(\"k\"),s=document.getElementById(\"s\");document.getElementById(\"b\").onclick=function(){s.textContent="); js(b, pt("Checking\xe2\x80\xa6")); b_s(b, ";var x=new XMLHttpRequest();"
     "x.open(\"GET\",location.pathname+\"/set?key=\"+encodeURIComponent(k.value.trim()));x.onload=function(){s.textContent=x.status===204?"); js(b, pt("Saved. You can close this page.")); b_s(b, ":"); js(b, pt("TMDB didn\xe2\x80\x99t accept this key.")); b_s(b, ";};"
-    "x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the TV")); b_s(b, ";};x.send();};</script></body></html>");
+    "x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the PC")); b_s(b, ";};x.send();};</script></body></html>");
 }
 static void trakt_page(Buf *b) {
   head(b, pt("Ratings and reviews")); b_s(b, "<h1>"); hx(b, pt("Ratings and reviews from Trakt")); b_s(b, "</h1><p>"); hx(b, pt("Paste your Trakt Client ID. To get one:")); b_s(b, " "); hx(b, pt("open"));
   b_s(b, " <a href=\"https://trakt.tv/oauth/applications/new\" target=\"_blank\" rel=\"noopener\" dir=\"ltr\">trakt.tv/oauth/applications</a>, "); hx(b, pt("sign in, then Settings \xe2\x80\xba Your API Apps \xe2\x80\xba New Application. Any name; as the redirect URI paste"));
-  b_s(b, " <code dir=\"ltr\">urn:ietf:wg:oauth:2.0:oob</code>, "); hx(b, pt("then Save and copy the Client ID.")); b_s(b, " "); hx(b, pt("It stays on your TV.")); b_s(b, "</p>");
+  b_s(b, " <code dir=\"ltr\">urn:ietf:wg:oauth:2.0:oob</code>, "); hx(b, pt("then Save and copy the Client ID.")); b_s(b, " "); hx(b, pt("It stays on your PC.")); b_s(b, "</p>");
   b_s(b, "<input id=\"k\" dir=\"ltr\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" placeholder=\""); hx(b, pt("Client ID")); b_s(b, "\"><button id=\"b\">"); hx(b, pt("Save")); b_s(b, "</button><small id=\"s\"></small><script>"
     "var k=document.getElementById(\"k\"),s=document.getElementById(\"s\");document.getElementById(\"b\").onclick=function(){s.textContent="); js(b, pt("Checking\xe2\x80\xa6")); b_s(b, ";var x=new XMLHttpRequest();"
     "x.open(\"GET\",location.pathname+\"/set?key=\"+encodeURIComponent(k.value.trim()));x.onload=function(){s.textContent=x.status===204?"); js(b, pt("Saved. You can close this page.")); b_s(b, ":"); js(b, pt("Trakt didn\xe2\x80\x99t accept this id.")); b_s(b, ";};"
-    "x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the TV")); b_s(b, ";};x.send();};</script></body></html>");
+    "x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the PC")); b_s(b, ";};x.send();};</script></body></html>");
 }
 
 /* ---- requests ------------------------------------------------------------------------------------ */
@@ -174,15 +174,15 @@ static void ts_page(Buf *b) {
   b_s(b, "<input id=\"k\" dir=\"ltr\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" inputmode=\"url\" placeholder=\"http://192.168.x.x:11470\"><button id=\"b\">"); hx(b, pt("Save")); b_s(b, "</button><small id=\"s\"></small><script>"
     "var k=document.getElementById(\"k\"),s=document.getElementById(\"s\");document.getElementById(\"b\").onclick=function(){var x=new XMLHttpRequest();"
     "x.open(\"GET\",location.pathname+\"/set?key=\"+encodeURIComponent(k.value.trim()));x.onload=function(){s.textContent=x.status===204?"); js(b, pt("Saved. You can close this page.")); b_s(b, ":"); js(b, pt("That doesn\xe2\x80\x99t look like an address.")); b_s(b, ";};"
-    "x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the TV")); b_s(b, ";};x.send();};</script></body></html>");
+    "x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the PC")); b_s(b, ";};x.send();};</script></body></html>");
 }
 /* Share logs' note (screens/logcard.c): typed here instead of with the TV's keyboard, on the TV as it is typed */
 static void note_page(Buf *b) {
-  head(b, pt("Report a bug / Share logs")); b_s(b, "<style>textarea{width:100%;max-width:520px;min-height:130px;box-sizing:border-box;font:19px inherit;padding:16px 18px;border-radius:14px;border:2px solid var(--a);background:#16131f;color:#fff;outline:none;resize:vertical}</style><h1>"); hx(b, pt("Report a bug / Share logs")); b_s(b, "</h1><p>"); hx(b, pt("What you type shows up on the TV as you type.")); b_s(b, "</p>");
+  head(b, pt("Report a bug / Share logs")); b_s(b, "<style>textarea{width:100%;max-width:520px;min-height:130px;box-sizing:border-box;font:19px inherit;padding:16px 18px;border-radius:14px;border:2px solid var(--a);background:#16131f;color:#fff;outline:none;resize:vertical}</style><h1>"); hx(b, pt("Report a bug / Share logs")); b_s(b, "</h1><p>"); hx(b, pt("What you type shows up on the PC as you type.")); b_s(b, "</p>");
   b_s(b, "<textarea id=\"q\" autofocus maxlength=\"140\" placeholder=\""); hx(b, pt("Add a note (optional)")); b_s(b, "\"></textarea><small id=\"s\"></small><script>"
     "var q=document.getElementById(\"q\"),s=document.getElementById(\"s\"),t=null;function send(){var x=new XMLHttpRequest();x.open(\"GET\",location.pathname+\"/set?text=\"+encodeURIComponent(q.value));"
     "var d=document.body;d.classList.remove(\"go\");void d.offsetWidth;d.classList.add(\"go\");"
-    "x.onload=function(){s.textContent="); js(b, pt("Sent")); b_s(b, ";};x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the TV")); b_s(b, ";};x.send();}"
+    "x.onload=function(){s.textContent="); js(b, pt("Sent")); b_s(b, ";};x.onerror=function(){s.textContent="); js(b, pt("Can\xe2\x80\x99t reach the PC")); b_s(b, ";};x.send();}"
     "setTimeout(function(){document.body.classList.add(\"go\");},250);q.addEventListener(\"input\",function(){clearTimeout(t);t=setTimeout(send,300);});</script></body></html>"); }
 static void handle(int fd) {
   char req[MAX_REQ + 1]; size_t got = 0;

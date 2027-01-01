@@ -6,7 +6,22 @@ extern service D3d11Bridge {
     fn is_hdr(handle: u64) -> i32 = "ov_bridge_is_hdr"
     fn resize(handle: u64, w: u32, h: u32) -> i32 = "ov_bridge_resize"
     fn tex_create(handle: u64, px: std.ffi.Ptr<u8>, w: u32, h: u32, channels: u32) -> u32 = "ov_bridge_tex_create"
+    fn tex_update(handle: u64, tex_id: u32, px: std.ffi.Ptr<u8>, x: u32, y: u32, w: u32, h: u32, channels: u32) -> i32 = "ov_bridge_tex_update"
     fn tex_free(handle: u64, tex_id: u32) = "ov_bridge_tex_free"
+    fn raw_begin(handle: u64, cr: f32, cg: f32, cb: f32, ca: f32) = "ov_bridge_raw_begin"
+    fn raw_push(
+        handle: u64,
+        mode: u32,
+        tex_id: u32,
+        verts: std.ffi.Ptr<u8>,
+        vert_count: u32,
+        sdr_white_nits: f32,
+        clip_x: f32,
+        clip_y: f32,
+        clip_w: f32,
+        clip_h: f32,
+    ) -> i32 = "ov_bridge_raw_push"
+    fn raw_end(handle: u64) -> i32 = "ov_bridge_raw_end"
     fn present(
         handle: u64,
         verts: [GfxVertex],
@@ -211,11 +226,61 @@ pub fn d3d11_ov_tex_create(id: u64, px: std.ffi.Ptr<u8>, w: u32, h: u32, channel
     }
 }
 
+@export("d3d11_ov_tex_update")
+pub fn d3d11_ov_tex_update(id: u64, tex_id: u32, px: std.ffi.Ptr<u8>, x: u32, y: u32, w: u32, h: u32, channels: u32) -> i32 {
+    provide { D3d11Bridge } {
+        let r: Option<i32> = std.hot.try_with_box(id) { st: OverlayState =>
+            D3d11Bridge.tex_update(st.native_handle, tex_id, px, x, y, w, h, channels)
+        }
+        r ?? -1
+    }
+}
+
 @export("d3d11_ov_tex_free")
 pub fn d3d11_ov_tex_free(id: u64, tex_id: u32) {
     provide { D3d11Bridge } {
         let _ = std.hot.try_with_box(id) { st: OverlayState =>
             D3d11Bridge.tex_free(st.native_handle, tex_id)
         }
+    }
+}
+
+@export("d3d11_ov_raw_begin")
+pub fn d3d11_ov_raw_begin(id: u64, cr: f32, cg: f32, cb: f32, ca: f32) {
+    provide { D3d11Bridge } {
+        let _ = std.hot.try_with_box(id) { st: OverlayState =>
+            D3d11Bridge.raw_begin(st.native_handle, cr, cg, cb, ca)
+        }
+    }
+}
+
+@export("d3d11_ov_raw_push")
+pub fn d3d11_ov_raw_push(
+    id: u64,
+    mode: u32,
+    tex_id: u32,
+    verts: std.ffi.Ptr<u8>,
+    vert_count: u32,
+    sdr_white_nits: f32,
+    clip_x: f32,
+    clip_y: f32,
+    clip_w: f32,
+    clip_h: f32,
+) -> i32 {
+    provide { D3d11Bridge } {
+        let r: Option<i32> = std.hot.try_with_box(id) { st: OverlayState =>
+            D3d11Bridge.raw_push(st.native_handle, mode, tex_id, verts, vert_count, sdr_white_nits, clip_x, clip_y, clip_w, clip_h)
+        }
+        r ?? -1
+    }
+}
+
+@export("d3d11_ov_raw_end")
+pub fn d3d11_ov_raw_end(id: u64) -> i32 {
+    provide { D3d11Bridge } {
+        let r: Option<i32> = std.hot.try_with_box(id) { st: OverlayState =>
+            D3d11Bridge.raw_end(st.native_handle)
+        }
+        r ?? -1
     }
 }

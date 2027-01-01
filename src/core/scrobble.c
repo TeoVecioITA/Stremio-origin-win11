@@ -145,7 +145,7 @@ const char *scrobble_link_url(void) { return L.url; }
 const char *scrobble_link_error(void) { return L.err; }
 static void on_token(int st, const unsigned char *b, size_t n, void *ud) {
   (void)n; L.busy = 0; if ((unsigned)(uintptr_t)ud != L.tok || !L.on) return; cJSON *j = st == 200 ? net_json(b) : NULL;
-  if (j && *js_str(j, "access_token", "")) { snprintf(A.acct, sizeof A.acct, "%s", sb_signed_in() ? sb_user_id() : ""); take_tokens(j); A.user[0] = 0; L.done = 1; fprintf(stderr, "[trakt] this TV is connected\n"); ask_user(); }
+  if (j && *js_str(j, "access_token", "")) { snprintf(A.acct, sizeof A.acct, "%s", sb_signed_in() ? sb_user_id() : ""); take_tokens(j); A.user[0] = 0; L.done = 1; fprintf(stderr, "[trakt] this PC is connected\n"); ask_user(); }
   else if (st == 400 || st == 0) { } /* not entered yet (or no answer): asked again at the interval */
   else if (st == 429) L.interval += 5; /* Trakt asks for slower polling */
   else { L.over = 1; snprintf(L.err, sizeof L.err, "%s", T(st == 418 ? "Trakt access was refused" : st == 410 || st == 404 ? "The code expired. Try again" : st == 409 ? "This code was already used. Try again" : "Couldn’t connect to Trakt. Try again"));

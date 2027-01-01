@@ -65,7 +65,7 @@ static void refresh(void) {
   char totS[24]; if (tot > 0) snprintf(totS, sizeof totS, "%d MB", tot); else snprintf(totS, sizeof totS, "?");
   add("RAM", "app %d MB of %s", rss, totS);
   if (swp > 0) add("swap", "%d MB of the app's", swp);
-  add("TV free", "%d MB", fr);
+  add("PC free", "%d MB", fr);
   add("pictures", "%d of %d MB", img_used_mb(), img_budget_mb());
   long tb, pb; int tn; gfx_mem(&tb, &tn, &pb); add("GPU", "%ld MB in %d textures (%ld kept)", tb >> 20, tn, pb >> 20);
   if (diskData >= 0 && diskTotal > 0) { char a[24], f[24], t[24]; add("storage", "%s the app's · %s free of %s", sz(diskData, a, sizeof a), sz(diskFree, f, sizeof f), sz(diskTotal, t, sizeof t)); }

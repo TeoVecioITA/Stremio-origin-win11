@@ -154,7 +154,7 @@ static void play(int i) { if (S.kind[i] == R_HIDDEN) { show_all(); return; } con
 #define INFO_M 64.0f   /* the screen's safe margin */
 static const char *INFO_LBL[3] = { "Name", "Description", "File" };
 static const char *info_text(const Stream *s, int i) { return i == 0 ? s->name : i == 1 ? s->title : s->filename; }
-static const char *info_title(void) { return S.idx < S.n && S.kind[S.idx] == R_RESUME ? T("Resume last stream") : S.idx < S.n && S.kind[S.idx] == R_BEST ? T("Best fit for this TV") : T("Stream details"); } /* the details panel's heading: the row it came from */
+static const char *info_title(void) { return S.idx < S.n && S.kind[S.idx] == R_RESUME ? T("Resume last stream") : S.idx < S.n && S.kind[S.idx] == R_BEST ? T("Best fit for this PC") : T("Stream details"); } /* the details panel's heading: the row it came from */
 static void dl_stream_act(const Stream *s) {
   if (!s) return;
   Item it; memset(&it, 0, sizeof it);
@@ -241,7 +241,7 @@ static int key(int k) {
 /* the row's header line: the addon's name lines joined into one compact line */
 static void row_name(int i, char *out, size_t cap) {
   const Stream *s = S.items[i];
-  if (S.kind[i] == R_BEST) { snprintf(out, cap, "%s", T("Best fit for this TV")); return; }
+  if (S.kind[i] == R_BEST) { snprintf(out, cap, "%s", T("Best fit for this PC")); return; }
   if (S.kind[i] == R_RESUME) { snprintf(out, cap, "%s", s->name); return; }
   size_t o = 0; out[0] = 0; const char *p = s->name;
   while (*p) { const char *e = strchr(p, '\n'); size_t l = e ? (size_t)(e - p) : strlen(p); while (l && (*p == ' ' || *p == '\t' || *p == '\r')) { p++; l--; } while (l && (p[l - 1] == ' ' || p[l - 1] == '\t' || p[l - 1] == '\r')) l--;

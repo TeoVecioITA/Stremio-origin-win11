@@ -37,6 +37,121 @@ static int surfW, surfH;
 static float scl = 1.0f;
 static int drawCalls, quadsDrawn;
 
+#ifdef SB_WIN
+/* Direct Blood D3D11/DXGI/DirectComposition HDR overlay forwarding (active only during vo=gpu-next). */
+extern int  video_win_ov_begin_frame(float cr, float cg, float cb, float ca, uint32_t *out_gen);
+extern void video_win_ov_raw_push(uint32_t mode, uint32_t ov_tex_id, const void *verts, uint32_t nvert,
+                                  float cx, float cy, float cw, float ch);
+extern void video_win_ov_end_frame(void);
+extern uint32_t video_win_ov_tex_create(const unsigned char *px, uint32_t w, uint32_t h, uint32_t ch);
+extern void video_win_ov_tex_update(uint32_t ov_tex_id, const unsigned char *px,
+                                    uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t ch);
+extern void video_win_ov_tex_free(uint32_t ov_tex_id);
+
+static int ovFrameActive;
+static uint32_t ovLastGen;
+
+#define OV_SHADOW_N 512
+typedef struct {
+  GLuint gl;
+  uint32_t ov_id;
+  uint32_t gen;
+  int w, h, ch;
+  unsigned char *cpu;
+} OvShadow;
+static OvShadow ovSh[OV_SHADOW_N];
+
+static int ov_should_shadow(int w, int h, int ch) {
+  if (w <= 0 || h <= 0) return 0;
+  if (ch == 1) return (long)w * h <= 2048L * 2048L;
+  if (ch == 3) return (long)w * h <= 640L * 480L;
+  if (ch == 4) return (long)w * h <= 1024L * 1024L;
+  return 0;
+}
+
+static OvShadow *ov_find(GLuint t) {
+  if (!t) return NULL;
+  for (int i = 0; i < OV_SHADOW_N; i++) if (ovSh[i].gl == t) return &ovSh[i];
+  return NULL;
+}
+
+static void ov_shadow_drop(GLuint t) {
+  OvShadow *s = ov_find(t);
+  if (!s) return;
+  if (s->ov_id && s->gen == ovLastGen) video_win_ov_tex_free(s->ov_id);
+  free(s->cpu);
+  memset(s, 0, sizeof *s);
+}
+
+static void ov_shadow_set(GLuint t, const unsigned char *px, int w, int h, int ch) {
+  if (!t) return;
+  ov_shadow_drop(t);
+  if (!ov_should_shadow(w, h, ch)) return;
+  OvShadow *s = NULL;
+  for (int i = 0; i < OV_SHADOW_N; i++) if (!ovSh[i].gl) { s = &ovSh[i]; break; }
+  if (!s) return;
+  size_t bytes = (size_t)w * (size_t)h * (size_t)ch;
+  unsigned char *buf = px ? (unsigned char *)malloc(bytes) : (unsigned char *)calloc(bytes, 1);
+  if (!buf) return;
+  if (px) memcpy(buf, px, bytes);
+  s->gl = t; s->w = w; s->h = h; s->ch = ch; s->cpu = buf; s->ov_id = 0; s->gen = 0;
+}
+
+static void ov_shadow_update(GLuint t, const unsigned char *px, int x, int y, int w, int h, int ch) {
+  OvShadow *s = ov_find(t);
+  if (!s || !s->cpu || !px || s->ch != ch || x < 0 || y < 0 || w <= 0 || h <= 0) return;
+  if (x >= s->w || y >= s->h) return;
+  if (x + w > s->w) w = s->w - x;
+  if (y + h > s->h) h = s->h - y;
+  size_t row = (size_t)w * (size_t)ch;
+  for (int r = 0; r < h; r++) {
+    memcpy(s->cpu + ((size_t)(y + r) * (size_t)s->w + (size_t)x) * (size_t)ch,
+           px + (size_t)r * row, row);
+  }
+  if (s->ov_id && s->gen == ovLastGen) {
+    if (ch == 3) {
+      unsigned char *rgba = (unsigned char *)malloc((size_t)w * (size_t)h * 4u);
+      if (rgba) {
+        for (int i = 0; i < w * h; i++) {
+          rgba[i * 4 + 0] = px[i * 3 + 0];
+          rgba[i * 4 + 1] = px[i * 3 + 1];
+          rgba[i * 4 + 2] = px[i * 3 + 2];
+          rgba[i * 4 + 3] = 255;
+        }
+        video_win_ov_tex_update(s->ov_id, rgba, (uint32_t)x, (uint32_t)y, (uint32_t)w, (uint32_t)h, 4u);
+        free(rgba);
+      }
+    } else {
+      video_win_ov_tex_update(s->ov_id, px, (uint32_t)x, (uint32_t)y, (uint32_t)w, (uint32_t)h, (uint32_t)ch);
+    }
+  }
+}
+
+static uint32_t ov_ensure_tex(GLuint t) {
+  OvShadow *s = ov_find(t);
+  if (!s || !s->cpu) return 0;
+  if (s->ov_id && s->gen == ovLastGen) return s->ov_id;
+  s->ov_id = 0;
+  if (s->ch == 3) {
+    size_t n = (size_t)s->w * (size_t)s->h;
+    unsigned char *rgba = (unsigned char *)malloc(n * 4u);
+    if (!rgba) return 0;
+    for (size_t i = 0; i < n; i++) {
+      rgba[i * 4 + 0] = s->cpu[i * 3 + 0];
+      rgba[i * 4 + 1] = s->cpu[i * 3 + 1];
+      rgba[i * 4 + 2] = s->cpu[i * 3 + 2];
+      rgba[i * 4 + 3] = 255;
+    }
+    s->ov_id = video_win_ov_tex_create(rgba, (uint32_t)s->w, (uint32_t)s->h, 4u);
+    free(rgba);
+  } else {
+    s->ov_id = video_win_ov_tex_create(s->cpu, (uint32_t)s->w, (uint32_t)s->h, (uint32_t)s->ch);
+  }
+  s->gen = ovLastGen;
+  return s->ov_id;
+}
+#endif
+
 /* clip, opacity and transform stacks */
 typedef struct { float x, y, w, h; } Clip;
 static Clip clips[16]; static int nclip; static Clip curClip;
@@ -169,6 +284,29 @@ static void use(int p) {
 void gfx_flush(void) {
   if (!nvtx) return;
   if (curProg < 0) return;
+#ifdef SB_WIN
+  if (ovFrameActive && !sd) {
+    uint32_t mode = 0, otex = 0;
+    int skip = 0;
+    if (curProg == P_PLAIN) mode = 0;
+    else if (curProg == P_SHAPE) mode = 1;
+    else if (curProg == P_IMAGE || curProg == P_PLAINIMG) { mode = 2; otex = ov_ensure_tex(curTex); if (!otex) skip = 1; }
+    else if (curProg == P_ALPHA) { mode = 3; otex = ov_ensure_tex(curTex); if (!otex) skip = 1; }
+    else if (curProg == P_GLARE) mode = 4;
+    else skip = 1; /* P_BLUR / P_LIQUID sample GL-only offscreen targets */
+    if (!skip) {
+      float cx = nclip ? curClip.x : 0.0f;
+      float cy = nclip ? curClip.y : 0.0f;
+      float cw = nclip ? curClip.w : SB_W;
+      float ch = nclip ? curClip.h : SB_H;
+      if (cw > 0.0f && ch > 0.0f) {
+        video_win_ov_raw_push(mode, otex, vtx, (uint32_t)nvtx, cx, cy, cw, ch);
+      }
+    }
+    drawCalls++; quadsDrawn += nvtx / 6; nvtx = 0;
+    return;
+  }
+#endif
   use(curProg);
   if (curProg != P_SHAPE && curProg != P_PLAIN) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, curTex); }
   int wantBlend = !(curProg == P_PLAIN && batchOpaque); if (wantBlend != blendOn) { blendOn = wantBlend; if (blendOn) glEnable(GL_BLEND); else glDisable(GL_BLEND); } /* opaque fills skip the read-modify-write */
@@ -234,11 +372,38 @@ void gfx_begin(uint32_t c) {
   scrDirty = 0; frameCounter++; pool_age(); vboCur = (vboCur + 1) % 3; glBindBuffer(GL_ARRAY_BUFFER, vbos[vboCur]); vboOff = 0; /* this frame's buffer: the GPU finished with it two frames ago */
   nvtx = 0; curProg = -1; curTex = 0; nclip = 0; nopac = 0; curOpac = 1; noff = 0; curOx = curOy = 0; nsc = 0; curSx = curSy = 1; drawCalls = quadsDrawn = 0; fillFrames++;
   glDisable(GL_SCISSOR_TEST);
+#ifdef SB_WIN
+  ovFrameActive = 0;
+  {
+    uint32_t gen = 0;
+    float ca = ((c >> 24) & 255) / 255.0f;
+    float cr = ((c >> 16) & 255) / 255.0f;
+    float cg = ((c >> 8) & 255) / 255.0f;
+    float cb = (c & 255) / 255.0f;
+    if (video_win_ov_begin_frame(cr, cg, cb, ca, &gen)) {
+      if (gen != ovLastGen) {
+        for (int i = 0; i < OV_SHADOW_N; i++) { ovSh[i].ov_id = 0; ovSh[i].gen = 0; }
+        ovLastGen = gen;
+      }
+      ovFrameActive = 1;
+      return;
+    }
+  }
+#endif
   static int noClear = -1; if (noClear < 0) noClear = getenv("SB_NOCLEAR") != NULL;
   glClearColor(((c >> 16) & 255) / 255.0f, ((c >> 8) & 255) / 255.0f, (c & 255) / 255.0f, ((c >> 24) & 255) / 255.0f);
   if (!noClear) glClear(GL_COLOR_BUFFER_BIT);
 }
-void gfx_end(void) { gfx_flush(); glDisable(GL_SCISSOR_TEST); }
+void gfx_end(void) {
+  gfx_flush();
+  glDisable(GL_SCISSOR_TEST);
+#ifdef SB_WIN
+  if (ovFrameActive) {
+    video_win_ov_end_frame();
+    ovFrameActive = 0;
+  }
+#endif
+}
 
 /* ---- quads ------------------------------------------------------------------------------- */
 static uint32_t to_abgr(uint32_t c) { /* 0xAARRGGBB -> bytes R,G,B,A in memory (little endian) */
@@ -436,7 +601,12 @@ static int treg_find(GLuint t) { unsigned i = t % TREG; for (int k = 0; k < TREG
 static void treg_del(GLuint t) { int i = treg_find(t); if (i < 0) return; texBytes -= (long)treg[i].w * treg[i].h * treg[i].ch; texCount--; treg[i].t = 0;
   /* (open addressing: the run after it is put back so later lookups still find their entries) */
   for (unsigned j = ((unsigned)i + 1) % TREG; treg[j].t; j = (j + 1) % TREG) { GLuint u = treg[j].t; int w = treg[j].w, h = treg[j].h, ch = treg[j].ch; treg[j].t = 0; texBytes -= (long)w * h * ch; texCount--; treg_add(u, w, h, ch); } }
-static void gl_del(GLuint t) { treg_del(t); glDeleteTextures(1, &t); }
+static void gl_del(GLuint t) {
+#ifdef SB_WIN
+  ov_shadow_drop(t);
+#endif
+  treg_del(t); glDeleteTextures(1, &t);
+}
 #define POOL_N 8
 #define POOL_BYTES (12L * 1024 * 1024)
 static struct { GLuint t; int w, h, ch, lin; unsigned at; } pool[POOL_N];
@@ -459,7 +629,11 @@ static void pool_age(void) { for (int i = 0; i < npool; i++) if (frameCounter - 
 GLuint gfx_tex_create(const unsigned char *px, int w, int h, int ch, int linear) {
   GLenum f = ch == 1 ? GL_ALPHA : ch == 3 ? GL_RGB : GL_RGBA;
   { GLuint t = pool_take(w, h, ch, linear); if (t) { glBindTexture(GL_TEXTURE_2D, t); if (curTex == t) curTex = 0;
-      if (px) { glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, f, GL_UNSIGNED_BYTE, px); } return t; } }
+      if (px) { glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, f, GL_UNSIGNED_BYTE, px); }
+#ifdef SB_WIN
+      ov_shadow_set(t, px, w, h, ch);
+#endif
+      return t; } }
   GLuint t; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t);
   glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
   glTexImage2D(GL_TEXTURE_2D, 0, f, w, h, 0, f, GL_UNSIGNED_BYTE, px); treg_add(t, w, h, ch);
@@ -467,6 +641,9 @@ GLuint gfx_tex_create(const unsigned char *px, int w, int h, int ch, int linear)
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, linear ? GL_LINEAR : GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   if (curTex == t) curTex = 0; /* a freed id reused: the batch must rebind */
+#ifdef SB_WIN
+  ov_shadow_set(t, px, w, h, ch);
+#endif
   return t;
 }
 #define FADE_N 4096
@@ -519,6 +696,9 @@ void gfx_tex_update(GLuint t, const unsigned char *px, int x, int y, int w, int 
   GLenum f = ch == 1 ? GL_ALPHA : ch == 3 ? GL_RGB : GL_RGBA;
   glBindTexture(GL_TEXTURE_2D, t); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
   glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, f, GL_UNSIGNED_BYTE, px);
+#ifdef SB_WIN
+  ov_shadow_update(t, px, x, y, w, h, ch);
+#endif
 }
 void gfx_alpha_tex(GLuint tex, float x, float y, float w, float h, uint32_t c) {
   if (!tex || invisible(c) || clipped_out(x, y, w, h)) return;

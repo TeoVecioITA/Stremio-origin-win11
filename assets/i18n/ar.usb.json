@@ -8,8 +8,8 @@
   "Faster seeks and less memory used": "تقديم أسرع واستهلاك أقل للذاكرة",
   "USB drive found": "تم العثور على ذاكرة USB",
   "Set up": "إعداد",
-  "Restart the TV for USB": "أعد تشغيل التلفاز لاستخدام USB",
+  "Restart the PC for USB": "أعد تشغيل التلفاز لاستخدام USB",
   "Why": "لماذا",
   "USB not available": "USB غير متاح",
-  "This TV doesn't give apps its USB drives, even after a restart": "هذا التلفاز لا يمنح التطبيقات محركات USB الخاصة به، حتى بعد إعادة التشغيل"
+  "This PC doesn't give apps its USB drives, even after a restart": "هذا التلفاز لا يمنح التطبيقات محركات USB الخاصة به، حتى بعد إعادة التشغيل"
 }

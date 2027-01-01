@@ -170,14 +170,14 @@ static void light_report(const char *f, long n, const char *L, const char *stage
   int exited = strstr(L, "[exit]") != NULL;
   /* the TV went off (or to standby) in this session, and did not come back on: whatever ended it after that is the
      TV's own doing, never reported */
-  { const char *pw = NULL; for (const char *q = L; (q = strstr(q, "[life] power: ")); q++) pw = q; if (pw && strncmp(pw + 14, "Active\n", 7) && strncmp(pw + 14, "Active\r", 7)) { fprintf(stderr, "[crashrep] the last session ended with the TV off: nothing to report\n"); return; } }
+  { const char *pw = NULL; for (const char *q = L; (q = strstr(q, "[life] power: ")); q++) pw = q; if (pw && strncmp(pw + 14, "Active\n", 7) && strncmp(pw + 14, "Active\r", 7)) { fprintf(stderr, "[crashrep] the last session ended with the PC off: nothing to report\n"); return; } }
   const char *hg = NULL; for (const char *q = L; (q = strstr(q, "[hang] no frame")); q++) hg = q;
   if (hg && !exited && !strstr(hg, "[hang] the main thread came back")) { snprintf(k, sizeof k, "hang"); snprintf(sg, sizeof sg, "hang:no-record"); } /* (stuck where its record never came: in the kernel, a driver) */
   else if (stageLeft[0] && !exited) { snprintf(k, sizeof k, "start"); char w[40]; size_t j = 0; for (const char *p = stageLeft; *p && j + 1 < sizeof w; p++) if ((*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') || *p == '-') w[j++] = *p; w[j] = 0; snprintf(sg, sizeof sg, "start:%s", j ? w : "unknown"); }
   else if (!strstr(L, "[exit]")) {
     const char *pl = NULL, *mm = NULL; for (const char *q = L; (q = strstr(q, "[ctx] playing ")); q++) pl = q; for (const char *q = L; (q = strstr(q, "[mem] ")); q++) mm = q;
     char play[24] = "nothing"; if (pl) { const char *p = pl + 14; size_t j = strcspn(p, " \n"); snprintf(play, sizeof play, "%.*s", (int)(j < 23 ? j : 23), p); }
-    int playing = strcmp(play, "nothing") != 0, low = 0; if (mm) { const char *fr = strstr(mm, "TV free "); const char *nl = strchr(mm, '\n'); if (fr && (!nl || fr < nl)) low = atoi(fr + 8) > 0 && atoi(fr + 8) < 60; }
+    int playing = strcmp(play, "nothing") != 0, low = 0; if (mm) { const char *fr = strstr(mm, "PC free "); const char *nl = strchr(mm, '\n'); if (fr && (!nl || fr < nl)) low = atoi(fr + 8) > 0 && atoi(fr + 8) < 60; }
     int killer = strstr(L, "Out of memory") || strstr(L, "Killed process") || strstr(L, "memchute") || strstr(L, "lowmemorykiller");
     if (!low && !killer) return; /* (memory to spare: switched off, unplugged, ended by the system; playing alone is no proof) */
     { const char *bh = NULL, *fr = NULL; for (const char *q = L; (q = strstr(q, "[life] ")); q++) { if (!strncmp(q + 7, "behind", 6) || !strncmp(q + 7, "to the back", 11)) bh = q; else if (!strncmp(q + 7, "in front again", 14) || !strncmp(q + 7, "back in front", 13)) fr = q; }
@@ -241,7 +241,7 @@ void crashrep_snapshot(const char *dataDir, const char *logPath) {
 }
 
 /* what the crashed session's own lines say about the moment: when, the screen and memory (its last "[mem]" line:
-   "... app N MB (swap) · TV free N MB ... · <screen>"), what was playing (its last "[ctx] playing" line: kind,
+   "... app N MB (swap) · PC free N MB ... · <screen>"), what was playing (its last "[ctx] playing" line: kind,
    picture and sound, torrent or direct; never a title), the network as last told ("[ctx] net"), and this device's language */
 static const char *last_of(const char *t, const char *tag) { const char *r = NULL; for (const char *q = t; (q = strstr(q, tag)); q++) r = q; return r; }
 static void crash_context(const char *t, char *out, size_t cap) {
@@ -403,7 +403,7 @@ static void perf_line(void) { int m = PFm.sec[0][0] + PFm.sec[0][1] + PFm.sec[0]
   if (f) snprintf(b, sizeof b, "films %d/%d/%d%% (worst %d)", PFm.sec[1][0] * 100 / f, PFm.sec[1][1] * 100 / f, PFm.sec[1][2] * 100 / f, PFm.worst[1]);
   if (PFm.hic[0] + PFm.hic[1]) snprintf(h, sizeof h, "hiccups under %d fps: %d in menus, %d in films, the worst %d fps for %d s on %s", HICCUP_FPS, PFm.hic[0], PFm.hic[1], PFm.hicLow, PFm.hicLen, PFm.hicAt);
   if (PFm.episodes) snprintf(e, sizeof e, " \xc2\xb7 low runs %d, the longest %d s on %s", PFm.episodes, PFm.epSec, PFm.epAt);
-  if (PFm.rssPeak > 0) { char tf[32] = "?"; if (PFm.tot > 0 && PFm.freeLow >= 0) snprintf(tf, sizeof tf, "%d/%d MB", PFm.freeLow, PFm.tot); snprintf(mm, sizeof mm, "memory app peak %d MB, TV free low %s", PFm.rssPeak, tf); } /* (a system that doesn't say: ?) */
+  if (PFm.rssPeak > 0) { char tf[32] = "?"; if (PFm.tot > 0 && PFm.freeLow >= 0) snprintf(tf, sizeof tf, "%d/%d MB", PFm.freeLow, PFm.tot); snprintf(mm, sizeof mm, "memory app peak %d MB, PC free low %s", PFm.rssPeak, tf); } /* (a system that doesn't say: ?) */
   crashrep_ctx("perf", "display %.0f fps \xc2\xb7 smooth/slowed/low: %s, %s \xc2\xb7 %s%s \xc2\xb7 %s%s%s", PFm.target, a, b, h, e, mm, PFm.note[0] ? " \xc2\xb7 " : "", PFm.note); }
 static void perf_reset(void) { memset(&PFm, 0, sizeof PFm); PFm.worst[0] = PFm.worst[1] = 999; PFm.freeLow = -1; PFm.hicLow = 999; filmHic = 0; }
 void crashrep_perf_note(const char *note) { snprintf(PFm.note, sizeof PFm.note, "%s", note ? note : ""); }

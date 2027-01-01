@@ -405,7 +405,7 @@ static int winControlsEvent(SDL_Window *win, const SDL_Event *e) {
     if (h) { winBtnDown = h; return 1; }
     /* Smooth native Win32 drag from empty top strip when in windowed mode */
     win_sync_is_full(win);
-    if (!winIsFull && !player_open()) {
+    if (!winIsFull) {
       int ww = 0, wh = 0;
       SDL_GetWindowSize(win, &ww, &wh);
       float lx = ww > 0 ? (float)e->button.x * (SB_W / (float)ww) : 999.0f;
@@ -576,7 +576,7 @@ static void mem_guard(void) {
         else if (lvl == 1) { img_release_unused(img_budget_mb() / 2); gfx_pool_clear(); }
         else if (film) { img_release_unused(12); gfx_pool_clear(); } /* (back on the page, they come again as they are drawn) */
         { extern void sp_mem_level(int); sp_mem_level(lvl); } /* the seek previews' decoders rest while the TV is nearly out */
-        if (lvl != gLvl) { fprintf(stderr, "[mem] guard %d -> %d: app %d MB, TV free %d MB of %d%s\n", gLvl, lvl, rss, fr, tot, film ? " (a film plays)" : ""); gLvl = lvl; } } }
+        if (lvl != gLvl) { fprintf(stderr, "[mem] guard %d -> %d: app %d MB, PC free %d MB of %d%s\n", gLvl, lvl, rss, fr, tot, film ? " (a film plays)" : ""); gLvl = lvl; } } }
 }
 static int SDLCALL bg_watch(void *ud, SDL_Event *e) { (void)ud; if (e->type == SDL_APP_WILLENTERBACKGROUND || e->type == SDL_APP_DIDENTERBACKGROUND) applog_heartbeat(0);
 #if defined(SB_PHONE) || defined(SB_ANDROIDTV)
@@ -681,6 +681,24 @@ int main(int argc, char **argv) {
   pace_init();
 #endif
   plat_post_window(win);
+#ifdef SB_WIN
+  {
+    HWND hwnd_ = NULL;
+    win_get_hwnd(win, &hwnd_);
+    if (hwnd_) {
+      win_sync_is_full(win);
+      win_ensure_subclass(hwnd_);
+      if (!winIsFull) {
+        LONG_PTR style = WS_VISIBLE | WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX |
+                         WS_SYSMENU | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
+        SetWindowLongPtrW(hwnd_, GWL_STYLE, style);
+        SetWindowPos(hwnd_, NULL, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+        win_set_corners(hwnd_, 1);
+      }
+    }
+  }
+#endif
   SDL_StopTextInput();
   int dw, dh; SDL_GL_GetDrawableSize(win, &dw, &dh);
   fprintf(stderr, "[start] %s window %dx%d drawable %dx%d\n", plat_device_name(), w, h, dw, dh);
@@ -745,8 +763,15 @@ int main(int argc, char **argv) {
 #endif
       else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
 #ifdef SB_WIN
-        if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_F11 && !e.key.repeat) {
+        if (e.type == SDL_KEYDOWN && (e.key.keysym.sym == SDLK_F11 || (e.key.keysym.sym == SDLK_f && !SDL_IsTextInputActive() && !(SDL_GetModState() & (KMOD_CTRL | KMOD_ALT | KMOD_GUI)))) && !e.key.repeat) {
           win_toggle_fullscreen_resize(win);
+          continue;
+        }
+        if (e.type == SDL_KEYDOWN && !e.key.repeat && !SDL_IsTextInputActive() && e.key.keysym.sym == SDLK_m && player_open()) {
+          static int winMuted;
+          winMuted = !winMuted;
+          video_set_volume(winMuted ? 0 : 100, 80);
+          toast(winMuted ? T("Muted") : T("Unmuted"), 1200, NULL);
           continue;
         }
         if (e.type == SDL_KEYDOWN && SDL_IsTextInputActive()) {
@@ -772,7 +797,24 @@ int main(int argc, char **argv) {
       else if (e.type == SDL_TEXTINPUT) app_text(e.text.text);
       else if (script && (e.type == SDL_MOUSEMOTION || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP || e.type == SDL_MOUSEWHEEL)) {} /* a scripted run: the real mouse stays out */
       else if (e.type == SDL_MOUSEMOTION) { if (e.motion.x || e.motion.y) app_pointer_move(e.motion.x * SB_W / w, e.motion.y * SB_H / h); }
-      else if (e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP) { if (e.button.button == SDL_BUTTON_LEFT) app_pointer_button(e.type == SDL_MOUSEBUTTONDOWN, e.button.x * SB_W / w, e.button.y * SB_H / h); }
+      else if (e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP) {
+        if (e.button.button == SDL_BUTTON_LEFT) {
+#ifdef SB_WIN
+          if (e.type == SDL_MOUSEBUTTONDOWN && e.button.clicks == 2 && player_open() && !player_page_under()) {
+            float lx = e.button.x * SB_W / w, ly = e.button.y * SB_H / h;
+            extern int player_ptr_hover(float x, float y);
+            if (!winBtnHit(win, e.button.x, e.button.y) && !player_ptr_hover(lx, ly)) {
+              win_toggle_fullscreen_resize(win);
+              continue;
+            }
+          }
+#endif
+          app_pointer_button(e.type == SDL_MOUSEBUTTONDOWN, e.button.x * SB_W / w, e.button.y * SB_H / h);
+        } else if (e.type == SDL_MOUSEBUTTONUP && e.button.button == SDL_BUTTON_RIGHT) {
+          app_key(K_BACK, 1, 0);
+          app_key(K_BACK, 0, 0);
+        }
+      }
       else if (e.type == SDL_MOUSEWHEEL) app_pointer_wheel((float)e.wheel.x, (float)e.wheel.y);
       else if (e.type == SDL_WINDOWEVENT && (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED || e.window.event == SDL_WINDOWEVENT_RESIZED || e.window.event == SDL_WINDOWEVENT_DISPLAY_CHANGED || e.window.event == SDL_WINDOWEVENT_RESTORED || e.window.event == SDL_WINDOWEVENT_MAXIMIZED || e.window.event == SDL_WINDOWEVENT_MOVED)) {
 #ifdef SB_WIN
@@ -932,7 +974,7 @@ int main(int argc, char **argv) {
     { /* every 30 s a line of where the memory is (the TV ends an app that takes too much: the shared log then says what grew) */
       static Uint32 memAt; if (SDL_GetTicks() - memAt >= 30000 || !memAt) { memAt = SDL_GetTicks(); int rss, swp; plat_mem_self(&rss, &swp); long tb, pb; int tn; gfx_mem(&tb, &tn, &pb); crashrep_perf_mem(rss, plat_mem_free_mb(), plat_mem_total_mb());
         static const char *SN[] = { "sign-in", "home", "discover", "library", "title", "similar", "search", "settings" };
-        fprintf(stderr, "[mem] app %d MB (swap %d) · TV free %d MB · pictures %d of %d MB · textures %ld MB in %d (kept for reuse %ld MB) · %s%s%s\n", rss, swp, plat_mem_free_mb(), img_used_mb(), img_budget_mb(),
+        fprintf(stderr, "[mem] app %d MB (swap %d) · PC free %d MB · pictures %d of %d MB · textures %ld MB in %d (kept for reuse %ld MB) · %s%s%s\n", rss, swp, plat_mem_free_mb(), img_used_mb(), img_budget_mb(),
           tb >> 20, tn, pb >> 20, (unsigned)SCR < 8 ? SN[SCR] : "?", player_open() ? " · player" : "", asssubs_on() ? " · styled subtitles" : ""); img_log_stats(); } }
     if (shot && frame == shotAt) { screenshot(shot, dw, dh); if (getenv("SB_SHOT_EXIT")) app_quit(); }
     if (frame % 60 == 0) { struct stat sst; if (!stat("/tmp/sb_shot_now", &sst) && !remove("/tmp/sb_shot_now")) { screenshot("/tmp/sb_shot.png", dw, dh); } }

@@ -96,7 +96,7 @@ static const struct { const char *t, *l, *b[MAXB], *ic[MAXB]; int pv, ctl; } TOU
     { "Hold to open its menu", "Add it to your Library or mark it as watched", "Its trailer, start over, or something similar" },
     { "@ok", "plus", "similar" }, PV_HOLD, 0 },
   { "The best stream", "Play picks the stream that plays best here, from:",
-    { "Your internet speed", "What your TV plays: resolution, codecs, HDR", "For torrents, how many peers share it", "Hold Play to show all streams", "Play the best stream automatically" },
+    { "Your internet speed", "What your PC plays: resolution, codecs, HDR", "For torrents, how many peers share it", "Hold Play to show all streams", "Play the best stream automatically" },
     { "g_speed", "p_asp", "g_stack", "@ok", "g_bolt" }, PV_STREAMS, 1 },
   { "Subtitles", "In your language, with nothing to install.",
     { "OpenSubtitles is built in", "Your subtitle addons have their own tab", "Out of sync? It is lined up by itself", "Styled subtitles, as the film made them" },
@@ -105,7 +105,7 @@ static const struct { const char *t, *l, *b[MAXB], *ic[MAXB]; int pv, ctl; } TOU
     { "They start in seconds: only a small part is kept in memory", "Short on memory? Plug in a USB drive, then turn it on in Settings" },
     { "g_chip", "g_usb" }, PV_TORRENTS, 0 },
   { "Your phone as a keyboard", "Typing with a remote is slow. Use your phone instead.",
-    { "Open Search: the code is under the keyboard", "Scan it with your phone\xe2\x80\x99s camera", "Type there and it lands on the TV" },
+    { "Open Search: the code is under the keyboard", "Scan it with your phone\xe2\x80\x99s camera", "Type there and it lands on the PC" },
     { "nav_search", "g_phone", "g_wifi" }, PV_PHONE, 0 },
   { "Your keys", "Two keys bring more. OK shows the code for one; you can always add them later in Settings \xe2\x80\xba Keys.",
     { "TMDB: titles and descriptions in your language, and its reviews", "Trakt: the rating, how people spread theirs, and their comments" },
@@ -282,9 +282,9 @@ static void settings_page(float a, int focus, float usbOn, int about) { /* about
     { icon_draw("g_heart", cx + 24, ry + 16, 32, ACC2); text_draw_wrapped(T("Support the project / Request a feature"), cx + 24 + 44, ry + 10, cw * 0.55f, 2, 30, 800, WHITE_A(255), -0.4f, ALIGN_LEFT, 30 * 1.18f); } /* (its codes further down) */
     gfx_opacity_pop(); return; }
   static const struct { const char *l, *d, *v; int sw; } R[6] = { /* (Playback as it is now; sw: 0 the best stream's own state, 1 on, 2 the USB's, 3 a row that opens, 4 off) */
-    { "Play the best stream automatically", "Play starts the best stream for this TV and your internet speed", NULL, 0 },
+    { "Play the best stream automatically", "Play starts the best stream for this PC and your internet speed", NULL, 0 },
     { "Play from Home", "OK on a poster starts it at once; hold OK for its page", NULL, 4 }, { "Auto-play next episode", "When an episode ends, the next one starts", NULL, 1 },
-    { "Torrent connections", "TCP only can help on mobile (4G / 5G) routers; a torrent may find fewer peers", "Automatic", 0 }, { "Torrent server", "Torrents download on another computer. This TV only", NULL, 3 },
+    { "Torrent connections", "TCP only can help on mobile (4G / 5G) routers; a torrent may find fewer peers", "Automatic", 0 }, { "Torrent server", "Torrents download on another computer. This PC only", NULL, 3 },
     { "Cache torrents on USB", "USB drive \xc2\xb7 28 GB free. Faster seeks and less memory used", NULL, 2 } };
   float ry = py + 120;
   for (int i = 0; i < 6; i++) { float L = px + 54, Rx = px + pw - 54; int f = i == focus;
@@ -442,11 +442,11 @@ static void sheet(float sel, float hp, int upTo, float cur, float bestK) {
     if (!i) gfx_rrect(cx + 20, 200 + 61, w - 40, 4, 2, acc_a(0.9f)); cx += w + 6; }
   char tvl[64]; const TvCaps *c = best_caps(); snprintf(tvl, sizeof tvl, "%dp", c && c->maxRes ? (c->maxRes >= 2160 ? 2160 : 1080) : 1080);
   static char d0[200]; snprintf(d0, sizeof d0, "1080p  \xc2\xb7  HDR10  \xc2\xb7  EAC3 5.1  \xc2\xb7  4.1 GB  \xc2\xb7  %s", T1("{n} seeds", "n", "1412"));
-  static char w2[96]; snprintf(w2, sizeof w2, "%s", T1("Above your TV\xe2\x80\x99s {r}", "r", tvl));
-  SRow R[6] = { { T("Best fit for this TV"), d0, NULL, -1 },
+  static char w2[96]; snprintf(w2, sizeof w2, "%s", T1("Above your PC\xe2\x80\x99s {r}", "r", tvl));
+  SRow R[6] = { { T("Best fit for this PC"), d0, NULL, -1 },
     { "4K  \xc2\xb7  DV", "Film.2024.2160p.BluRay.REMUX.DV.TrueHD.7.1\n58.2 GB  \xc2\xb7  212 seeds", T("Too heavy for your internet speed"), 0 },
     { "4K  \xc2\xb7  HDR10", "Film.2024.2160p.WEB-DL.HDR10.HEVC\n18.4 GB  \xc2\xb7  640 seeds", w2, 1 },
-    { "1080p", "Film.2024.1080p.BluRay.x264.DTS-HD\n9.8 GB  \xc2\xb7  880 seeds", T("DTS sound: this TV can\xe2\x80\x99t play it"), 1 },
+    { "1080p", "Film.2024.1080p.BluRay.x264.DTS-HD\n9.8 GB  \xc2\xb7  880 seeds", T("DTS sound: this PC can\xe2\x80\x99t play it"), 1 },
     { "1080p", "Film.2024.1080p.WEB-DL.HEVC.EAC3.5.1\n4.1 GB  \xc2\xb7  1412 seeds", NULL, -1 },
     { "720p", "Film.2024.720p.WEB.x264.AAC\n1.1 GB  \xc2\xb7  3 seeds", T("Only 3 seeds: slow to start"), 2 } };
   y = 294; float ys[6], hs[6];
@@ -467,7 +467,7 @@ static void sheet(float sel, float hp, int upTo, float cur, float bestK) {
   /* what it reads, on the title's page: the points so far, the current one lit */
   char sp[80]; const char *m = store_get("netMbps", ""); snprintf(sp, sizeof sp, "%s", m[0] && strcmp(m, "0") ? T1("{n} Mbps", "n", m) : T("Measured once"));
   char tv[96]; snprintf(tv, sizeof tv, "%s  \xc2\xb7  HEVC  \xc2\xb7  %s", tvl, c && !c->hdr ? "SDR" : "HDR10");
-  const char *FT[3] = { T("Your internet"), T("Your TV"), T("Peers") }, *FV[3] = { sp, tv, T("More seeds, faster start") }, *FI[3] = { "g_speed", "p_asp", "g_stack" };
+  const char *FT[3] = { T("Your internet"), T("Your PC"), T("Peers") }, *FV[3] = { sp, tv, T("More seeds, faster start") }, *FI[3] = { "g_speed", "p_asp", "g_stack" };
   for (int i = 0; i <= upTo && i < 3; i++) { float a = i < upTo ? 1 : eo(0, 0.35f, cur - i + 0.35f), fy = 560 + i * 128, on = 1 - cl01(fabsf(cur - i));
     gfx_opacity_push(a); gfx_offset_push(-20 * (1 - a), 0); gfx_rrect(64, fy, 760, 108, 26, col_mix(RGBA(26, 23, 36, 230), RGBA(40, 34, 60, 245), on)); gfx_ring(64, fy, 760, 108, 26, on > 0.5f ? 2 : 1, on > 0.5f ? col_alpha(ACC2, 0.8f) : WHITE_A(36));
     icon_draw(FI[i], 96, fy + 36, 36, ACC2); text_draw(FT[i], 152, fy + 22, 24, 700, WHITE_A(170), 0.6f, 0, ALIGN_LEFT); text_draw(FV[i], 152, fy + 56, 30, 700, WHITE_A(250), -0.2f, 640, ALIGN_LEFT);

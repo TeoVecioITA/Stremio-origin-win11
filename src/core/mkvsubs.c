@@ -496,7 +496,7 @@ static int read_block(cu8 *b, long n, long o, int trackNum, Block *out) {
 static void lock(MkvSession *s) { pthread_mutex_lock(&s->mu); }
 static void unlock(MkvSession *s) { pthread_mutex_unlock(&s->mu); }
 static double now_pos(MkvSession *s) { if (!s->moving) return s->pos; double el = mono() - s->posAt; if (el > 30) el = 30; return s->pos + el; } /* the playhead between the player's reports (still while paused or loading) */
-/* the TV's own bytes cover the playhead (under the lock): what it plays is passing the relay, nothing to read beside it */
+/* the PC's own bytes cover the playhead (under the lock): what it plays is passing the relay, nothing to read beside it */
 static int tap_covers(MkvSession *s, double now) { return s->tapSeen && s->tapLo <= now + 0.5 && s->tapHi >= now + 2; }
 static TState *ts_of(MkvSession *s, int num) { for (int i = 0; i < s->nts; i++) if (s->ts[i].tr->num == num) return &s->ts[i]; return NULL; }
 static TState *ts_by_n(MkvSession *s, int n) { for (int i = 0; i < s->nts; i++) if (s->ts[i].tr->n == n) return &s->ts[i]; return NULL; }
@@ -556,7 +556,7 @@ static void prune(MkvSession *s) {
   s->prunedAt = mono(); double now = now_pos(s); s->nseen = 0;
   for (int k = 0; k < s->nts; k++) {
     TState *t = &s->ts[k]; int sel = t->tr->num == s->sel; double lo, hi;
-    if (t->tr->kind == 3) { if (sel) { lo = now - PIC_BEHIND_S; hi = now + PIC_AHEAD_S; } else if (s->tapSeen) { lo = now - TAP_PIC_BEHIND_S; hi = now + TAP_PIC_AHEAD_S; } else { lo = 1e18; hi = -1e18; } } /* (pictures: only the chosen track, only near the playhead; from the TV's own bytes the others too, nearer) */
+    if (t->tr->kind == 3) { if (sel) { lo = now - PIC_BEHIND_S; hi = now + PIC_AHEAD_S; } else if (s->tapSeen) { lo = now - TAP_PIC_BEHIND_S; hi = now + TAP_PIC_AHEAD_S; } else { lo = 1e18; hi = -1e18; } } /* (pictures: only the chosen track, only near the playhead; from the PC's own bytes the others too, nearer) */
     else if (sel) { if (t->n <= SEL_MAX) { for (int a = 0; a < t->n; a++) if (t->skey[a]) seen_add(s, t->skey[a]); continue; } lo = now - SEL_BEHIND_S; hi = now + SEL_AHEAD_S; }
     else { lo = now - KEEP_BEHIND_S; hi = now + KEEP_AHEAD_S; }
     int w = 0, dropped = 0;
@@ -872,7 +872,7 @@ static void *session_main(void *arg) { plat_thread_background(5);
   int any = 0;
   lock(s);
   int local = !strncmp(s->url, "file://", 7) || s->keysOnly; /* (keysOnly: another copy of the film, read for its keyframes alone) */ /* (a file on the phone, a download: its index and chapters only; its subtitles stay the player's own, as before) */
-  for (int k = 0; k < s->info.ntr; k++) { Track *t = &s->info.tr[k]; if (local || t->type != 17 || !t->kind || s->nts >= 64) continue; if (t->kind != 3 || mkvWantPics) any = 1; /* (picture tracks alone: read only where they may be drawn here; else as before, the TV's) */
+  for (int k = 0; k < s->info.ntr; k++) { Track *t = &s->info.tr[k]; if (local || t->type != 17 || !t->kind || s->nts >= 64) continue; if (t->kind != 3 || mkvWantPics) any = 1; /* (picture tracks alone: read only where they may be drawn here; else as before, the PC's) */
     TState *x = &s->ts[s->nts++]; memset(x, 0, sizeof *x); x->tr = t; if (t->kind == 3) { x->rawOn = 1; raw_fit(x); } if (t->kind == 2) { x->hdr = malloc(sizeof *x->hdr); parse_ass_header(x->hdr, (const char *)t->priv); x->rawOn = keepRaw; } } /* (a SubStation track's events kept as they are from the first: Plain and Styled switch both ways without a line read again) */
   if (s->wantN >= 0) { TState *w = ts_by_n(s, s->wantN); s->sel = w ? w->tr->num : -1; }
   s->listed = 1; /* the tracks can be listed and chosen now: their lines follow once the index is read */
@@ -892,10 +892,10 @@ static void *session_main(void *arg) { plat_thread_background(5);
   free(s->info.pts); s->info.pts = NULL; s->info.npts = 0; /* each line knows its point now */
   s->status = calloc(s->nall + 1, 1); s->tries = calloc(s->nall + 1, 1);
   s->state = MKV_HARVESTING; s->prunedAt = mono(); s->harvestAt = mono();
-  for (int i = 0; i < s->nearly; i++) { TState *t = ts_of(s, s->early[i].num); Block b; memset(&b, 0, sizeof b); b.payload = s->early[i].p; b.plen = s->early[i].n; b.dur = s->early[i].dur; if (t) tap_keep(s, t, s->early[i].num, s->early[i].st, &b); free(s->early[i].p); } /* (the TV's first bytes, read before the index was) */
+  for (int i = 0; i < s->nearly; i++) { TState *t = ts_of(s, s->early[i].num); Block b; memset(&b, 0, sizeof b); b.payload = s->early[i].p; b.plen = s->early[i].n; b.dur = s->early[i].dur; if (t) tap_keep(s, t, s->early[i].num, s->early[i].st, &b); free(s->early[i].p); } /* (the PC's first bytes, read before the index was) */
   free(s->early); s->early = NULL; s->nearly = 0; s->earlyBytes = 0;
   unlock(s);
-  tap_replay(s); /* (bytes held by a connection that ended before the tracks were known: a small file the TV took in one go) */
+  tap_replay(s); /* (bytes held by a connection that ended before the tracks were known: a small file the PC took in one go) */
   { int nr = 0; for (int j = 0; j < s->info.nvk; j++) if (s->info.vk[j].rel < 0) nr++; fprintf(stderr, "[mkv] %d text track(s), %d index points, %d video keyframes (%d without a place in their Cluster)%s\n", s->nts, s->nall, s->info.nvk, nr, s->hasScan ? ", scanning near the playhead for the rest" : ""); }
   int g[96];
   while (!s->dead) {
@@ -906,8 +906,8 @@ static void *session_main(void *arg) { plat_thread_background(5);
       if (!s->hasScan) { wait_for(s, 1.0); continue; } /* wait for the playhead */
       /* scan: the lines at the playhead are urgent; beyond that gently, never while the player's buffer is low */
       double now = now_pos(s), lo = now - BEHIND_S, hi = now + SCAN_AHEAD_S;
-      { lock(s); int cov = tap_covers(s, now), fresh = s->tapSeen && mono() - s->tapAt < 4; double tlo = s->tapLo, thi = s->tapHi; unlock(s); /* the TV's own bytes passing the relay: no second download beside them */
-        if (!s->tapSeen && (s->tapOpen > 0 || s->tapWanted) && mono() - s->harvestAt < 3) { wait_for(s, 0.3); continue; } /* (the TV's bytes are on their way through the relay: a moment for them first, no read of its own at the start) */
+      { lock(s); int cov = tap_covers(s, now), fresh = s->tapSeen && mono() - s->tapAt < 4; double tlo = s->tapLo, thi = s->tapHi; unlock(s); /* the PC's own bytes passing the relay: no second download beside them */
+        if (!s->tapSeen && (s->tapOpen > 0 || s->tapWanted) && mono() - s->harvestAt < 3) { wait_for(s, 0.3); continue; } /* (the PC's bytes are on their way through the relay: a moment for them first, no read of its own at the start) */
         if (cov || (fresh && tlo <= now + 0.5 && thi >= now - 10)) { if (!s->tapHeld) { s->tapHeld = 1; fprintf(stderr, "[mkv] no reading beside the film: the TV's own bytes cover %.0f-%.0f s\n", tlo, s->tapHi); } wait_for(s, 0.5); continue; } /* (they cover the playhead, or are on their way to it) */
         if (fresh && tlo > now && tlo < hi) hi = tlo; } /* (they start ahead of the playhead: only the stretch before them is read here) */
       if (s->cur.on && ((s->cur.ts >= 0 && s->cur.ts < lo - 120) || s->cur.ts > hi + 120)) s->cur.on = 0;
@@ -950,9 +950,9 @@ out:
   return NULL;
 }
 
-/* ---- the TV's own bytes ----
-   A film the TV plays through the app's relay (hproxy_tap_url): each connection's bytes come here in order as they go
-   to the TV, and every subtitle block in them is kept as a read of the file would keep it: a file without a subtitle
+/* ---- the PC's own bytes ----
+   A film the PC plays through the app's relay (hproxy_tap_url): each connection's bytes come here in order as they go
+   to the PC, and every subtitle block in them is kept as a read of the file would keep it: a file without a subtitle
    index needs no second download beside the film (it took a minute and stalled the film on a slow line), and a track
    chosen mid-film has its lines, pictures too, already. Video and audio blocks are skipped by their sizes alone */
 typedef struct {
@@ -998,7 +998,7 @@ static void tap_block(Tap *tp, cu8 *b, long n, unsigned id, int il, int sl) {
   else if (t) tap_keep(s, t, num, st, &blk);
   unlock(s);
 }
-/* a block from the TV's bytes kept (under the lock): a track without index points by its scan key, else its point done */
+/* a block from the PC's bytes kept (under the lock): a track without index points by its scan key, else its point done */
 static void tap_keep(MkvSession *s, TState *t, int num, double st, const Block *b) { Block blk = *b;
   if (t->scan) { unsigned hh = 2166136261u; for (long q = 0; q < blk.plen; q++) { hh ^= blk.payload[q]; hh *= 16777619u; } /* (the scan's own key: read by either, kept once) */
     long long key = (((long long)num * 100000000LL + (long long)llround(st * 1000)) << 16) | (hh & 0xffff);
@@ -1144,7 +1144,7 @@ int mkv_track_status(MkvSession *s, int n) {
     for (int i = 0; i < t->n && !r; i++) if (t->l[i].e >= lo && t->l[i].s <= hi) r = 1;
     if (!r && t->scan) r = (s->cur.on && s->cur.ts > now + 3) || tap_covers(s, now); /* scanned past the playhead (no index): nothing before it can be missing; the scan reads on ahead (it waited for the whole look-ahead, which a big file without an index took minutes to cover: the subtitle seemed to load for ever) */
     else if (!r) { int a = 0, z = s->nall; while (a < z) { int m = (a + z) >> 1; if (s->all[m].t < lo) a = m + 1; else z = m; }
-      r = 1; for (int i = a; i < s->nall && s->all[i].t <= hi; i++) if (s->all[i].num == t->tr->num && s->status[i] != 2) { r = 0; break; } } /* a point read without its line is not covered: the TV keeps drawing there */
+      r = 1; for (int i = a; i < s->nall && s->all[i].t <= hi; i++) if (s->all[i].num == t->tr->num && s->status[i] != 2) { r = 0; break; } } /* a point read without its line is not covered: the PC keeps drawing there */
   }
   unlock(s); return r;
 }

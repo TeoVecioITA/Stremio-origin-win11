@@ -67,8 +67,8 @@ static int dev_open(void) {
      channel), and on some sets (webOS 4.5 and 5, a soundbar on HDMI ARC or the TV's speakers) that took the app down
      at the first sound: every key closed it (#24, #36). Only when the mixer cannot be reached, that one, marked */
   { static int pulseTried; if (!pulseTried && !SDL_WasInit(SDL_INIT_AUDIO)) { pulseTried = 1; setenv("SDL_AUDIODRIVER", "pulseaudio", 1);
-      if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0) { dev = SDL_OpenAudioDevice(NULL, 0, &w, NULL, 0); if (dev) { if (!said++) fprintf(stderr, "[sound] on (%s, the TV's mixer)\n", SDL_GetCurrentAudioDriver()); queuedSinceOpen = 0; SDL_PauseAudioDevice(dev, 0); return 1; }
-        fprintf(stderr, "[sound] the TV's mixer: %s\n", SDL_GetError()); SDL_QuitSubSystem(SDL_INIT_AUDIO); } else fprintf(stderr, "[sound] the TV's mixer: %s\n", SDL_GetError());
+      if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0) { dev = SDL_OpenAudioDevice(NULL, 0, &w, NULL, 0); if (dev) { if (!said++) fprintf(stderr, "[sound] on (%s, the PC's mixer)\n", SDL_GetCurrentAudioDriver()); queuedSinceOpen = 0; SDL_PauseAudioDevice(dev, 0); return 1; }
+        fprintf(stderr, "[sound] the PC's mixer: %s\n", SDL_GetError()); SDL_QuitSubSystem(SDL_INIT_AUDIO); } else fprintf(stderr, "[sound] the PC's mixer: %s\n", SDL_GetError());
       unsetenv("SDL_AUDIODRIVER"); } }
 #endif
   mark(1);

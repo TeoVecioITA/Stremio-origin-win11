@@ -379,7 +379,7 @@ void format_hud_draw(void) {
   float card_h = has_sub ? 64.0f : 50.0f;
 
   float x = SB_W - 24.0f - card_w + slide_x;
-  float y = 44.0f;
+  float y = 56.0f;
 
   gfx_opacity_push(alpha);
   gfx_shadow(x, y + 4.0f, card_w, card_h, 8.0f, 18.0f, RGBA(0, 0, 0, 165));

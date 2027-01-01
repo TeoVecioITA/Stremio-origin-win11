@@ -238,7 +238,7 @@ static void *conv_open(void *a) {
   c->rd.net = net_range_new(); c->rd.stop = &c->dead;
   { int fr = plat_mem_free_mb(); c->rd.cap = fr >= 300 ? RING_BIG : fr >= 150 ? (16 << 20) : RING; /* (the TV's memory, before its player takes the film's: 32 MiB with plenty, 16 with some (three big pieces at once fit), 4 as before with little or when it can't say) */
     c->rd.ring = malloc((size_t)c->rd.cap); if (!c->rd.ring && c->rd.cap > RING) { c->rd.cap = RING; c->rd.ring = malloc(RING); }
-    fprintf(stderr, "[dts] reading through a ring of %d MiB (TV free %d MB)\n", c->rd.cap >> 20, fr); }
+    fprintf(stderr, "[dts] reading through a ring of %d MiB (PC free %d MB)\n", c->rd.cap >> 20, fr); }
   if (c->rd.ring && !getenv("SB_DTS_ONE_LANE")) lanes_warm(&c->rd); /* (the lanes' connections opened now, in case one connection proves slow) */
   if (!c->rd.net || !c->rd.ring) snprintf(err, sizeof err, "out of memory");
   else if (!dts_load()) snprintf(err, sizeof err, "no converter library");

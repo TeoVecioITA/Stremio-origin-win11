@@ -8,8 +8,8 @@
   "Faster seeks and less memory used": "Avance rapide plus fluide et moins de mémoire utilisée",
   "USB drive found": "Clé USB détectée",
   "Set up": "Configurer",
-  "Restart the TV for USB": "Redémarrez la TV pour l’USB",
+  "Restart the PC for USB": "Redémarrez la TV pour l’USB",
   "Why": "Pourquoi",
   "USB not available": "USB indisponible",
-  "This TV doesn't give apps its USB drives, even after a restart": "Cette TV ne donne pas aux applications ses clés USB, même après redémarrage"
+  "This PC doesn't give apps its USB drives, even after a restart": "Cette TV ne donne pas aux applications ses clés USB, même après redémarrage"
 }

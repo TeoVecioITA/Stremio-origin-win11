@@ -3,7 +3,7 @@ enum {
   WLP_SIGNIN, WLP_CHOOSE, WLP_PEERS, WLP_FILES, WLP_PIECES, WLP_LIVE, WLP_MORNING, WLP_AFTERNOON, WLP_AFTERWORK, WLP_EVENING, WLP_LATE, WLP_WEEKEND, WLP_BINGE, WLP_FILM, WLP_FIRSTTODAY, WLP_RESUME, WLP_LATEBINGE, WLP_WEEKENDBINGE, WLP_FRIDAY, WLP_LG, WLP_LG_OLED, WLP_LG_QNED, WLP_LG_NANO, WLP_SAMSUNG, WLP_ATV, WLP_ATV_SHIELD, WLP_ATV_SONY, WLP_ATV_CHROMECAST, WLP_ATV_FIRETV, WLP_ATV_XIAOMI, WLP_ATV_PHILIPS, WLP_ATV_TCL, WLP_PHONE, WLP_OLD, WLP_N };
 static const char *const WL_LINES[] = {
   /* SIGNIN */ "Fetching your library\xe2\x80\xa6", "Matching your watched marks\xe2\x80\xa6", "Big libraries take a minute\xe2\x80\xa6",
-  /* CHOOSE */ "Finding the best stream for your TV\xe2\x80\xa6", "Comparing streams, picking the best one\xe2\x80\xa6", "Matching streams to what your TV can play\xe2\x80\xa6",
+  /* CHOOSE */ "Finding the best stream for your PC\xe2\x80\xa6", "Comparing streams, picking the best one\xe2\x80\xa6", "Matching streams to what your PC can play\xe2\x80\xa6",
   /* PEERS */ "Looking for peers to stream this from\xe2\x80\xa6", "Asking around for peers\xe2\x80\xa6",
   /* FILES */ "Reading what is inside\xe2\x80\xa6", "Finding the right video file\xe2\x80\xa6", "Picking the file to play\xe2\x80\xa6",
   /* PIECES */ "Collecting pieces from your peers\xe2\x80\xa6", "Collecting enough pieces to start\xe2\x80\xa6",

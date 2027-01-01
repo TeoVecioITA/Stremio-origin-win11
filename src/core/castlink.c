@@ -96,7 +96,7 @@ static void caster_tick(void) {
     CA.stage = 0; free_play(&CA.cp);
     if (CA.picking) { whos_open_on(CA.who); return; } /* (nobody had chosen: Who's watching, the caster in focus) */
     if (CA.back[0] && strcmp(CA.back, profiles_active()) && profiles_get(CA.back) && !profiles_get(CA.back)->del) profiles_use(CA.back); else if (CA.back[0] && strcmp(CA.back, profiles_active())) profiles_use(PROF_MAIN);
-    fprintf(stderr, "[cast] the caster's session ended: the TV back on its own\n"); } }
+    fprintf(stderr, "[cast] the caster's session ended: the PC back on its own\n"); } }
 
 /* ---- profiles over the link (core/profsync.c): merged, answered only with what the phone lacks ---- */
 static cJSON *pendingProf; /* a "profiles" come while signing in: taken once signed in */
@@ -160,7 +160,7 @@ void castlink_tick(float dt) { cast_tick(); caster_tick();
 /* the code to type on the phone: a glass pill at the top middle, over everything, while it is asked for */
 void castlink_draw(void) {
   float a = codeA.v; if (a <= 0.004f) return; static char shown[8]; if (codeNow[0]) snprintf(shown, sizeof shown, "%s", codeNow);
-  const char *msg = T("A phone wants to connect"), *sub = T("Only phones that enter this code can control the TV, on your home network"); /* (plain WebSocket on the LAN: the code is what protects it) */
+  const char *msg = T("A phone wants to connect"), *sub = T("Only phones that enter this code can control the PC, on your home network"); /* (plain WebSocket on the LAN: the code is what protects it) */
   float tw = text_width(msg, 26, 600, 0), cw = text_width(shown, 40, 800, 8), w = 44 + tw + 30 + cw + 44, h = 84, x = SB_W / 2 - w / 2, y = 120 - 16 * (1 - a);
   gfx_opacity_push(a); lglass_light(0); lglass_shell(x, y, w, h, h / 2, RGBA(14, 12, 22, 200), 1);
   text_draw(msg, x + 44, y + h / 2 - text_line_height(26) / 2.0f, 26, 600, WHITE_A(220), 0, 0, ALIGN_LEFT);

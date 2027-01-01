@@ -8,8 +8,8 @@
   "Faster seeks and less memory used": "Szybsze przewijanie i mniejsze zużycie pamięci",
   "USB drive found": "Znaleziono dysk USB",
   "Set up": "Ustaw",
-  "Restart the TV for USB": "Uruchom ponownie TV dla USB",
+  "Restart the PC for USB": "Uruchom ponownie TV dla USB",
   "Why": "Dlaczego",
   "USB not available": "USB niedostępny",
-  "This TV doesn't give apps its USB drives, even after a restart": "Telewizor nie udostępnia aplikacjom dysków USB, nawet po ponownym uruchomieniu"
+  "This PC doesn't give apps its USB drives, even after a restart": "Telewizor nie udostępnia aplikacjom dysków USB, nawet po ponownym uruchomieniu"
 }

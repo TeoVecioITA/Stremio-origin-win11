@@ -39,14 +39,14 @@ static void place(void) {
     fprintf(stderr, "[btr] place: in the poster %.0f,%.0f %.0fx%.0f, %s %d,%d %dx%d of %dx%d\n", x, y, w, h, crop ? "crop" : "window over it", sx, sy, (int)sw, (int)sh, vw, vh); return; }
   int vw = video_width(), vh = video_height(); if (!vw || !vh) { fprintf(stderr, "[btr] place: no picture size yet, window 0,0 1920x799\n"); video_set_window(0, 0, SB_W, 799); return; }
   /* a TV whose plane takes the whole screen only (webOS 3/4): the picture fills it and the box shows its top part */
-  if (!video_partial_plane()) { fprintf(stderr, "[btr] place: %dx%d on the whole screen (this TV places the plane full-screen only)\n", vw, vh); video_set_window(0, 0, SB_W, SB_H); return; }
+  if (!video_partial_plane()) { fprintf(stderr, "[btr] place: %dx%d on the whole screen (this PC places the plane full-screen only)\n", vw, vh); video_set_window(0, 0, SB_W, SB_H); return; }
   float bx = -24, by = -10, bw = 1968, bh = 819, k = bw / vw > bh / vh ? bw / vw : bh / vh;
   float Vw = vw * k, Vh = vh * k, Vx = bx + (bw - Vw) / 2, Vy = by + (bh - Vh) / 2;
   float x0 = Vx > 0 ? Vx : 0, y0 = Vy > 0 ? Vy : 0, x1 = Vx + Vw < SB_W ? Vx + Vw : SB_W, y1 = Vy + Vh < by + bh ? Vy + Vh : by + bh;
   if (x1 <= x0 || y1 <= y0) return;
   int sx = (int)((x0 - Vx) / k), sy = (int)((y0 - Vy) / k), sw = (int)((x1 - x0) / k), sh = (int)((y1 - y0) / k);
   int crop = video_set_crop(sx, sy, sw, sh, x0, y0, x1 - x0, y1 - y0);
-  fprintf(stderr, "[btr] place: %dx%d, %s %d,%d %dx%d -> %.0f,%.0f %.0fx%.0f\n", vw, vh, crop ? "crop" : "no crop on this TV: window", sx, sy, sw, sh, x0, y0, x1 - x0, y1 - y0);
+  fprintf(stderr, "[btr] place: %dx%d, %s %d,%d %dx%d -> %.0f,%.0f %.0fx%.0f\n", vw, vh, crop ? "crop" : "no crop on this PC: window", sx, sy, sw, sh, x0, y0, x1 - x0, y1 - y0);
   if (!crop) video_set_window(x0, y0, x1 - x0, y1 - y0);
 }
 static void h_load(const char *url, const char *mime, const char *titleId, void *ud) {

@@ -144,7 +144,7 @@ static struct curl_slist *ts_pin(CURL *c, const char *url) { /* (the list is fre
   pthread_mutex_lock(&tsMu); for (int i = 0; i < 8; i++) if (tsCache[i].until > now && !strcasecmp(tsCache[i].host, host)) { ok = tsCache[i].ok; snprintf(ip, sizeof ip, "%s", tsCache[i].ip); } pthread_mutex_unlock(&tsMu);
   if (ok < 0) { ok = dns_a(host, ip, sizeof ip, &ttl); if (ttl < 60) ttl = 60;
     pthread_mutex_lock(&tsMu); int i = tsAt; tsAt = (tsAt + 1) % 8; snprintf(tsCache[i].host, sizeof tsCache[i].host, "%s", host); snprintf(tsCache[i].ip, sizeof tsCache[i].ip, "%s", ip); tsCache[i].ok = ok; tsCache[i].until = now + (Uint32)(ok ? ttl : 30) * 1000; pthread_mutex_unlock(&tsMu);
-    fprintf(stderr, ok ? "[net] a .ts.net address found through Tailscale's resolver\n" : "[net] a .ts.net address: Tailscale's resolver didn't answer (Tailscale not running on this TV?)\n"); } /* (the name and its address stay out of the logs) */
+    fprintf(stderr, ok ? "[net] a .ts.net address found through Tailscale's resolver\n" : "[net] a .ts.net address: Tailscale's resolver didn't answer (Tailscale not running on this PC?)\n"); } /* (the name and its address stay out of the logs) */
   if (!ok) return NULL;
   char e[300]; snprintf(e, sizeof e, "%s:%d:%s", host, port, ip); struct curl_slist *l = f_slist_append(NULL, e); if (l) f_easy_setopt(c, CURLOPT_RESOLVE, l); return l;
 }

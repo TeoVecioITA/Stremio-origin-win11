@@ -464,7 +464,7 @@ static void remote_switch_now(void) {
   if (W.open && !W.closing && W.mode == M_PICK) { W.sel = index_of(id); choose(id); }
   else { if (S.open) { S.open = S.closing = 0; if (app_overlay == &strip) app_overlay = NULL; } if (app_overlay && app_overlay != &swapScr) app_overlay_close();
     float bx, by, bd; whos_bar_target(&bx, &by, &bd); swap_start(id, bx, by + bd / 2 + 60, bd * 1.4f); }
-  fprintf(stderr, "[whos] the phone switched person: the TV follows\n"); toast(m, 2600, NULL); }
+  fprintf(stderr, "[whos] the phone switched person: the PC follows\n"); toast(m, 2600, NULL); }
 void whos_remote_switch(const char *id, const char *phone) {
   if (!id || !*id || strlen(id) >= sizeof rsId || !profiles_on()) return;
   snprintf(rsId, sizeof rsId, "%s", id); snprintf(rsPhone, sizeof rsPhone, "%s", phone ? phone : "");
