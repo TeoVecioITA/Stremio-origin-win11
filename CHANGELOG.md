@@ -9,6 +9,9 @@
 - "Find a line" and a new list's name are typed on the keyboard; the new cards answer the mouse
 - The sources' "Clean sources" filter and the one in Settings are one switch; "Show them" is for that list only
 - Line by line (`Page Up` in the player), everyone's list, a series watched again from its first episode, the next episode's source made ready
+- **HDR films** (`gpu-next`): controls, menus, messages and subtitles are over the picture (the page is drawn to a DirectComposition surface above the film's window), and the gold badges have no light box; the separate `libd3d11_overlay.dll` is not used any more
+- When `gpu-next` fails, Vulkan and then libmpv are tried at once, for a film with sound too, from where the film was
+- Dolby Vision Profile 8.4 is told from 8.1 by the file's own header
 - Every push builds the app and runs both sides' tests on GitHub
 
 ## v2.2.2 — Direct3D 11 HDR Fix, Dolby Vision Profile 5 Fix & Safe Fallback

@@ -260,8 +260,10 @@ static int cfg_dv7_mitigation(void) {
 
 static int g_pg_failed; /* no surface for the page over the film: gpu-next not used */
 static int want_gpu_next_now(void) {
-  /* Never open a child HWND for background silent Home trailers */
-  if (g_start_silent) return 0;
+  /* a window of its own for a film only: never for Home's trailers and a channel's preview, which play inside the page.
+     (A film that starts silent, held for its seek previews, is one too: it was left out, and never got its HDR) */
+  extern int player_film(void);
+  if (!player_film()) return 0;
   if (!g_parent_hwnd || g_pg_failed) return 0;
   int rm = cfg_render_mode();
   if (rm == HDRPIPE_RENDER_GPU_NEXT) return 1;
@@ -1515,7 +1517,8 @@ void video_pump(void) {
     evaluate_pipeline(0);
     /* Auto-upgrade DV Profile 5 (or unknown DV without EL) to vo=gpu-next even with Windows HDR off,
        since vo=libmpv (ANGLE GLES) cannot reliably reshape IPTPQc2 without libplacebo/gpu-next. */
-    if (!g_vo_gpu_next && !g_start_silent && g_parent_hwnd && !g_pg_failed && !g_vo_dv5_upgraded &&
+    extern int player_film(void);
+    if (!g_vo_gpu_next && player_film() && g_parent_hwnd && !g_pg_failed && !g_vo_dv5_upgraded &&
         g_vo_fallback_stage == 0 && cfg_render_mode() == HDRPIPE_RENDER_AUTO && g_last_url[0] &&
         (g_in.dv_profile == 5 ||
          (g_in.dv_profile == 0 && !strcasecmp(g_in.colormatrix, "dolbyvision") && !g_in.has_dv_el_track))) {

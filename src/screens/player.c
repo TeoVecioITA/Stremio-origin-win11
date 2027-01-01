@@ -255,6 +255,7 @@ static int growPending; static float growRad = 26, planeSent[4], growR[4]; /* gr
 #define SHRINK_D 0.55
 static void grow_reverse(void); static float grow_k(void); static void finish_close(void);
 int player_page_under(void) { return P.open && (P.in.v < 0.999f || (sx_flying() && !P.live) || growPending || growAt > 0 || shrinkAt > 0 || Z.on); } /* (and while a preview grows to the screen, or back into its box) */ /* (and while a preview grows to the screen) */
+int player_film(void) { return P.open && !P.closing && !P.isTrailer && !P.adopt; } /* (Windows: a film may have a window of its own, for HDR) */
 int player_live(void) { extern int app_bg_video(void); return (P.open && P.live && !P.closing && P.artA.v < 0.02f) || app_bg_video(); } /* (or the boards' background trailer) */
 static int paused(void) { return video_state() == VID_PAUSED; }
 static int awayHold; /* (#69) a film paused because the app went behind another app: held paused until the app is in front, or a play is asked (a phone's) */
