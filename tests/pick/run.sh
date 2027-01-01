@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; mkdir -p "$ROOT/build/pick" ${1:+"$1"}
 python3 - "$ROOT" > "$ROOT/build/pick/words.h" <<'P'
 import glob,json,os,sys
-r=sys.argv[1]; q=lambda s: json.dumps(s,ensure_ascii=False); K=["Pick for me","Say how much time you have: out comes a title you haven’t seen.","Film or series","Either","Time you have","Length of an episode","No limit","Genre","Any genre","Find one","Another one","Looking for one…","Nothing for these choices. Try more time, or another genre.","Open","Change","Films","Series","Action","Comedy","Horror","Sci-Fi","Thriller","Drama","Animation","Adventure","Crime","Fantasy","Mystery","Family","Romance","War","Documentary"]
+r=sys.argv[1]; q=lambda s: json.dumps(s,ensure_ascii=False); K=["Pick for me","Say how much time you have: out comes a title you haven’t seen.","Film or series","Either","Time you have","Length of an episode","No limit","Genre","Any genre","Find one","Another one","Looking for one…","Nothing for these choices. Try more time, or another genre.","Open","Change","Films","Series","Action","Comedy","Horror","Sci-Fi","Thriller","Drama","Animation","Adventure","Crime","Fantasy","Mystery","Family","Romance","War","Documentary","Who it is for","Just me","Me and {name}","Me and the main profile"]
 L=['en']+sorted(os.path.basename(f)[:-len('.pick.json')] for f in glob.glob(r+'/assets/i18n/*.pick.json'))
 print('static const char *const KEYS[] = {',','.join(map(q,K)),'};\nstatic const char *const LG[] = {',','.join(map(q,L)),'};\nenum { NKEYS = %d, NLG = %d };\nstatic const char *const WORDS[][NKEYS] = {'%(len(K),len(L)))
 for l in L:

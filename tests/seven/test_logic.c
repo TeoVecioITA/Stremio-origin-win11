@@ -1,0 +1,94 @@
+/* tests/seven: what the functions decide, without a screen: a line found in the subtitles, filler episodes, a film waited
+   for, a Kids profile's time of the day, the year, a title for two, a profile's copy */
+#include "core/backup.h"
+#include "core/filler.h"
+#include "core/findline.h"
+#include "core/json.h"
+#include "core/kidstime.h"
+#include "core/profiles.h"
+#include "core/store.h"
+#include "core/twoseen.h"
+#include "core/watchfor.h"
+#include "core/yearlog.h"
+#include <SDL2/SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <time.h>
+Uint32 SDL_GetTicks(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (Uint32)(t.tv_sec * 1000 + t.tv_nsec / 1000000); }
+void plat_thread_background(int n) { (void)n; }
+static const char *seen = ""; int lib_item_watched(const Item *it) { return *seen && strstr(seen, it->id) != NULL; }
+static int asked; static NetCb netCb; static void *netUd;
+unsigned net_get(const char *u, NetCb cb, void *ud) { (void)u; asked++; netCb = cb; netUd = ud; return 1; }
+static int fails, checks;
+#define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); puts(""); } } while (0)
+
+static void t_find(void) {
+  char b[300]; find_fold("\xc3\x88 gi\xc3\xa0 <i>TARDI!</i>", b, sizeof b); CHECK(!strcmp(b, " e gia tardi "), "folded: \"%s\"", b); find_fold("{\\an8}\xc5\xbd\xc5\x9b\xc5\x82 Stra\xc3\x9f" "e\\Nna\xc3\xafve, \xc5\x93uvre", b, sizeof b); CHECK(!strcmp(b, " zsl strase naive ouvre "), "folded: \"%s\"", b); find_fold("\xd0\x9f\xd1\x80\xd0\x98\xd0\xb2\xd1\x91\xd1\x82", b, sizeof b); CHECK(!strcmp(b, " \xd0\xbf\xd1\x80\xd0\xb8\xd0\xb2\xd0\xb5\xd1\x82 "), "Russian: \"%s\"", b);
+  for (size_t c = 1; c < 12; c++) { find_fold("\xe8\xa1\x8c\xe3\x81\x93 a", b, c); CHECK(strlen(b) < c, "cap %zu", c); } find_fold("\xff\xc3", b, sizeof b); CHECK(!strcmp(b, " "), "broken bytes");
+  Cue c[] = { { 200, 202, "You\xe2\x80\x99re gonna need a bigger boat" }, { 10, 12, "<i>\xc3\x88 gi\xc3\xa0</i> tardi," }, { 12.5, 14, "dobbiamo andare!" }, { 60, 62, "L'uomo \xc3\xa8 qui" }, { 60, 62, "L'uomo \xc3\xa8 qui" }, { 100, 103, "We're gonna need\\Na bigger boat." }, { 300, 301, "\xe3\x81\x9d\xe3\x81\x86\xe3\x81\xa0\xe3\x80\x81\xe8\xa1\x8c\xe3\x81\x93\xe3\x81\x86" }, { 400, 401, "{\\an8}" } };
+  FindText f = { 0 }; FindHit h[FIND_HITS]; find_take(&f, c, 8); CHECK(f.n == 6, "%d lines: one twice, one empty", f.n);
+  CHECK(find_query(&f, "gia tar", h, FIND_HITS) == 1 && h[0].t == 10 && !h[0].two, "while typing"); CHECK(find_query(&f, "TARDI dobbiamo", h, FIND_HITS) == 1 && h[0].t == 10 && h[0].two, "over two lines"); find_show(&f, h, b, sizeof b); CHECK(!strcmp(b, "\xc3\x88 gi\xc3\xa0 tardi, dobbiamo andare!"), "shown: %s", b);
+  CHECK(find_query(&f, "bigger boat", h, FIND_HITS) == 2 && h[0].t == 100 && h[1].t == 200, "as they are said"); CHECK(find_query(&f, "boat bigger", h, FIND_HITS) == 2 && h[0].score == 1, "the words in any order"); CHECK(find_query(&f, "bigger boat", h, 1) == 1, "so many"); CHECK(find_query(&f, "luomo", h, FIND_HITS) == 1 && h[0].t == 60, "an apostrophe left out"); CHECK(find_query(&f, "youre gonna", h, FIND_HITS) == 1 && h[0].t == 200, "the same, in English");
+  CHECK(!find_query(&f, "", h, FIND_HITS) && !find_query(&f, "  ", h, FIND_HITS) && !find_query(&f, "e", h, FIND_HITS) && !find_query(&f, "nessuno", h, FIND_HITS), "nothing for nothing"); CHECK(find_query(&f, "\xe8\xa1\x8c", h, FIND_HITS) == 1 && find_query(&f, "\xe3\x81\xa0", h, FIND_HITS) == 1, "Japanese: in the middle of it");
+  for (size_t k = 1; k < 30; k++) { find_show(&f, h, b, k); CHECK(strlen(b) < k, "cut at %zu", k); } find_take(&f, NULL, 0); CHECK(!f.n && !find_query(&f, "gia", h, 9), "none"); char big[3000]; memset(big, 'a', 2999); big[2999] = 0; Cue l = { 1, 2, big }; find_take(&f, &l, 1); CHECK(find_query(&f, big, h, 9) >= 0, "a huge line"); find_drop(&f); }
+
+static cJSON *eps(const char *id, int s1, int s2, int s3, int s4) { int n[5] = { 2, s1, s2, s3, s4 }; cJSON *a = cJSON_CreateArray(); for (int s = 4; s >= 0; s--) for (int e = 1; e <= n[s]; e++) { cJSON *v = cJSON_CreateObject(); char b[40]; snprintf(b, sizeof b, "%s:%d:%d", id, s, e); cJSON_AddStringToObject(v, "id", b); cJSON_AddNumberToObject(v, "season", s); cJSON_AddNumberToObject(v, "episode", e); cJSON_AddItemToArray(a, v); } return a; }
+static const char *nx(const char *vid, cJSON *v, int *sk) { const cJSON *e = filler_next(vid, v, sk); return e ? js_str(e, "id", "") : "-"; }
+static void t_filler(void) {
+  static const char L[] = "{\"v\":1,\"a\":[{\"m\":1,\"k\":10,\"l\":100,\"i\":\"tt1\",\"s\":1,\"o\":0,\"n\":50,\"f\":\"24\"},{\"m\":2,\"k\":20,\"i\":\"tt2\",\"s\":0,\"o\":0,\"n\":220,\"f\":\"26,97,101-106\"},{\"k\":30,\"i\":\"tt3\",\"s\":1,\"o\":0,\"n\":12,\"f\":\"3\"},{\"k\":31,\"i\":\"tt3\",\"s\":2,\"o\":0,\"n\":12,\"f\":\"5-6,12\"},{\"k\":32,\"i\":\"tt3\",\"s\":2,\"o\":12,\"n\":10,\"f\":\"1\"}]}"; int sk;
+  CHECK(!filler_is("tt1:1:24", NULL), "no list yet"); unsigned v0 = filler_version(); filler_ask(); CHECK(asked == 1 && netCb, "asked once"); filler_ask(); CHECK(asked == 1, "not twice"); netCb(200, (const unsigned char *)L, strlen(L), netUd); CHECK(filler_version() != v0, "here"); CHECK(!filler_take("{}") && !filler_take("no") && !filler_take("{\"v\":2,\"a\":[{}]}") && !filler_take(NULL), "not a list: the one there stays");
+  CHECK(filler_is("kitsu:10:24", NULL) && filler_is("mal:1:24", NULL) && filler_is("anilist:100:24", NULL) && !filler_is("kitsu:10:23", NULL) && !filler_is("kitsu:24", NULL) && !filler_is("kitsu:10:51", NULL) && !filler_is("yt:10:24", NULL), "by its own number");
+  cJSON *a = eps("tt1", 50, 0, 0, 0), *b = eps("tt1", 25, 25, 0, 0), *c = eps("tt2", 55, 55, 55, 55), *d = eps("tt2", 55, 55, 55, 30), *e = eps("tt3", 12, 22, 0, 0);
+  CHECK(filler_is("tt1:1:24", a) && !filler_is("tt1:1:25", a) && !filler_is("tt1:0:1", a) && !filler_is("tt1", a), "its season"); CHECK(filler_is("tt1:1:24", b) && !filler_is("tt1:2:24", b), "one season there, two here");
+  CHECK(filler_is("tt2:1:26", c) && filler_is("tt2:2:42", c) && filler_is("tt2:2:46", c) && filler_is("tt2:2:51", c) && !filler_is("tt2:2:52", c) && !filler_is("tt2:2:26", c), "counted from the first"); CHECK(!filler_is("tt2:1:26", d), "numbers that do not add up: nothing");
+  CHECK(filler_is("tt3:1:3", e) && !filler_is("tt3:1:5", e) && filler_is("tt3:2:5", e) && !filler_is("tt3:2:3", e) && filler_is("tt3:2:13", e) && filler_is("tt3:2:12", e), "a season each, and two parts of one"); CHECK(!filler_is("tt33:1:3", e), "another title");
+  CHECK(!strcmp(nx("tt2:2:45", c, &sk), "tt2:2:52") && sk == 6, "past six: %s, %d", nx("tt2:2:45", c, &sk), sk); CHECK(!strcmp(nx("tt3:2:11", e, &sk), "tt3:2:14") && sk == 2, "two parts"); CHECK(!strcmp(nx("tt1:1:25", b, &sk), "tt1:2:1") && !sk, "the next season"); CHECK(!strcmp(nx("tt1:1:50", a, &sk), "-") && !strcmp(nx("tt1:0:1", a, &sk), "-") && !strcmp(nx("x", a, &sk), "-"), "nothing after");
+  cJSON_Delete(a); cJSON_Delete(b); cJSON_Delete(c); cJSON_Delete(d); cJSON_Delete(e); CHECK(!filler_skip_on(), "off until asked for"); }
+
+static void (*part)(StreamGroup *, int, void *); static void (*done)(int, void *); static void *sud; static int probes; static char probed[40];
+static void S(Stream *s, const char *t) { memset(s, 0, sizeof *s); snprintf(s->title, sizeof s->title, "%s", t); }
+static void hand(Stream *s, void *ud) { StreamGroup g; memset(&g, 0, sizeof g); g.n = 2; g.items = malloc(2 * sizeof *s); memcpy(g.items, s, 2 * sizeof *s); part(&g, 0, ud); } /* (given away, as the app does) */
+static int changedN, toldN; static void changed(void) { changedN++; } static void tell(const char *n) { toldN += !strcmp(n, "Un film"); }
+unsigned sb_streams(const char *, const char *, StreamPartCb, StreamDoneCb, void *);
+static void t_watch(void) {
+  Stream *s = calloc(4, sizeof *s); static const struct { const char *t; int ok; } N[] = { { "Film.2027.1080p.WEB-DL.H264", 1 }, { "Film 2160p BluRay REMUX", 1 }, { "Film.2026.720p.WEBRip", 1 }, { "Film 2027 1080p HDTS", 0 }, { "Film.1080p.TELESYNC.x264", 0 }, { "Film.2027.CAM.1080p.WEB", 0 }, { "Film 1080p", 0 }, { "Film WEB-DL", 0 }, { "Camelot 1080p BluRay", 1 }, { "", 0 } }; for (size_t i = 0; i < sizeof N / sizeof *N; i++) { S(s, N[i].t); CHECK(watchfor_good(s) == N[i].ok, "%s", N[i].t); }
+  time_t t = time(NULL); struct tm m; localtime_r(&t, &m); int y = m.tm_year + 1900; Item it; memset(&it, 0, sizeof it); snprintf(it.id, sizeof it.id, "tt9"); snprintf(it.type, sizeof it.type, "movie"); snprintf(it.name, sizeof it.name, "Un film"); snprintf(it.metaLine, sizeof it.metaLine, "%d", y);
+  CHECK(watchfor_offer(&it), "this year's"); snprintf(it.metaLine, sizeof it.metaLine, "%d", y - 2); CHECK(!watchfor_offer(&it), "an old one"); it.metaLine[0] = 0; CHECK(watchfor_offer(&it), "no year yet"); seen = "tt9"; CHECK(!watchfor_offer(&it), "watched"); seen = ""; snprintf(it.type, sizeof it.type, "series"); CHECK(!watchfor_offer(&it), "a series"); snprintf(it.type, sizeof it.type, "movie");
+  double now = 1e9; CHECK(watchfor_toggle(&it) == 1 && watchfor_has("tt9") && watchfor_offer(&it), "waited for"); ItemList l; CHECK(!watchfor_items(&l), "not yet"); watchfor_tick(now, 0, changed, tell); CHECK(!probes, "in use: nothing asked"); watchfor_tick(now += 10, 1, changed, tell); CHECK(probes == 1 && !strcmp(probed, "tt9"), "asked"); watchfor_tick(now += 10, 1, changed, tell); CHECK(probes == 1, "once at a time");
+  S(&s[0], "Film 1080p HDCAM"); S(&s[1], "Film 1080p WEB-DL"); hand(s, sud); done(1, sud); watchfor_tick(now += 1, 0, changed, tell); CHECK(!toldN && !changedN && !watchfor_items(&l), "one good source is not enough"); watchfor_tick(now += 3600, 1, changed, tell); CHECK(probes == 1, "not before six hours"); watchfor_tick(now += 6 * 3600, 1, changed, tell); CHECK(probes == 2, "then again");
+  void *old = sud; S(&s[0], "Film 2160p WEB-DL"); hand(s, (char *)old + 7); CHECK(1, "another search's"); watchfor_tick(now += 1, 1, changed, tell); CHECK(!toldN, "does not count"); hand(s, sud); watchfor_tick(now += 1, 0, changed, tell); CHECK(toldN == 1 && changedN == 1 && watchfor_items(&l) == 1 && !strcmp(l.items[0].name, "Un film"), "it can be watched"); free(l.items); watchfor_tick(now += 9e5, 1, changed, tell); CHECK(probes == 2, "never asked again");
+  seen = "tt9"; CHECK(!watchfor_items(&l), "watched: off the row"); watchfor_tick(now += 10, 1, changed, tell); CHECK(!watchfor_has("tt9") && changedN == 2, "and no longer kept"); seen = "";
+  for (int i = 0; i < WATCHFOR_MAX; i++) { snprintf(it.id, sizeof it.id, "tt1%d", i); CHECK(watchfor_toggle(&it) == 1, "many"); } snprintf(it.id, sizeof it.id, "tt2"); CHECK(watchfor_toggle(&it) == -1, "too many"); watchfor_tick(now += 10, 1, changed, tell); CHECK(probes == 3, "one of them"); snprintf(it.id, sizeof it.id, "%s", probed); CHECK(!watchfor_toggle(&it), "no longer"); hand(s, sud); done(2, sud); watchfor_tick(now += 1, 1, changed, tell); CHECK(toldN == 1, "taken away meanwhile"); store_remove("watchFor"); free(s); }
+unsigned sb_streams(const char *t, const char *id, StreamPartCb p, StreamDoneCb d, void *ud) { (void)t; probes++; snprintf(probed, sizeof probed, "%s", id); part = p; done = d; sud = ud; return 1; }
+
+static time_t at(int y, int mo, int d, int h) { struct tm m; memset(&m, 0, sizeof m); m.tm_year = y - 1900; m.tm_mon = mo - 1; m.tm_mday = d; m.tm_hour = h; m.tm_isdst = -1; return mktime(&m); }
+static void t_kids(void) {
+  time_t d1 = at(2027, 1, 31, 18), d2 = at(2027, 2, 1, 8); CHECK(kidstime_left("a", d1) == -1 && !kidstime_limit("a"), "no limit"); kidstime_add("a", d1, 50); CHECK(!store_root_node("kidsTime") || !kidstime_limit("a"), "nothing kept for it"); int m = 0, n = 0; do { m = kidstime_step(m); n++; } while (m && n < 20); CHECK(n == 7, "%d choices", n);
+  kidstime_set("a", 60); CHECK(kidstime_left("a", d1) == 3600, "an hour"); kidstime_add("a", d1, 1000); kidstime_add("a", d1, 600); CHECK(kidstime_left("a", d1) == 2000 && kidstime_left("b", d1) == -1, "what is left"); kidstime_add("a", d1, 9000); CHECK(!kidstime_left("a", d1), "over"); kidstime_more("a", d1, 30); CHECK(kidstime_left("a", d1) == 1800, "half an hour from now, whatever was over: %.0f", kidstime_left("a", d1));
+  CHECK(kidstime_left("a", d2) == 3600, "the day after"); kidstime_add("a", d2, 60); CHECK(kidstime_left("a", d2) == 3540, "its own count"); kidstime_set("a", 30); CHECK(kidstime_left("a", d2) == 1740, "changed during the day"); kidstime_set("a", 0); CHECK(kidstime_left("a", d2) == -1, "taken away"); }
+
+static void t_year(void) {
+  cJSON *m = cJSON_Parse("{\"genres\":[\"Drama\",\"Comedy\"],\"cast\":[\"Anna\",\"Mario\"]}"), *k = cJSON_Parse("{\"links\":[{\"category\":\"Genres\",\"name\":\"Drama\"},{\"category\":\"Cast\",\"name\":\"Anna\"},{\"category\":\"imdb\",\"name\":\"9\"}]}"); YearSum s; CHECK(!yearlog_sum(2027, &s), "nothing yet");
+  yearlog_watch("tt1", "Uno", m, at(2027, 1, 5, 20), 600); yearlog_watch("tt2", "Due", k, at(2027, 3, 5, 20), 900); yearlog_watch("tt1", "Uno", m, at(2027, 3, 6, 20), 600); yearlog_watch("", "x", m, at(2027, 3, 6, 20), 600); yearlog_watch("tt3", "x", NULL, at(1970, 1, 2, 0), 600); yearlog_watch("tt1", "x", m, at(2027, 3, 6, 20), -5); yearlog_done(1, at(2027, 3, 6, 20)); yearlog_done(0, at(2027, 3, 6, 20)); yearlog_done(0, at(2027, 3, 6, 20)); yearlog_series("tt5", at(2027, 3, 6, 20)); yearlog_series("tt5", at(2027, 4, 6, 20));
+  CHECK(yearlog_sum(2027, &s) && s.secs == 2100 && s.month[0] == 600 && s.month[2] == 1500 && s.films == 1 && s.eps == 2 && s.series == 1 && s.titles == 2, "the year: %.0f s, %d films, %d episodes, %d series, %d titles", s.secs, s.films, s.eps, s.series, s.titles); CHECK(s.from == at(2027, 1, 5, 20), "from when");
+  CHECK(s.ng == 2 && !strcmp(s.g[0].name, "Drama") && s.g[0].s == 2100 && s.na == 2 && !strcmp(s.a[0].name, "Anna") && s.nt == 2 && !strcmp(s.t[0].name, "Uno") && s.t[0].s == 1200, "most of all: %s, %s, %s", s.g[0].name, s.a[0].name, s.t[0].name);
+  for (int i = 0; i < 420; i++) { char b[20]; snprintf(b, sizeof b, "ttx%d", i); yearlog_watch(b, b, NULL, at(2027, 5, 1, 20), 60 + i); } yearlog_sum(2027, &s); CHECK(s.titles == 400 && s.nt == 3 && !strcmp(s.t[0].name, "Uno"), "the least watched go: %d", s.titles); yearlog_done(1, at(2028, 1, 1, 1)); yearlog_done(1, at(2029, 1, 1, 1)); yearlog_done(1, at(2030, 1, 1, 1)); CHECK(!yearlog_sum(2027, &s) && yearlog_sum(2028, &s) && yearlog_sum(2030, &s), "three years"); cJSON_Delete(m); cJSON_Delete(k); store_remove("yearLog"); }
+
+static const char *active = "main", *dir_; static Profile P2 = { .id = "p2", .name = "Sara" }; const char *profiles_active(void) { return active; } const Profile *profiles_get(const char *id) { return !strcmp(id, "p2") || !strcmp(id, "main") ? &P2 : NULL; } const char *profiles_file_of(const char *id, char *o, size_t c) { snprintf(o, c, "%s/other-%s.json", dir_, id); return o; }
+static void t_two(void) {
+  static const char F[] = "{\"lib\":{\"tt1\":{\"state\":{\"lastWatched\":\"2026-01-01T00:00:00Z\"}},\"tt2\":{\"state\":{\"timesWatched\":2}},\"tt3\":{\"state\":{\"lastWatched\":\"\"}},\"tt4\":{}},\"tasteMarks\":{\"tt5\":{\"m\":1},\"tt6\":{\"m\":3}}}"; char p[300]; profiles_file_of("p2", p, sizeof p); FILE *f = fopen(p, "w"); fputs(F, f); fclose(f); static const char PL[] = "{\"p\":[[\"tt7\",\"m\"],[\"tt8\",\"s\"]]}"; cache_write("taste:pool:v2:p2", (const unsigned char *)PL, strlen(PL)); store_writes_wait(); usleep(200000);
+  CHECK(!two_on() && !two_out("tt1") && !two_likes("tt7"), "nobody"); two_open("p2"); CHECK(two_on() && two_out("tt1") && two_out("tt2") && !two_out("tt3") && !two_out("tt4") && !two_out("tt99") && two_out("tt5") && !two_out("tt6"), "what the other has seen or does not want"); CHECK(two_likes("tt7") && two_likes("tt8") && two_likes("tt6") && !two_likes("tt1"), "and likes");
+  two_open(""); CHECK(!two_on() && !two_out("tt1"), "alone again"); two_open("main"); CHECK(!two_on(), "oneself"); two_open("nobody"); CHECK(!two_on(), "someone gone"); }
+
+static void t_copy(void) {
+  store_set("seekStep", "15"); store_set("hideWatched", "true"); store_set_node("myLists", cJSON_Parse("[{\"id\":\"1\",\"name\":\"Per \\\"dopo\\\" \xc3\xa8\",\"items\":[{\"id\":\"tt1\"}]}]")); store_set_node("lib", cJSON_Parse("{\"tt1\":{}}")); store_set_node("streams", cJSON_Parse("{\"tt1\":{\"url\":\"https://x/SECRET\"}}")); store_set("authKey", "SECRET"); store_set_node("tasteMarks", cJSON_Parse("{\"tt1\":{\"m\":3,\"t\":1798765432.25}}"));
+  CHECK(backup_key_ok("seekStep", 1) && !backup_key_ok("authKey", 1) && !backup_key_ok("streams", 0) && backup_key_ok("lib", 0) && !backup_key_ok("lib", 1) && !backup_key_ok("profiles", 0) && !backup_key_ok("kidsTime", 0), "what goes in one"); char *t = backup_make("Teo", "2027-01-31", 1), *o = backup_make("Sara", "2027-01-31", 0); CHECK(t && !strstr(t, "SECRET") && !strstr(t, "\"lib\"") && strstr(o, "\"lib\""), "no secrets");
+  store_set("seekStep", "5"); store_set("hideWatched", "false"); store_remove("myLists"); store_remove("tasteMarks"); int n = 0; CHECK(backup_take(t, 1, &n) == BACKUP_OK && n >= 4 && !strcmp(store_get("seekStep", ""), "15") && !strcmp(store_get("hideWatched", ""), "true"), "put back: %d", n); CHECK(!strcmp(js_str(cJSON_GetArrayItem(store_node("myLists"), 0), "name", ""), "Per \"dopo\" \xc3\xa8") && js_num(js_obj(store_node("tasteMarks"), "tt1"), "t", 0) == 1798765432.25, "whole");
+  store_remove("lib"); CHECK(backup_take(o, 1, NULL) == BACKUP_OK && !store_node("lib"), "another person's library never over the account's"); char *x = strdup(t), *q = strstr(x, "\"15\""); q[1] = '9'; CHECK(backup_take(x, 1, NULL) == BACKUP_BROKEN, "changed"); x[strlen(x) / 2] = 0; CHECK(backup_take(x, 1, NULL) == BACKUP_BROKEN, "cut short"); CHECK(!strcmp(store_get("seekStep", ""), "15"), "nothing touched");
+  CHECK(backup_take("ciao", 1, NULL) == BACKUP_OTHER && backup_take("{\"a\":1}", 1, NULL) == BACKUP_OTHER && backup_take("", 1, NULL) == BACKUP_OTHER && backup_take(NULL, 1, NULL) == BACKUP_OTHER && backup_take("[]", 1, NULL) == BACKUP_OTHER, "something else"); free(t); free(o); free(x); }
+int main(int argc, char **argv) {
+  static char d[] = "/tmp/sb_seven_XXXXXX"; dir_ = mkdtemp(d); store_init(d);
+  if (argc > 1) { FILE *f = fopen(argv[1], "rb"); static char b[1 << 20]; size_t n = fread(b, 1, sizeof b - 1, f); b[n] = 0; fclose(f); CHECK(filler_take(b), "the list as published"); CHECK(filler_is("mal:20:26", NULL) && filler_is("mal:20:101", NULL) && !filler_is("mal:20:1", NULL) && !filler_is("mal:20:133", NULL), "Naruto's numbers"); printf("the published list: %d checks, %d failed\n", checks, fails); return fails != 0; }
+  t_find(); t_filler(); t_watch(); t_kids(); t_year(); t_two(); t_copy(); printf("%d checks, %d failed\n", checks, fails); return fails != 0; }

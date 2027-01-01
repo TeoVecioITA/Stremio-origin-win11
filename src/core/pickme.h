@@ -15,7 +15,7 @@
 #define PICK_ENOUGH 80
 enum { PICK_ANY = 0, PICK_FILM, PICK_SERIES };
 enum { PICK_IDLE = 0, PICK_LOOKING, PICK_FOUND, PICK_NONE };
-typedef struct { int type, minutes; char genre[96]; } PickAsk; /* minutes 0: no limit; genre: a folder's name, "" any */
+typedef struct { int type, minutes; char genre[96], who[40]; } PickAsk; /* minutes 0: no limit; genre: a folder's name, "" any; who: the other profile it is for too, "" nobody (core/twoseen.h) */
 void pick_start(const PickAsk *a);     /* asks the catalogs */
 void pick_next(void);                  /* another one, from the same (reading on when few are left) */
 void pick_stop(void);                  /* let go: what is on its way is ignored */

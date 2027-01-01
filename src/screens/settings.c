@@ -22,6 +22,7 @@
 #include "core/trakt.h"
 #include "core/keys.h"
 #include "core/i18n.h"
+#include "screens/yearcard.h"
 #include "core/trlang.h"
 #include "core/store.h"
 #include "core/p2p.h"
@@ -108,8 +109,8 @@ int settings_player_choices(const char *k, const char **v, const char **lb, int 
 static int lookList, openLookList; /* Appearance as the plain list (else two rows: Home Studio, All options as a list) */
 #define NCAT 13
 #define MAXROWS 48
-static Setting profS[PROF_MAX + 2]; /* Profiles: each one (its editor), Add, Ask at start (screens/whos.c) */
-static Setting lookAcc, lookB[6], playBase[22], playS[18], audS[6], lookS[12], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10], trLang[3], trS[6];
+static Setting profS[PROF_MAX + 4]; /* Profiles: each one (its editor), Add, Ask at start, its year, its copy (screens/whos.c) */
+static Setting lookAcc, lookB[6], playBase[23], playS[24], audS[6], lookS[12], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10], trLang[3], trS[6];
 static Cat cats[NCAT]; static int ncat;
 static int cat_of(const Setting *opts) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) return i; return -1; } /* a page by its rows (its place moves as pages come and go) */ /* (Keys leaves when this build carries every key) */
 
@@ -236,6 +237,7 @@ static int prof_opts(void) { int n = 0;
   for (int i = 0; i < profiles_count(); i++) { const Profile *p = profiles_at(i); char k[40]; snprintf(k, sizeof k, "__prof:%s", p->id); set_act(&profS[n], k, p->name[0] ? p->name : "\xe2\x80\xa2", ""); profS[n].raw = 1; n++; }
   if (profiles_count() < PROF_MAX) set_act(&profS[n++], "__profAdd", "Add", "");
   if (profiles_on()) set_s(&profS[n++], "__profAsk", "Ask at start", "", OO, 2, "true");
+  set_act(&profS[n++], "__year", "Your year", "Hours, films, genres and faces of this profile"); set_act(&profS[n++], "__backup", "Copy of this profile", "Saved on your phone, and put back after installing the app again");
   return n; }
 static int about_opts(void) {
   int n = 0; const char *av = update_avail(); int st = update_state(); aboutSeen = update_serial();
@@ -262,7 +264,7 @@ static void ts_row(void) { const char *v = store_get("torrentServer", ""); set_a
 static void ts_closed(void *ud) { (void)ud; play_layout(); S.dirty = 1; }
 static void play_layout(void) {
   int on = strcmp(store_get("bgTrailer", "true"), "false") != 0, n = 0;
-  playS[n++] = playBase[4]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (Play from Home: under the best stream, while it is on) */ playS[n++] = playBase[1]; if (strcmp(store_get("bingeWatch", "true"), "false")) playS[n++] = playBase[17]; /* (when it asks: under the switch it belongs to) */ for (int i = 18; i < 21; i++) playS[n++] = playBase[i]; /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
+  playS[n++] = playBase[4]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (Play from Home: under the best stream, while it is on) */ playS[n++] = playBase[1]; if (strcmp(store_get("bingeWatch", "true"), "false")) playS[n++] = playBase[17]; /* (when it asks: under the switch it belongs to) */ playS[n++] = playBase[22]; playS[n++] = playBase[21]; /* (what you have watched: here too, Appearance can be closed behind Home Studio) */ for (int i = 18; i < 21; i++) playS[n++] = playBase[i]; /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
   playS[n++] = playBase[13]; /* torrents: how they connect, where they download, then their USB cache, last */
   ts_row(); playS[n++] = playBase[14];
   iUsb = n; playS[n++] = playBase[5]; /* the USB cache, last */
@@ -294,6 +296,7 @@ static void build(void) {
   set_s(&playBase[19], "resumeBack", "Resume a little earlier", "A few seconds before where you stopped, more of them the longer ago it was", OO, 2, "true");
   set_s(&playBase[20], "slowSource", "Offer another source", "When a film keeps stopping to load and your connection is not to blame", OO, 2, "true");
   set_s(&playBase[21], "hideWatched", "Hide what you have watched", "On Home and in Discover. Continue Watching, the Library and your lists stay as they are", OO, 2, "false");
+  set_s(&playBase[22], "skipFiller", "Skip filler episodes", "Anime: the next episode is the next one of the story. List by AniFillerPedia", OO, 2, "false");
   { set_s(&playBase[12], "nextCard", "Next episode card", "Compact: a smaller picture and no summary, more of the film shows", NC, 2, "large"); }
   { static const Opt TC[] = { { "auto", "Automatic" }, { "tcp", "TCP only" } }; set_s(&playBase[13], "p2pTcpOnly", "Torrent connections", "TCP only can help on mobile (4G / 5G) routers; a torrent may find fewer peers", TC, 2, "auto"); }
   set_s(&playBase[9], "showChapters", "Chapters", "", OO, 2, "true");
@@ -630,6 +633,8 @@ static int key(int k) {
       if (!strcmp(op->k, "__tserver")) { qrcard_show_tserver(ts_closed, NULL); return 1; }
       if (!strncmp(op->k, "__prof:", 7)) { int i = (int)(op - cat->opts); if (i >= 0 && i < PROF_MAX + 2 && pcFd[i] > 0) whos_edit_from(op->k + 7, pcFx[i], pcFy[i], pcFd[i]); else whos_edit(op->k + 7); return 1; }
       if (!strcmp(op->k, "__profAdd")) { whos_edit(NULL); return 1; }
+      if (!strcmp(op->k, "__year")) { yearcard_open(); return 1; }
+      if (!strcmp(op->k, "__backup")) { qrcard_show_backup(); return 1; }
       if (!strcmp(op->k, "__lookList")) { lookList = 1; play_layout(); S.idx = 0; S.dirty = 1; return 1; } /* the plain list, in place (Back: the two rows again) */
       if (!strcmp(op->k, "__pstudio")) { pstudio_open(PSTUDIO_SUBS); return 1; } /* over Settings, on this page's stop; closing: this row again */
       if (!strcmp(op->k, "__homeEdit")) { resumeAt.on = 1; resumeAt.cat = S.cat; resumeAt.idx = S.idx; homeedit_open_home(); return 1; }
