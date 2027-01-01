@@ -34,6 +34,12 @@ if (Test-Path "$w\film.mkv") {
   $film = @{ SB_PLAY = 'http://127.0.0.1:8765/film.mkv'; SB_PLAY_TITLE = 'Prova 1080p' }
   try {
     Look 'player' @(700, 900) ($film + @{ SB_SCRIPT = '640:down' })
+    # two languages at once, the usual one styled by the file: under the controls, back down, beside an open menu
+    $two = @{ SB_PLAY = 'http://127.0.0.1:8765/styled.mkv'; SB_PLAY_TITLE = 'Due lingue' }; $st = "$data\StremioOrigin\state.json"; $sub2 = 'import json,sys; p,v=sys.argv[1:]; d=json.load(open(p,encoding="utf-8")); d["sub2Lang"]=v.strip("-"); json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'.Replace('"', "'")
+    python -I -c $sub2 $st en
+    Look 'two' @(630, 650, 655, 660, 700, 1000) ($two + @{ SB_SCRIPT = '640:down' })
+    Look 'twotray' @(900) ($two + @{ SB_PLAY_TRAY = 'subs' })
+    python -I -c $sub2 $st -
     Look 'left' @(900) ($film + @{ SB_SCRIPT = '640:back,680:back,720:back' }) # out of the film: the page again
     Look 'said' @(900, 1000) ($film + @{ SB_SCRIPT = '860:chdown' })
     Look 'line' @(760, 900) ($film + @{ SB_SCRIPT = '700:chup,820:left,830:left' })
