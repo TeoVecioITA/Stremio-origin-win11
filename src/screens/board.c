@@ -424,6 +424,15 @@ static int disc_catalog(void) { /* the strip's choice into the listing's members
       DS.m[DS.nm++] = d; }
     if (DS.nm || !FL.genre[0]) return DS.nm > 0;
     FL.genre[0] = 0; } } /* (a genre the catalog no longer has: without it) */
+/* everyone's list on a Kids profile: a title put there from a search says nothing of its genres; its details are asked once
+   (KA_ASK at a time) and what they say is kept with it */
+#define KA_ASK 12
+static char kaId[LIST_ITEMS][SB_ID], kaWaits[LIST_ITEMS]; static int nka, kaWait, kaDue;
+static void on_all_meta(cJSON *m, void *ud) { int k = (int)(intptr_t)ud; if (m) lists_learn(kaId[k], kids_class_meta(m)); if (kaWaits[k]) { kaWaits[k] = 0; if (--kaWait == 0) kaDue = 1; } }
+static void all_kids(ItemList *l) {
+  if (kids_on()) for (int i = 0; i < l->n; i++) { Item *it = &l->items[i]; if (it->kg != KG_UNKNOWN) continue; cJSON *m = sb_meta_cached(it->type, it->id); if (m && (it->kg = kids_class_meta(m))) { lists_learn(it->id, it->kg); continue; }
+    int k = 0; while (k < nka && strcmp(kaId[k], it->id)) k++; if (k < nka || nka >= LIST_ITEMS || kaWait >= KA_ASK) continue; snprintf(kaId[nka], sizeof kaId[nka], "%s", it->id); kaWaits[nka] = 1; kaWait++; nka++; sb_meta(it->type, it->id, on_all_meta, (void *)(intptr_t)(nka - 1)); }
+  kids_filter_list(l); }
 static void load_catalog_rows(Board *b, int disc, int keep) {
   int oldRow = b->rowIdx; KeptRow *kp = NULL; int nk = 0, focK = -1;
   if (keep && b->n && (kp = calloc((size_t)b->n, sizeof *kp))) { nk = b->n; focK = b->rowIdx < b->n ? b->rowIdx : -1;
@@ -443,7 +452,7 @@ static void load_catalog_rows(Board *b, int disc, int keep) {
       if (taste_row(&fy, 20) > 0) { Row *r = row_add(b, "For you", 0, 0); if (r) { r->items = fy; r->hidden = 0; } else itemlist_clear(&fy); } else { itemlist_clear(&fy); if (all) { Row *e = row_add(b, "For you", 0, 0); if (e) e->hidden = 0; } }
       if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
     if (slots[si].kind == 6) { ItemList ml; int n0 = b->n; /* a list of the person's own (core/lists.h) */
-      lists_items(slots[si].d, &ml); if (slots[si].d == LISTS_ALL) kids_filter_list(&ml); /* (what the others put there: on a Kids profile, what is for children) */
+      lists_items(slots[si].d, &ml); if (slots[si].d == LISTS_ALL) all_kids(&ml); /* (what the others put there: on a Kids profile, what is for children) */
       if (ml.n > 0) { Row *r = row_add(b, slots[si].title, 0, 0); if (r) { r->items = ml; r->hidden = 0; } else itemlist_clear(&ml); } else { itemlist_clear(&ml); if (all) { Row *e = row_add(b, slots[si].title, 0, 0); if (e) e->hidden = 0; } else closing_row(b, kp, nk, slots[si].title, 0, 0); }
       if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
     if (slots[si].kind < 3 || slots[si].kind == 5 || slots[si].kind == 7 || slots[si].kind == 8) { int n0 = b->n; board_special_row(b, kp, nk, slots[si].kind);
@@ -1302,6 +1311,7 @@ static void card_focus(int r, int c) { Board *b = cur(); if (!b || r >= b->n || 
   if (!b->ptrHold) { b->ptrHold = 1; b->holdRow = spotOn(b) ? -1 : b->rowIdx; } /* pointed at: highlighted where it is, nothing slides or scrolls under the hand */
   topNav.active = 0; if (spotOn(b)) spot_leave(b); b->rowIdx = r; row->col = c; if (row->popCol != c) { row->popCol = c; focus_pop(&row->pop); } hero_soon(b, hs_ms(b)); row_more(b, r); }
 static void board_tick(float dt) {
+  if (kaDue) { kaDue = 0; app_refresh_boards(); } /* (everyone's list knows more of its titles) */
   if (SCR == SCR_HOME) homeedit_home_tick(); /* (Edit Home asked for from Settings: once Home shows) */
   { extern void edit_tick(float dt); edit_tick(dt); } home_size_tick(dt);
   disc_wait_tick(); fy_tick(&boards[1], dt);

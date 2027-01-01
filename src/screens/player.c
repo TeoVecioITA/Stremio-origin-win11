@@ -3232,7 +3232,7 @@ static void kids_check(void) { kidsSess++; kidsBlock = 0; kidsR = kidsG = -2; if
 static void kids_tick(void) { if (!kidsBlock || !P.open || P.closing) return; kidsBlock = 0; kidsSess++; video_pause(); close_player(0, 0);
   char a[8]; snprintf(a, sizeof a, "%d", kidsAge); toast(T1("Not for a Kids profile: {age}+", "age", a), 3500, NULL); }
 void player_tick(float dt) {
-  speed_tick(); taste_watch_tick(dt); kids_tick(); time_tick(); still_run(dt); cards_run(dt); zoom_tick(); tl_tick(); /* (no way out here while it closes: the fade and close_step() are below, and the film stayed on the screen for good) */
+  speed_tick(); taste_watch_tick(dt); kids_tick(); time_tick(); still_run(dt); cards_run(dt); zoom_tick(); tl_tick(); /* (never away from here while it closes: close_step, below, is what lets the film go, and the hub and the phone need this with no film too) */
   if (awayHold && (!P.open || P.closing)) awayHold = 0;
   if (awayHold && video_state() == VID_PLAYING) { extern int app_behind(void); if (app_behind()) { video_pause(); save_progress(1); fprintf(stderr, "[player] behind another app: held as it started\n"); } }
   status_tick(); pw_tick(); ps_tick(); if (getenv("SB_PREV_LOG")) sp_dev_log(); { static double npAt; if (now_() - npAt > 1) { npAt = now_(); np_tick(); } }

@@ -22,6 +22,9 @@ def part(s,a,b): i=s.index(a); return s[i:s.index(b,i)]
 s=rd('core/stremio.c')
 open(r+'/build/more4/library.h','w',encoding='utf-8').write(part(s,'static void now_iso(','/* ---- account')+part(s,'static char progId[','/* the watched bitfield')+part(s,'static int cmp_vid(',"/* the series' episode list from the memory"))
 p=rd('screens/player.c')
+# leaving a film: nothing may leave player_tick before close_step while it closes (it did once: the film stayed frozen on the screen)
+t=part(p,'void player_tick(float dt) {','close_step(); if (P.closing) return;'); t=re.sub(r'/\*.*?\*/','',t,flags=re.S); bad=[l.strip()[:160] for l in t.split('\n') if re.search(r'if \([^;{]*P\.closing[^;{]*\) return;',l)]; assert not bad,('player_tick leaves before close_step while closing',bad)
+ret=[l.strip()[:160] for l in t.split('\n') if re.search(r'\breturn;',l)]; assert ret==['if (!P.open) return; video_pump(); sync_tick();'],('another way out of player_tick before close_step: does leaving a film still work?',ret)
 open(r+'/build/more4/ready.h','w',encoding='utf-8').write(part(p,'static struct { char vid[SB_VID], src[SB_URL_MAX]','static void filler_say(void) {'))
 P
 W="-Wall -Wextra -Wno-unused -Wno-unused-parameter -Wno-misleading-indentation -Wno-format-truncation -Wno-missing-field-initializers -Wno-deprecated-declarations"
