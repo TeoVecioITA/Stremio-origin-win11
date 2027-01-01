@@ -17,7 +17,6 @@
 #include "screens/player.h"
 #include "ui/gfx.h"
 #include "ui/text.h"
-#include "ui/widgets.h"
 #include "cJSON.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -271,6 +270,9 @@ static void pill_click(int a, int b) { (void)a; (void)b; if (U.kind == 1) notice
 static const char *pill_lb(void) { return U.kind == 1 ? U.n.lb : T("Update available"); }
 static const char *pill_badge(void) { return U.kind == 1 ? U.n.badge : U.avail.ver; }
 /* the capsule: the words, for an update its version (plain), then the remote's red key drawn as on the remote: the key that takes you there */
+#ifdef SB_WIN
+void key_cap(float x, float y, float w, float h, const char *s, const char *icon, uint32_t col, float k); /* (ui/widgets.h: a name of its own is taken here) */
+#endif
 #define KEY_W 46.0f
 #define KEY_H 26.0f /* (Windows: F1, 34 high) */
 static float ver_w(void) { return U.kind == 1 ? 0 : 12 + text_width(pill_badge(), 21, 600, 0.2f); }
