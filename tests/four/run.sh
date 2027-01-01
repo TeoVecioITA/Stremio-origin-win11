@@ -26,4 +26,4 @@ cc -std=gnu11 -D_GNU_SOURCE -DSB_BEST_PURE $W -O1 -g ${SB_ASAN:+-fsanitize=addre
   "$ROOT"/src/core/{srcfilter,srcsift,best,tonight,stinger,store}.c "$ROOT/third_party/cjson/cJSON.c" -lz -lm -lpthread -o "$ROOT/build/four/logic" &
 cc -std=gnu11 -D_GNU_SOURCE $W -O1 -g ${SB_ASAN:+-fsanitize=address,undefined} -I"$ROOT/build/four" -I"$ROOT/tests/svg" -I"$ROOT/tests/svg/stub" -I"$ROOT/tests/profiles/stub" -I"$ROOT/src" -I"$ROOT/third_party/cjson" "$ROOT/tests/four/test_cards.c" "$ROOT/third_party/cjson/cJSON.c" -lm -o "$ROOT/build/four/cards"
 wait $!
-"$ROOT/build/four/logic"; "$ROOT/build/four/cards" "${1:-}"
+bad=0; "$ROOT/build/four/logic" || bad=1; "$ROOT/build/four/cards" "${1:-}" || bad=1; exit $bad
