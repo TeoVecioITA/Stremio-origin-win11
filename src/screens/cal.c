@@ -16,6 +16,11 @@
 #include <string.h>
 #include <time.h>
 #include <math.h>
+#ifdef SB_WIN
+#define CH_WORDS "Page Up / Page Down change the month"
+#else
+#define CH_WORDS "CH+ / CH\xe2\x88\x92 change the month"
+#endif
 
 #define GX 48.0f
 #define GY 262.0f
@@ -129,7 +134,7 @@ static void draw(void) {
   /* the month, its count, the arrows */
   char mn[64], ys[8], ttl[96]; snprintf(mn, sizeof mn, "%s", T(MONTHS[C.vm - 1])); cap1(mn); snprintf(ys, sizeof ys, "%d", C.vy); fill3(ttl, sizeof ttl, T("{m} {y}"), "", ys, mn);
   float tx = rtl ? SB_W - 48 : 48; text_draw(ttl, tx, 120, 44, 800, WHITE_A(255), -0.8f, 900, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
-  { char n[16], s[160]; snprintf(n, sizeof n, "%d", C.total); snprintf(s, sizeof s, "%s  \xc2\xb7  %s", C.total ? T1(C.total == 1 ? "{n} release this month" : "{n} releases this month", "n", n) : (cal_busy() ? T("Looking for release dates\xe2\x80\xa6") : T("Nothing out this month")), T("CH+ / CH\xe2\x88\x92 change the month"));
+  { char n[16], s[160]; snprintf(n, sizeof n, "%d", C.total); snprintf(s, sizeof s, "%s  \xc2\xb7  %s", C.total ? T1(C.total == 1 ? "{n} release this month" : "{n} releases this month", "n", n) : (cal_busy() ? T("Looking for release dates\xe2\x80\xa6") : T("Nothing out this month")), T(CH_WORDS));
     text_draw(s, tx, 120 + 58, 24, 600, WHITE_A(170), 0, 1100, rtl ? ALIGN_RIGHT : ALIGN_LEFT); }
   { float w = text_width(ttl, 44, 800, -0.8f), ax = rtl ? SB_W - 48 - w - 120 : 48 + w + 30, ay = 124; /* < > for the pointer */
     for (int i = 0; i < 2; i++) { float bx = ax + i * 50; gfx_rrect(bx, ay, 40, 40, 20, WHITE_A(22)); text_draw(i == 0 ? "\xe2\x80\xb9" : "\xe2\x80\xba", bx + 20, ay + 1, 30, 700, WHITE_A(220), 0, 0, ALIGN_CENTER);

@@ -167,7 +167,7 @@ static void dl_stream_act(const Stream *s) {
 }
 static void info_close(void);
 static void copy_stream_link(const Stream *s) {
-  if (!s || !s->url[0]) { toast("No link to copy", 2000, NULL); return; }
+  if (!s || !s->url[0]) { toast(T("No link to copy"), 2000, NULL); return; }
   if (dl_is_torrent(s)) {
     char tbuf[360];
     if (S.ep[0]) snprintf(tbuf, sizeof tbuf, "%s %s", S.title, S.ep);
@@ -176,7 +176,7 @@ static void copy_stream_link(const Stream *s) {
     return;
   }
   SDL_SetClipboardText(s->url);
-  toast("Download link copied to clipboard", 2400, NULL);
+  toast(T("Download link copied to clipboard"), 2400, NULL);
 }
 static void info_dl_act(int a, int b) { (void)a; (void)b; if (S.infoS) dl_stream_act(S.infoS); info_close(); }
 static void info_copy_act(int a, int b) { (void)a; (void)b; if (S.infoS) copy_stream_link(S.infoS); info_close(); }

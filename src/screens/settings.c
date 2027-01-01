@@ -714,7 +714,7 @@ static int key(int k) {
       if (!strcmp(op->k, "__dlOpen")) { app_go(SCR_DL, NULL, 0); return 1; }
       if (!strcmp(op->k, "__dlFolder")) { if (dl_pick_folder()) { char ddir[600]; dl_dir(ddir, sizeof ddir); snprintf(dlS[1].ds, sizeof dlS[1].ds, "%s", ddir); S.dirty = 1; } return 1; }
       if (!strcmp(op->k, "__dlExplorer")) { dl_open_folder(); return 1; }
-      if (!strcmp(op->k, "__dlDefault")) { char defD[600]; dl_default_dir(defD, sizeof defD); if (dl_set_dir(defD)) { snprintf(dlS[1].ds, sizeof dlS[1].ds, "%s", defD); toast("Downloads will be saved in the installed folder", 2600, NULL); S.dirty = 1; } return 1; }
+      if (!strcmp(op->k, "__dlDefault")) { char defD[600]; dl_default_dir(defD, sizeof defD); if (dl_set_dir(defD)) { snprintf(dlS[1].ds, sizeof dlS[1].ds, "%s", defD); toast(T("Downloads will be saved in the installed folder"), 2600, NULL); S.dirty = 1; } return 1; }
       if (!strncmp(op->k, "__prof:", 7)) { int i = (int)(op - cat->opts); if (i >= 0 && i < PROF_MAX + 2 && pcFd[i] > 0) whos_edit_from(op->k + 7, pcFx[i], pcFy[i], pcFd[i]); else whos_edit(op->k + 7); return 1; }
       if (!strcmp(op->k, "__profAdd")) { whos_edit(NULL); return 1; }
       if (!strcmp(op->k, "__year")) { yearcard_open(); return 1; }

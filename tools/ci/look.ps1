@@ -16,7 +16,8 @@ function Look($name, $frames, $vars) {
   $e.Keys | ? { $_ -ne 'LOCALAPPDATA' } | % { Remove-Item "env:$_" -ErrorAction SilentlyContinue }
 }
 Look 'welcome' @(300, 500) @{ SB_SCRIPT = '360:back' } # the guide, left: not shown again after
-Look 'home' @(500, 1100) @{}
+Look 'home' @(700, 1100) @{ SB_SUPPORTCARD = '1'; SB_SCRIPT = '500:down,540:ok' } # the support card: put away for good
+Look 'catalogs' @(700) @{ SB_OPEN = 'cats' }
 Look 'discover' @(700, 1000) @{ SB_OPEN = 'disc' }
 Look 'calendar' @(600) @{ SB_OPEN = 'cal' }
 Look 'library' @(500) @{ SB_OPEN = 'lib' }
@@ -24,7 +25,7 @@ Look 'downloads' @(500) @{ SB_OPEN = 'dl' }
 Look 'title' @(900) @{ SB_OPEN = 'detail:movie:tt1375666' }
 Look 'series' @(900) @{ SB_OPEN = 'detail:series:tt0903747' }
 Look 'search' @(700) @{ SB_OPEN = 'search:dune' }
-Look 'settings' @(500, 700) @{ SB_OPEN = 'settings:'; SB_SCRIPT = '520:down,540:down,560:right' }
+Look 'settings' @(500, 800) @{ SB_OPEN = 'settings:'; SB_SCRIPT = '520:down,540:down,560:down,580:right' }
 # a film of our own (a test card, two sounds, two languages of subtitles), from a server that answers in parts as the real ones
 $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source; if (!$ff) { $ff = 'C:\msys64\ucrt64\bin\ffmpeg.exe' }
 if (Test-Path $ff) {
@@ -36,5 +37,6 @@ if (Test-Path $ff) {
   try {
     Look 'player' @(700, 900) ($film + @{ SB_SCRIPT = '640:down' })
     Look 'said' @(900, 1000) ($film + @{ SB_SCRIPT = '860:chdown' })
+    Look 'menus' @(700, 800) ($film + @{ SB_SCRIPT = '600:down,610:right,620:right,630:right,640:ok,740:back,750:right,760:right,770:right,780:ok' })
   } finally { Stop-Process -Id $srv.Id -Force }
 } else { 'no ffmpeg: no film' | Tee-Object -Append "$root\out\look.txt" }

@@ -47,7 +47,7 @@ static void hdr_act(int i, int b) {
   sound_play(SND_TOGGLE);
   if (i == 0) dl_open_folder();
   else if (i == 1) { if (dl_pick_folder()) refresh_info(); }
-  else if (i == 2) { dl_clear_done(0); toast("Cleared finished items (files kept)", 2200, NULL); }
+  else if (i == 2) { dl_clear_done(0); toast(T("Cleared finished items (files kept)"), 2200, NULL); }
 }
 
 static void hdr_foc(int i, int b) {
@@ -163,27 +163,27 @@ static void fmt_status(const Dl *d, char *out, size_t cap) {
         if (d->conns > 0) snprintf(cn, sizeof cn, "  \xc2\xb7  %d conn", d->conns);
         if (d->speed > 0 && d->size > d->got) {
           long long eta = (d->size - d->got) / d->speed;
-          if (eta >= 3600) snprintf(out, cap, "Downloading  \xc2\xb7  %d%%  \xc2\xb7  %s / %s  \xc2\xb7  %s/s%s  \xc2\xb7  %lldh %lldm left", pct, gotS, totS, spdS, cn, eta / 3600, (eta % 3600) / 60);
-          else if (eta >= 60) snprintf(out, cap, "Downloading  \xc2\xb7  %d%%  \xc2\xb7  %s / %s  \xc2\xb7  %s/s%s  \xc2\xb7  %lldm left", pct, gotS, totS, spdS, cn, eta / 60);
-          else snprintf(out, cap, "Downloading  \xc2\xb7  %d%%  \xc2\xb7  %s / %s  \xc2\xb7  %s/s%s  \xc2\xb7  %llds left", pct, gotS, totS, spdS, cn, eta);
+          if (eta >= 3600) snprintf(out, cap, "%s  \xc2\xb7  %d%%  \xc2\xb7  %s / %s  \xc2\xb7  %s/s%s  \xc2\xb7  %lldh %lldm left", T("Downloading"), pct, gotS, totS, spdS, cn, eta / 3600, (eta % 3600) / 60);
+          else if (eta >= 60) snprintf(out, cap, "%s  \xc2\xb7  %d%%  \xc2\xb7  %s / %s  \xc2\xb7  %s/s%s  \xc2\xb7  %lldm left", T("Downloading"), pct, gotS, totS, spdS, cn, eta / 60);
+          else snprintf(out, cap, "%s  \xc2\xb7  %d%%  \xc2\xb7  %s / %s  \xc2\xb7  %s/s%s  \xc2\xb7  %llds left", T("Downloading"), pct, gotS, totS, spdS, cn, eta);
         } else {
-          snprintf(out, cap, "Downloading  \xc2\xb7  %d%%  \xc2\xb7  %s / %s%s", pct, gotS, totS, cn);
+          snprintf(out, cap, "%s  \xc2\xb7  %d%%  \xc2\xb7  %s / %s%s", T("Downloading"), pct, gotS, totS, cn);
         }
       } else {
-        snprintf(out, cap, "Downloading  \xc2\xb7  %s  \xc2\xb7  %s/s", gotS, spdS);
+        snprintf(out, cap, "%s  \xc2\xb7  %s  \xc2\xb7  %s/s", T("Downloading"), gotS, spdS);
       }
       break;
-    case DL_QUEUED: snprintf(out, cap, "Waiting to start\xe2\x80\xa6"); break;
+    case DL_QUEUED: snprintf(out, cap, "%s", T("Waiting to start\xe2\x80\xa6")); break;
     case DL_PAUSED:
-      if (d->size > 0) snprintf(out, cap, "Paused  \xc2\xb7  %d%%  \xc2\xb7  %s / %s", (int)(100.0 * d->got / d->size), gotS, totS);
-      else snprintf(out, cap, "Paused  \xc2\xb7  %s", gotS);
+      if (d->size > 0) snprintf(out, cap, "%s  \xc2\xb7  %d%%  \xc2\xb7  %s / %s", T("Paused"), (int)(100.0 * d->got / d->size), gotS, totS);
+      else snprintf(out, cap, "%s  \xc2\xb7  %s", T("Paused"), gotS);
       break;
     case DL_DONE:
-      snprintf(out, cap, "Downloaded  \xc2\xb7  %s", d->size > 0 ? totS : gotS);
+      snprintf(out, cap, "%s  \xc2\xb7  %s", T("Downloaded"), d->size > 0 ? totS : gotS);
       break;
-    case DL_CHOOSING: snprintf(out, cap, "Finding best stream\xe2\x80\xa6"); break;
-    case DL_NOSTREAM: snprintf(out, cap, "%s", d->err[0] ? d->err : "No downloadable stream found"); break;
-    case DL_FAILED: snprintf(out, cap, "%s", d->err[0] ? d->err : "Download failed"); break;
+    case DL_CHOOSING: snprintf(out, cap, "%s", T("Finding best stream\xe2\x80\xa6")); break;
+    case DL_NOSTREAM: snprintf(out, cap, "%s", d->err[0] ? d->err : T("No downloadable stream found")); break;
+    case DL_FAILED: snprintf(out, cap, "%s", d->err[0] ? d->err : T("Download failed")); break;
     default: snprintf(out, cap, "Unknown"); break;
   }
 }
@@ -200,12 +200,15 @@ static void draw(void) {
   dl_fmt_bytes(dl_bytes(), usedS, sizeof usedS);
   if (S.freeBytes >= 0) dl_fmt_bytes(S.freeBytes, freeS, sizeof freeS);
   else snprintf(freeS, sizeof freeS, "?");
-  snprintf(sub, sizeof sub, "%d downloading  \xc2\xb7  %d done  \xc2\xb7  %s used  \xc2\xb7  %s free  \xc2\xb7  %s",
-           act, done, usedS, freeS, S.dir);
+  char actS[16], doneS[16], p1[80], p2[80], p3[80], p4[80];
+  snprintf(actS, sizeof actS, "%d", act); snprintf(doneS, sizeof doneS, "%d", done);
+  snprintf(p1, sizeof p1, "%s", T1("{n} downloading", "n", actS)); snprintf(p2, sizeof p2, "%s", T1("{n} done", "n", doneS));
+  snprintf(p3, sizeof p3, "%s", T1("{n} used", "n", usedS)); snprintf(p4, sizeof p4, "%s", T1("{n} free", "n", freeS));
+  snprintf(sub, sizeof sub, "%s  \xc2\xb7  %s  \xc2\xb7  %s  \xc2\xb7  %s  \xc2\xb7  %s", p1, p2, p3, p4, S.dir);
   text_draw(sub, PAD_X, TOP_Y + 54.0f, 22, 400, WHITE_A(165), 0, SB_W - PAD_X * 2, ALIGN_LEFT);
 
   /* Header action strip */
-  const char *hLbl[N_HDR] = { "Open Folder", "Change Folder", "Clear Finished" };
+  const char *hLbl[N_HDR] = { T("Open Folder"), T("Change Folder"), T("Clear Finished") };
   float bx = PAD_X, by = TOP_Y + 94.0f;
   for (int i = 0; i < N_HDR; i++) {
     float bw = text_width(hLbl[i], 22, 600, 0) + 46.0f;
@@ -215,7 +218,7 @@ static void draw(void) {
 
   /* Empty state */
   if (n == 0) {
-    const char *em = "No downloads yet. Open any movie or episode and choose Download.";
+    const char *em = T("No downloads yet. Open any movie or episode and choose Download.");
     float ew = text_width(em, 26, 400, 0);
     text_draw(em, (SB_W - ew) * 0.5f, LIST_Y + 180.0f, 26, 400, WHITE_A(135), 0, 0, ALIGN_LEFT);
     return;
@@ -278,13 +281,13 @@ static void draw(void) {
 
     /* Row action buttons */
     const char *actLbl[N_ACT];
-    actLbl[0] = "Play";
-    actLbl[1] = (d->state == DL_FAILED || d->state == DL_NOSTREAM) ? "Retry"
-              : (d->state == DL_PAUSED) ? "Resume"
-              : (d->state == DL_DONE) ? "Open" : "Pause";
-    actLbl[2] = "Folder";
+    actLbl[0] = T("Play");
+    actLbl[1] = (d->state == DL_FAILED || d->state == DL_NOSTREAM) ? T("Retry")
+              : (d->state == DL_PAUSED) ? T("Resume")
+              : (d->state == DL_DONE) ? T("Open") : T("Pause");
+    actLbl[2] = T("Folder");
     actLbl[3] = (d->state == DL_RUNNING || d->state == DL_QUEUED || d->state == DL_PAUSED || d->state == DL_CHOOSING)
-                    ? "Cancel" : "Delete";
+                    ? T("Cancel") : T("Delete");
 
     float ax = PAD_X + cardW - 22.0f;
     float ay = y + (ROW_H - 44.0f) * 0.5f;
