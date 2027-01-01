@@ -57,6 +57,9 @@ if (Test-Path "$w\film.mkv") {
     Look 'sources' @(600, 700, 800, 900) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '620:up,640:ok,720:right,740:right,760:ok,820:right,840:ok' }
     Look 'waitgo' @(380, 480, 640, 900) @{ SB_SCRIPT = '300:dev waitmsg,400:ok,700:back,760:back' } # a film waited for: Watch now, then out of it: its own page
     Look 'waitlater' @(440, 560) @{ SB_SCRIPT = '300:dev waitmsg,400:right,480:ok' } # and Later: the page as it was
+    Look 'heart' @(350, 366, 374, 382, 390, 398, 410) @{ SB_SCRIPT = '300:marks,360:ok' } # the marks at a film's end: the heart filling
+    Look 'thumbup' @(366, 372, 380, 392) @{ SB_SCRIPT = '300:marks,340:right,360:ok' }
+    Look 'thumbdown' @(366, 372, 380, 392) @{ SB_SCRIPT = '300:marks,330:right,345:right,360:ok' }
     Look 'warn' @(560, 760) @{ SB_SCRIPT = '500:say No films found for this person,700:say Addons updated' } # a notice of what went wrong, and a plain one
     Look 'hold' @(740, 840) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '700:press 1500 620,800:release 1500 620' } # a source held with the mouse: its details
     Look 'folders' @(700, 1000) @{ SB_OPEN = 'disc' }
