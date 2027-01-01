@@ -51,7 +51,7 @@ Photo 'clicked'
 [W]::PostMessage($h, 0x112, [IntPtr]0xF120, [IntPtr]::Zero) | Out-Null; Photo 'restored'
 [W]::MoveWindow($h, 40, 30, 700, 700, $true) | Out-Null; Photo 'square'
 # the corner dragged as a hand does, photographed before the button is let go: the page at the new size, nothing smeared
-[W]::MoveWindow($h, 40, 30, 640, 480, $true) | Out-Null; Start-Sleep 1; [W]::SetForegroundWindow($h) | Out-Null; [W]::GetWindowRect($h, [ref]$r) | Out-Null; $x = $r.r - 9; $y = $r.b - 9
+[W]::MoveWindow($h, 40, 30, 640, 480, $true) | Out-Null; Start-Sleep 1; [W]::SetForegroundWindow($h) | Out-Null; [W]::GetWindowRect($h, [ref]$r) | Out-Null; $n = 1; while ($n -lt 12 -and [W]::Hit($h, $r.r - $n, $r.b - $n) -ne 17) { $n++ }; $x = $r.r - $n; $y = $r.b - $n
 [W]::To($x, $y); Note "the corner held: $([W]::Hit($h, $x, $y)) (17 the corner)"; [W]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); for ($i = 1; $i -le 30; $i++) { [W]::To($x + $i * 9, $y + $i * 4) }; Photo 'dragging'
 for ($i = 30; $i -ge 10; $i--) { [W]::To($x + $i * 9, $y + $i * 4) }; Photo 'dragging-back'; [W]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Photo 'let-go'
 [W]::PostMessage($h, 0x112, [IntPtr]0xF020, [IntPtr]::Zero) | Out-Null; Start-Sleep 2; Note "minimized: $([W]::Say($h))"

@@ -64,6 +64,7 @@ jobs:
       - name: The app opened
         if: always() && matrix.part == 'pages'
         shell: pwsh
+        env: { LOOK_ONLY: "${{ github.event.head_commit.message }}" }
         run: if (Test-Path build\win\stremioorigin.exe) { pwsh tools/ci/window.ps1; pwsh tools/ci/look.ps1 }
       - name: The page over a film
         if: matrix.part == 'film'

@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path; $data = "$root\look-data"; $sl = $root -replace '\\', '/'
 New-Item -ItemType Directory -Force $data | Out-Null
 function Look($name, $frames, $vars) {
+  if ($env:LOOK_ONLY -match "look: ([a-z0-9 ]+)" -and $name -notin $Matches[1].Trim().Split(" ")) { return } # "look: two hold" in the commit's words: those pages alone
   $shots = ($frames | % { "${_}:$sl/out/$name-$_.png" }) -join ','
   $e = @{ LOCALAPPDATA = $data; SB_SKIP_LOGIN = '1'; SB_WINDOW = '1280x720'; SB_LANG = 'it'; SB_SHOTS = $shots }
   foreach ($k in $vars.Keys) { $e[$k] = $vars[$k] }
@@ -36,8 +37,8 @@ if (Test-Path "$w\film.mkv") {
   try {
     Look 'player' @(700, 900) ($film + @{ SB_SCRIPT = '640:down' })
     # two languages at once, the usual one styled by the file: under the controls, back down, beside an open menu
-    $two = @{ SB_PLAY = 'http://127.0.0.1:8765/styled.mkv'; SB_PLAY_TITLE = 'Due lingue' }; $st = "$data\StremioOrigin\state.json"; $sub2 = 'import json,sys; p,v=sys.argv[1:]; d=json.load(open(p,encoding="utf-8")); d["sub2Lang"]=v.strip("-"); json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'.Replace('"', "'")
-    python -I -c $sub2 $st en
+    $two = @{ SB_PLAY = 'http://127.0.0.1:8765/styled.mkv'; SB_PLAY_TITLE = 'Due lingue' }; $st = "$data\StremioOrigin\state.json"; $sub2 = 'import json,sys; p,v=sys.argv[1:]; d=json.load(open(p,encoding="utf-8")); d["sub2Lang"]=v.strip("-"); d["subsLang"]="ita" if v.strip("-") else "eng"; json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'.Replace('"', "'")
+    python -I -c $sub2 $st eng
     Look 'two' @(630, 650, 655, 660, 700, 1000) ($two + @{ SB_SCRIPT = '640:down' })
     Look 'twotray' @(900) ($two + @{ SB_PLAY_TRAY = 'subs' })
     python -I -c $sub2 $st -
