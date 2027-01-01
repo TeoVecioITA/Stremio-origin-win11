@@ -308,6 +308,7 @@ void toast(const char *msg, int ms, const char *key) {
 /* notices (one style everywhere): an opaque card, bottom centre; it comes up from below and goes back down (a calm
    'ease': a notice is read, not chased); a leading mark says what it is (working, done, failed); a key badge in the
    keycap style of the hints */
+void toast_end(const char *msg) { if (toastOn && !strcmp(toastMsg, msg)) toastUntil = NOW; }
 static void toast_tick(float dt) { tween_tick(&toastA, dt); timer_tick(&toastNew, dt); if (toastOn && NOW >= toastUntil) { toastOn = 0; tween_to(&toastA, 0, 0.3f, EASE_CSS_EASE); } }
 static void toast_draw(void) {
   float a = toastA.v; if (a <= 0.001f) return;

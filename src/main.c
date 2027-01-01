@@ -249,6 +249,7 @@ static void win_first_rect(HWND hwnd, const MONITORINFO *mi, LONG_PTR style, REC
   o->left = work.x + (work.w - fw) / 2; o->top = work.y + (work.h - fh) / 2; o->right = o->left + fw; o->bottom = o->top + fh;
 }
 
+#define WIN_HINT "F11: back to a window  \xc2\xb7  Alt+F4: close"
 static void win_toggle_fullscreen_resize(SDL_Window *win) {
   HWND hwnd = NULL;
   win_get_hwnd(win, &hwnd);
@@ -274,7 +275,7 @@ static void win_toggle_fullscreen_resize(SDL_Window *win) {
       win_first_rect(hwnd, &mi, style, &r);
       SetWindowPos(hwnd, NULL, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
     }
-    winHintAt = 0;
+    winHintAt = 0; toast_end(T(WIN_HINT));
     fprintf(stderr, "[window] in a window%s\n", IsZoomed(hwnd) ? ", maximized" : "");
   } else {
     winPlace.length = sizeof winPlace;
@@ -302,7 +303,7 @@ static void win_start(SDL_Window *win) {
 }
 static void win_hint_tick(void) {
   if (!winHintAt || (Sint32)(SDL_GetTicks() - winHintAt) < 0) return;
-  winHintAt = 0; if (winIsFull > 0) toast(T("F11: back to a window  \xc2\xb7  Alt+F4: close"), 4000, NULL);
+  winHintAt = 0; if (winIsFull > 0) toast(T(WIN_HINT), 4000, NULL);
 }
 
 /* Fix 4K TV connect -> disconnect DPI/scale drift by checking live monitor rect & DPI */
