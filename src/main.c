@@ -110,6 +110,7 @@ static int vsyncOn __attribute__((unused));   /* SB_VSYNC=1: let the driver wait
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include "screens/devpanel.h"
 #ifdef RGB
 #undef RGB
 #define RGB(r, g, b) RGBA(r, g, b, 255)
@@ -332,6 +333,7 @@ static void win_live_frame(float dt) {
   { extern void video_win_underlay(void); video_win_underlay(); }
   app_draw(); splash_draw(); app_clock_top(); castlink_draw(); nerds_draw();
   { extern void format_hud_draw(void); format_hud_draw(); }
+  devpanel_draw(dt);
   gfx_end(); img_release_unused(0);
   { extern void video_win_page_swap(SDL_Window *w); video_win_page_swap(winLive.win); }
 }
@@ -463,6 +465,9 @@ static void run_script(const char *script, int frame) {
     if (f == frame && !strncmp(c + 1, "click ", 6)) { float x, y; if (sscanf(c + 7, "%f %f", &x, &y) == 2) { app_pointer_button(1, x, y); app_pointer_button(0, x, y); } continue; }
     if (f == frame && (!strncmp(c + 1, "press ", 6) || !strncmp(c + 1, "release ", 8))) { float x, y; int dn = c[1] == 'p'; if (sscanf(c + (dn ? 7 : 9), "%f %f", &x, &y) == 2) app_pointer_button(dn, x, y); continue; } /* (a held click) */
     if (f == frame && !strncmp(c + 1, "wheel ", 6)) { app_pointer_wheel(0, (float)atof(c + 7)); continue; }
+#ifdef SB_WIN
+    if (f == frame && !strncmp(c + 1, "dev", 3)) { if (c[4] == ' ') devpanel_run(c + 5); else devpanel_toggle(); continue; } /* "300:dev" the test panel, "320:dev still" one of its events */
+#endif
     if (f == frame && !strcmp(c + 1, "hub")) { extern void hub_open(int, const char *); hub_open(0, NULL); continue; } /* "200:hub": All channels opened as from Home */
     if (f == frame) { if (!strcmp(c + 1, "okdown")) app_key(K_OK, 1, 0); else if (!strcmp(c + 1, "okup")) app_key(K_OK, 0, 0); else { int k = script_key(c + 1); if (k) { app_key(k, 1, 0); app_key(k, 0, 0); } } } /* (okdown/okup: a held OK, for the holds) */
     else if (f + 40 == frame && !strncmp(c + 1, "hold", 4)) { app_key(K_OK, 0, 0); }
@@ -700,10 +705,12 @@ int main(int argc, char **argv) {
       if (e.type == SDL_QUIT) { fprintf(stderr, "[exit] SDL_QUIT\n"); app_quit(); }
       else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
 #ifdef SB_WIN
+        if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_F12) { if (!e.key.repeat) devpanel_toggle(); continue; } /* the test panel */
         if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_F11 && !e.key.repeat) {
           win_toggle_fullscreen_resize(win);
           continue;
         }
+        if (devpanel_key(e.key.keysym.sym, e.type == SDL_KEYDOWN)) continue;
         if (e.type == SDL_KEYDOWN && SDL_IsTextInputActive()) {
           SDL_Keymod mod = SDL_GetModState();
           SDL_Keycode sym = e.key.keysym.sym;
@@ -724,8 +731,17 @@ int main(int argc, char **argv) {
           if (sy >= SDLK_0 && sy <= SDLK_9) d = (int)(sy - SDLK_0); else if (sc >= SDL_SCANCODE_1 && sc <= SDL_SCANCODE_9) d = 1 + (int)(sc - SDL_SCANCODE_1); else if (sc == SDL_SCANCODE_0) d = 0;
           else if (sc >= SDL_SCANCODE_KP_1 && sc <= SDL_SCANCODE_KP_9) d = 1 + (int)(sc - SDL_SCANCODE_KP_1); else if (sc == SDL_SCANCODE_KP_0) d = 0;
           if (d >= 0) { char t[2] = { (char)('0' + d), 0 }; app_text(t); } } }
+#ifdef SB_WIN
+      else if (devpanel_on() && e.type == SDL_TEXTINPUT) {}
+#endif
       else if (e.type == SDL_TEXTINPUT) app_text(e.text.text);
       else if (script && (e.type == SDL_MOUSEMOTION || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP || e.type == SDL_MOUSEWHEEL)) {} /* a scripted run: the real mouse stays out */
+#ifdef SB_WIN
+      else if (devpanel_on() && e.type == SDL_MOUSEMOTION) { if (e.motion.x || e.motion.y) devpanel_ptr(PTR_X(e.motion.x), PTR_Y(e.motion.y)); }
+      else if (devpanel_on() && e.type == SDL_MOUSEBUTTONDOWN) {}
+      else if (devpanel_on() && e.type == SDL_MOUSEBUTTONUP) { if (e.button.button == SDL_BUTTON_LEFT) devpanel_click(PTR_X(e.button.x), PTR_Y(e.button.y)); }
+      else if (devpanel_on() && e.type == SDL_MOUSEWHEEL) devpanel_wheel(e.wheel.y ? (float)e.wheel.y : 0);
+#endif
       else if (e.type == SDL_MOUSEMOTION) { if (e.motion.x || e.motion.y) app_pointer_move(PTR_X(e.motion.x), PTR_Y(e.motion.y)); }
       else if (e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP) { if (e.button.button == SDL_BUTTON_LEFT) app_pointer_button(e.type == SDL_MOUSEBUTTONDOWN, PTR_X(e.button.x), PTR_Y(e.button.y)); }
 #ifdef SB_WIN
@@ -827,7 +843,8 @@ int main(int argc, char **argv) {
     if (getenv("SB_STATS")) { char fs[96]; snprintf(fs, sizeof fs, "%d fps  %d calls  %d quads  %d MB", fps, gfx_draw_calls(), gfx_quads(), img_used_mb()); text_draw(fs, 1870, 1030, 22, 500, WHITE_A(120), 0, 0, ALIGN_RIGHT); }
 #ifdef SB_WIN
     { extern void format_hud_draw(void); format_hud_draw(); }
-    app_pointer_draw();
+    if (!devpanel_on()) app_pointer_draw();
+    devpanel_draw(dt);
 #endif
     gfx_end();
     Uint32 tC = SDL_GetTicks(); accEnd += tC - tB;

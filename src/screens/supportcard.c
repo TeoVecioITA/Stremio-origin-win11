@@ -51,8 +51,11 @@ static void open_card(void) {
   C.fs = supc_focus_start(); tween_set(&C.ringA, 1); tween_set(&C.nvA, 0);
   if (getenv("SB_SUPCARD_ATNEVER")) { C.fs.never = 1; tween_set(&C.ringA, 0); tween_set(&C.nvA, 1); } /* (development: opens on Don't show again, for a picture of it) */
   sglass_bake(&glass, 0, 0, SB_W, SB_H); app_overlay = &card; fprintf(stderr, "[support] the card shows (start %d)\n", supc_store()->get("supStarts", 0)); }
+static int dev; /* shown from the test panel: nothing counted */
+void supportcard_dev(void) { C.shown = 0; C.forceAt = 0.01; dev = 1; }
 static void close_card(int never) { /* (never: "Don't show again") */
   if (!C.open || C.closing) return; C.closing = 1; C.closeAt = app_now(); tween_to(&C.in, 0, 0.32f, EASE_CSS_EASE); orbs_push(&C.co, ORB_BACK, 0.6f);
+  if (dev) { dev = 0; C.forceAt = 0; return; }
   if (never) supc_never(supc_store()); else supc_shown(supc_store());
   const SupStore *st = supc_store(); if (never) fprintf(stderr, "[support] closed: not again\n"); else fprintf(stderr, "[support] closed: again in %d starts\n", st->get("supNext", 0) - st->get("supStarts", 0)); }
 static void finish(void) { C.open = C.closing = 0; if (app_overlay == &card) app_overlay = NULL; sglass_free(&glass); }

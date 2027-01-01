@@ -1643,9 +1643,9 @@ static void auto_go(void) { if (night_on()) night_go(); else next_auto(); }
 static void sting_tick(void) {
   static double at; static char done[SB_VID]; double n = now_(); if (!P.live || P.isTrailer || (n - at < 1 && n >= at)) return; at = n; NQ.sting = stinger_of(P.type, P.id);
   if (NQ.sting <= 0 || paused() || !at_credits() || wrong_file() || !strcmp(done, P.vid)) return; snprintf(done, sizeof done, "%s", P.vid); char m[200]; snprintf(m, sizeof m, "%s \xc2\xb7 %s", T("Don't switch off yet"), stinger_words(NQ.sting)); toast(m, 9000, NULL); }
-static int still_hold(void) {
-  int nq = night_on(); if ((!P.next.has && !nq) || !still_ask(now_(), now_() - app_idle())) return 0;
-  if (!P.ended && !paused()) video_pause(); save_progress(1); if (P.mode == 2) close_tray(); mo_to(&P.dlyA, 0, .2f, C_EASE, 0); mo_to(&P.posA, 0, .2f, C_EASE, 0); P.osd = 0; P.prompt.k = 0; P.prompt.autoN = 0; paint_prompt(); P.mode = 8; still_open(nq ? NQ.x.name : P.name, nq ? NQ.x.se : P.next.se, now_()); stillAt = now_(); return 1; }
+static void still_show(void) {
+  int nq = night_on(); if (!P.ended && !paused()) video_pause(); save_progress(1); if (P.mode == 2) close_tray(); mo_to(&P.dlyA, 0, .2f, C_EASE, 0); mo_to(&P.posA, 0, .2f, C_EASE, 0); P.osd = 0; P.prompt.k = 0; P.prompt.autoN = 0; paint_prompt(); P.mode = 8; still_open(nq ? NQ.x.name : P.name, nq ? NQ.x.se : P.next.se, now_()); stillAt = now_(); }
+static int still_hold(void) { if ((!P.next.has && !night_on()) || !still_ask(now_(), now_() - app_idle())) return 0; still_show(); return 1; }
 static void still_done(int r) { if (r == STILL_NONE) return; still_close(); P.mode = 0; if (r == STILL_GO) auto_go(); else close_player(0, 0); }
 static void still_run(float dt) { int r = still_tick(dt, now_()); if (P.mode != 8) { if (still_on()) still_close(); return; } /* (another film started from the phone) */
   if (P.live && !P.ended && !paused() && app_idle() < now_() - stillAt - 0.5) { still_close(); P.mode = 0; return; } /* (played on from the phone) */
@@ -2366,20 +2366,20 @@ static void cast_done(int r) {
   if (r == CASTROW_CLOSE) { cast_shut(); P.mode = 0; if (CR.res && video_state() != VID_PLAYING) play_on(); }
   else if (r == CASTROW_PICK) { const CastWho *w = castrow_sel(); if (!w) return; if (w->imdb[0] || !w->tid) cast_go(w->imdb); else { CR.tok++; credits_person_imdb(w->tid, on_cast_id, (void *)(uintptr_t)CR.tok); } } }
 /* ---- "Where were we?" (screens/recap.h, mode 9): once, as a series' episode comes up a while after the last one ---- */
-static double recapAt;
+static double recapAt; static int recapAsk; /* recapAsk: asked for from the test panel (screens/devpanel.h), whenever it was last watched */
 static void recap_check(void) {
   if (P.rcDone || !P.live || P.mode > 1 || P.pw.on || awayHold || P.seekT >= 0) return;
-  if (P.isTrailer || P.startAt > 0 || live_title() || !episodic() || P.season == 0 || !recap_due(P.lastW, (double)time(NULL)) || wrong_file()) { P.rcDone = 1; return; }
+  if (P.isTrailer || live_title() || !episodic() || P.season == 0 || (!recapAsk && (P.startAt > 0 || !recap_due(P.lastW, (double)time(NULL)))) || wrong_file()) { P.rcDone = 1; return; }
   if (!P.videos) { if (now_() - P.liveT0 > 4) P.rcDone = 1; return; } /* (its episodes on their way: a moment) */
   P.rcDone = 1; const cJSON *v, *pv = NULL; int ps = 0, pe = 0; cJSON_ArrayForEach(v, P.videos) { int s = (int)js_num(v, "season", -1), e = (int)js_num(v, "episode", -1); if (!s || e < 0 || s > P.season || (s == P.season && e >= P.episode)) continue; if (!pv || s > ps || (s == ps && e > pe)) { pv = v; ps = s; pe = e; } }
-  if (!pv) return; const char *at = js_str(js_obj(lib_get(P.id), "state"), "video_id", ""), *plot = js_str(pv, "overview", js_str(pv, "description", "")), *nm = js_str(pv, "name", js_str(pv, "title", "")); if (*at && strcmp(at, P.vid) && strcmp(at, js_str(pv, "id", ""))) return; /* (an episode picked elsewhere in the series: the one before it is not where they were) */
+  if (!pv) return; const char *at = js_str(js_obj(lib_get(P.id), "state"), "video_id", ""), *plot = js_str(pv, "overview", js_str(pv, "description", "")), *nm = js_str(pv, "name", js_str(pv, "title", "")); if (!recapAsk && *at && strcmp(at, P.vid) && strcmp(at, js_str(pv, "id", ""))) return; /* (an episode picked elsewhere in the series: the one before it is not where they were) */
   if (strlen(plot) < 24) return; char ep[320], se[24], st[160] = ""; if (ps >= 0) snprintf(se, sizeof se, "S%d E%d", ps, pe); else snprintf(se, sizeof se, "E%d", pe); snprintf(ep, sizeof ep, "%s%s%.240s", se, *nm ? "  \xc2\xb7  " : "", nm);
   if (P.resumedAt > 60) { char ft[32], now[24]; fmt_time(P.resumedAt, ft, sizeof ft); if (P.season >= 0) snprintf(now, sizeof now, "S%d E%d", P.season, P.episode); else snprintf(now, sizeof now, "E%d", P.episode); snprintf(st, sizeof st, "%s", T2("You left {ep} at {t}", "ep", now, "t", ft)); }
   if (!paused()) video_pause(); P.osd = 0; P.mode = 9; recapAt = now_(); recap_open(ep, plot, st, now_()); }
 static void recap_done(int r) { if (r == RECAP_NONE) return; recap_close(); P.mode = 0; if (r == RECAP_CLOSE) close_player(0, 0); else if (r == RECAP_START) from_start(); else if (paused()) play_on(); }
 /* ---- a source that keeps stopping (core/slowsrc.h, mode 10): the line tried, another source looked for among every
    addon's and offered; taken only on a yes, from the same moment ---- */
-static struct { int want, loading; unsigned tok; double at; Stream s; char facts[128], meta[160]; int has; } SW;
+static struct { int want, loading; unsigned tok; double at; Stream s; char facts[128], meta[160]; int has, dev; } SW; /* dev: asked for from the test panel */
 static void on_slow_line(int st, const unsigned char *b, size_t n, void *ud) { (void)b; (void)n; if (!SW.tok || (unsigned)(uintptr_t)ud != SW.tok) return; SW.tok = 0; double d = now_() - SW.at; int ok = st == 200 && d < 4; fprintf(stderr, "[slow] %d stops: the line %s (%.1f s)\n", slow_count(), ok ? "is fine, the source is slow" : "is slow itself", d); slow_line(ok, now_()); }
 static int slow_pick(void) {
   static const Stream *all[600]; static int gi[600], ii[600]; int n = 0; double cur = P.st.size > 0 ? P.st.size : P.size, mb = best_net_mbps(); char h0[48], h1[48]; info_hash(P.st.url, h0);
@@ -2396,7 +2396,7 @@ static void slow_run(void) {
   else if (r == SLOW_FIND) { SW.want = 1; SW.has = 0; SW.at = now; }
   if (!SW.want || P.mode > 1 || P.seekT >= 0) return;
   if (!SW.has) { srcs_begin(P.vid); int out = 0; for (int g = 0; g < P.srcs.ng; g++) out += P.srcs.g[g].st < 2; if (out && now - SW.at < 12) return; /* (every addon asked, as the sources' list does) */
-    if (!slow_pick()) { SW.want = 0; fprintf(stderr, "[slow] no other source fits\n"); slow_quiet(600, now); return; } SW.has = 1; }
+    if (!slow_pick()) { SW.want = 0; fprintf(stderr, "[slow] no other source fits\n"); if (SW.dev) { SW.dev = 0; toast(T("No stream suits this TV. Pick one from the list"), 4000, NULL); } else slow_quiet(600, now); return; } SW.has = 1; }
   SW.want = 0; P.osd = 0; P.mode = 10; fprintf(stderr, "[slow] another source offered\n"); slowcard_open(SW.facts, SW.meta, now); }
 static void slow_done(int r) {
   if (r == SLOWCARD_NONE) return; slowcard_close(); P.mode = 0; fprintf(stderr, "[slow] %s\n", r == SLOWCARD_YES ? "taken" : r == SLOWCARD_NO ? "no thanks" : "no answer");
@@ -4641,3 +4641,31 @@ static void dly_draw(void) {
     text_draw(m, vx + VW / 2, cy + 18, 20, 600, WHITE_A(160), 0.3f, VW, ALIGN_CENTER); }
   gfx_offset_pop(); gfx_opacity_pop();
 }
+#ifdef SB_WIN
+/* ---- the test panel's events (screens/devpanel.h): each one the real thing, its wait left out ---- */
+#include "screens/devpanel.h"
+static double dev_credits(void) { double d = dur(), tail = episodic() ? fmin(120, d * 0.1) : fmin(300, d * 0.06); return P.outro.has && P.outro.s > d * 0.5 ? P.outro.s : fmin(d - tail, d * 0.95); }
+static const char *dev_jump(double t) { cancel_seek(); memset(P.dismissed, 0, sizeof P.dismissed); P.prompt.k = 0; paint_prompt(); P.ended = 0; P.endGoAt = 0; int was = paused(); seek_playback(t < 0 ? 0 : t); if (was) video_play(); show_osd(1); return NULL; }
+const char *player_dev(const char *id, int run) {
+  if (!P.open || P.closing || P.isTrailer) return DL("Open a film or an episode first", "Apri prima un film o un episodio");
+  if (!P.live || P.failed || !(dur() > 0) || live_title()) return DL("Wait for it to play", "Aspetta che parta");
+  double d = dur(), t = video_time();
+  if (!strcmp(id, "credits")) return run ? dev_jump(dev_credits() - 5) : NULL;
+  if (!strcmp(id, "end")) return run ? dev_jump(d - 12) : NULL;
+  if (!strcmp(id, "nextcard")) { if (!night_on() && !P.next.has && !P.coll.has && !P.sim) return DL("Nothing comes after this one", "Dopo questo non c'\xc3\xa8 altro"); if (!P.outro.has && d <= 600) return DL("Too short: under 10 minutes it has no such card", "Troppo corto: sotto i 10 minuti la scheda non c'\xc3\xa8"); return run ? dev_jump(P.outro.has ? P.outro.s - 5 : d - 95) : NULL; }
+  if (!strcmp(id, "sting")) { if (run) { char m[200]; snprintf(m, sizeof m, "%s \xc2\xb7 %s", T("Don't switch off yet"), stinger_words(NQ.sting > 0 ? NQ.sting : STING_DURING | STING_AFTER)); toast(m, 9000, NULL); } return NULL; }
+  if (!strcmp(id, "fail")) { if (run) fail(T("The stream\xe2\x80\x99s server didn\xe2\x80\x99t answer")); return NULL; }
+  if (!strcmp(id, "limit")) { if (run) { limitMin = 30; video_pause(); time_keep(); close_player(0, 0); } return NULL; }
+  if (P.mode > 1 || P.pw.on || P.seekT >= 0) return DL("Close what is open over the film first", "Chiudi prima quello che \xc3\xa8 aperto sul film");
+  if (!strcmp(id, "still")) { if (!P.next.has && !night_on()) return DL("An episode with another one after it is needed", "Serve un episodio che ne abbia un altro dopo"); if (run) still_show(); return NULL; }
+  if (!strcmp(id, "recap")) { if (!episodic() || P.season == 0 || !P.videos) return DL("An episode of a series is needed", "Serve un episodio di una serie");
+    if (run) { P.rcDone = 0; recapAsk = 1; recap_check(); recapAsk = 0; if (P.mode != 9) toast(DL("There is no episode before this one with its plot written", "Prima di questo non c'\xc3\xa8 un episodio con la trama scritta"), 5000, NULL); } return NULL; }
+  if (!strcmp(id, "slow")) { if (!strcmp(store_get("slowSource", "true"), "false")) return DL("It is off in Settings > Playback", "\xc3\x88 spento in Impostazioni > Riproduzione"); if (no_lib()) return DL("Not for this title", "Non per questo titolo");
+    if (run) { SW.want = 1; SW.has = 0; SW.dev = 1; SW.at = now_(); toast(DL("Asking the addons: up to 12 seconds", "Chiedo agli addon: fino a 12 secondi"), 3000, NULL); } return NULL; }
+  if (!strcmp(id, "intro")) { if (!strcmp(skip_mode(), "off")) return DL("It is off in Settings > Playback", "\xc3\x88 spento in Impostazioni > Riproduzione"); if (d - t < 40) return DL("Too near the end", "Troppo vicino alla fine");
+    if (run) { P.intro.has = 1; P.intro.s = t; P.intro.e = t + 25; P.dismissed[1] = 0; } return NULL; }
+  return ""; }
+int player_dev_info(char *out, size_t cap) {
+  if (!P.open || !P.live || !(dur() > 0)) return 0; char a[32], b[32], c[32]; fmt_time(video_time(), a, sizeof a); fmt_time(dur(), b, sizeof b); fmt_time(dev_credits(), c, sizeof c);
+  snprintf(out, cap, DL("%s of %s, credits from %s%s. Next: %s. Stops: %d. Audio delay: %+.2f s", "%s di %s, titoli di coda da %s%s. Dopo: %s. Blocchi: %d. Ritardo audio: %+.2f s"), a, b, c, P.outro.has ? "" : DL(" (a guess)", " (stimati)"), P.next.has ? P.next.se : DL("nothing", "niente"), P.stalls, SHF.s); return 1; }
+#endif

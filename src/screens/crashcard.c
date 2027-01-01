@@ -40,13 +40,15 @@ static const char *line_t(void) { return T("Send crash reports by themselves? On
 static void open_card(void) {
   C.open = 1; C.closing = 0; C.shown = 1; C.never = 0; C.openAt = app_now(); tween_set(&C.in, 0); tween_to(&C.in, 1, 0.5f, EASE_OUT); tween_set(&C.nvA, 0); orbs_place(&C.co, 0, 1.8f);
   sglass_bake(&glass, 0, 0, SB_W, SB_H); app_overlay = &card; fprintf(stderr, "[crashrep] the card asks\n"); }
-static void close_card(int choice) { if (!C.open || C.closing) return; C.closing = 1; C.closeAt = app_now(); tween_to(&C.in, 0, 0.32f, EASE_CSS_EASE); orbs_push(&C.co, ORB_BACK, 0.6f); crashrep_answer(choice); }
+static int dev; /* shown from the test panel: the answer goes nowhere */
+void crashcard_dev(void) { C.shown = 0; dev = 1; }
+static void close_card(int choice) { if (!C.open || C.closing) return; C.closing = 1; C.closeAt = app_now(); tween_to(&C.in, 0, 0.32f, EASE_CSS_EASE); orbs_push(&C.co, ORB_BACK, 0.6f); if (dev) { dev = 0; return; } crashrep_answer(choice); }
 static void finish(void) { C.open = C.closing = 0; if (app_overlay == &card) app_overlay = NULL; sglass_free(&glass); }
 int  crashcard_open(void) { return C.open; }
 int  crashcard_covers(void) { return C.open && !C.closing && C.in.v >= 0.999f && glass.ok && glass.a.v >= 0.999f; }
 void crashcard_tick(void) {
   if (C.open || C.shown) return;
-  int force = getenv("SB_CRASHCARD") != NULL; /* (development: the card on Home whatever is waiting; its answer changes nothing) */
+  int force = dev || getenv("SB_CRASHCARD") != NULL; /* (development: the card on Home whatever is waiting; its answer changes nothing) */
   if (!force && !crashrep_asking()) return;
   if (!app_splash_done || SCR != SCR_HOME || app_overlay || welcome_is_open() || player_open() || app_idle() < 1.5f) return;
   open_card(); }

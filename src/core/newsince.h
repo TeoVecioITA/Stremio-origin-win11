@@ -11,6 +11,7 @@
 #define SINCE_MIN 3    /* days */
 #define SINCE_MAX 60
 void   since_tick(void (*changed)(void));   /* once a frame */
+int    since_dev(int days);                 /* the test panel: as after so many days away, for this run alone (0 as it is, -1 only asks) */
 double since_when(double now);              /* episodes out after this are news */
 int    since_items(ItemList *out);          /* 0 nothing */
 void   since_dismiss(const Item *it);       /* this series out of the row until a newer episode comes out */

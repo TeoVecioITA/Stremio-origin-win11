@@ -28,6 +28,7 @@ Look 'series' @(900) @{ SB_OPEN = 'detail:series:tt0903747' }
 Look 'menu' @(500) @{ SB_OPEN = 'menu:movie:tt1375666:Inception' }
 Look 'night' @(600, 700) @{ SB_OPEN = 'night:tt1375666:Inception,tt0816692:Interstellar,tt1160419:Dune'; SB_SCRIPT = '620:up,640:up,660:ok' }
 Look 'whos' @(260, 330) @{ SB_OPEN = 'whos'; SB_SCRIPT = '215:press 860 530,300:release 860 530' } # a face held with the mouse: its line, then its editor
+Look 'dev' @(420, 470, 640) @{ SB_SCRIPT = '380:dev,430:down,436:down,442:down,448:down,560:dev limitcard' } # the test panel over Home; one of its events
 Look 'search' @(700) @{ SB_OPEN = 'search:dune' }
 Look 'settings' @(500, 800) @{ SB_OPEN = 'settings:'; SB_SCRIPT = '520:down,540:down,560:down,580:right' }
 pwsh tools/ci/films.ps1; $w = "$root\look-film"
@@ -37,9 +38,11 @@ if (Test-Path "$w\film.mkv") {
   try {
     Look 'player' @(700, 900) ($film + @{ SB_SCRIPT = '640:down' })
     # two languages at once, the usual one styled by the file: under the controls, back down, beside an open menu
-    $two = @{ SB_PLAY = 'http://127.0.0.1:8765/styled.mkv'; SB_PLAY_TITLE = 'Due lingue' }; $st = "$data\StremioOrigin\state.json"; $sub2 = 'import json,sys; p,v=sys.argv[1:]; d=json.load(open(p,encoding="utf-8")); d["sub2Lang"]=v.strip("-"); d["subsLang"]="ita" if v.strip("-") else "eng"; json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'.Replace('"', "'")
+    $two = @{ SB_PLAY = 'http://127.0.0.1:8765/styled.mkv'; SB_PLAY_TITLE = 'Due lingue' }; $st = "$data\StremioOrigin\state.json"; $sub2 = 'import json,os,sys; p,v=sys.argv[1:]; os.makedirs(os.path.dirname(p),exist_ok=True); d=json.load(open(p,encoding="utf-8")) if os.path.exists(p) else {}; d["sub2Lang"]=v.strip("-"); d["subsLang"]="ita" if v.strip("-") else "eng"; json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'.Replace('"', "'")
     python -I -c $sub2 $st eng
     Look 'two' @(630, 650, 655, 660, 700, 1000) ($two + @{ SB_SCRIPT = '640:down' })
+    Look 'devfilm' @(700, 800, 900, 1100) ($two + @{ SB_SCRIPT = '640:dev,740:dev sting,840:dev intro,960:dev credits' }) # over a film
+    Look 'devfail' @(760) ($two + @{ SB_SCRIPT = '640:dev fail' })
     Look 'twotray' @(900) ($two + @{ SB_PLAY_TRAY = 'subs' })
     python -I -c $sub2 $st -
     Look 'left' @(900) ($film + @{ SB_SCRIPT = '640:back,680:back,720:back' }) # out of the film: the page again

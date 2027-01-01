@@ -12,13 +12,15 @@
 #include <time.h>
 #include <SDL2/SDL.h>
 #define NODE "visit" /* {"last": when the app was last in use, "since": when the visit before this one ended} */
-static char who[24]; static double noteAt, calAt; static unsigned calVer; static int calOn;
+static int devDays; static char who[24]; static double noteAt, calAt; static unsigned calVer; static int calOn;
 
 static void note(double now) { /* the person here, now: a visit begins after a gap, else it goes on */
   cJSON *v = store_node(NODE); double last = cJSON_IsObject(v) ? js_num(v, "last", 0) : 0, since = cJSON_IsObject(v) ? js_num(v, "since", 0) : 0;
   if (last <= 0) since = now - 7 * 86400.0; else if (now - last >= AWAY_GAP || since <= 0) { since = last; fprintf(stderr, "[since] back after %.0f h\n", (now - last) / 3600); }
   cJSON *n = cJSON_CreateObject(); cJSON_AddNumberToObject(n, "last", now); cJSON_AddNumberToObject(n, "since", since); store_set_node(NODE, n); }
+int since_dev(int days) { if (days >= 0) devDays = days; return devDays; }
 double since_when(double now) {
+  if (devDays) return now - devDays * 86400.0;
   cJSON *v = store_node(NODE); double s = cJSON_IsObject(v) ? js_num(v, "since", 0) : 0, near = now - SINCE_MIN * 86400.0, far = now - SINCE_MAX * 86400.0;
   return s <= 0 || s > near ? near : s < far ? far : s; }
 void since_tick(void (*changed)(void)) {

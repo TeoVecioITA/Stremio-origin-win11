@@ -26,6 +26,7 @@ public static class W {
   [DllImport("user32")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
   public static void To(int x, int y) { SetCursorPos(x, y); mouse_event(1, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(25); }
+  [DllImport("user32")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d);
   public static void F11(IntPtr h) { PostMessage(h, 0x100, (IntPtr)0x7A, (IntPtr)0x00570001); System.Threading.Thread.Sleep(60); PostMessage(h, 0x101, (IntPtr)0x7A, unchecked((IntPtr)(long)0xC0570001)); }
   public static void Click(IntPtr h, int x, int y) { IntPtr l = (IntPtr)((y << 16) | x); PostMessage(h, 0x200, IntPtr.Zero, l); System.Threading.Thread.Sleep(150); PostMessage(h, 0x201, (IntPtr)1, l); System.Threading.Thread.Sleep(80); PostMessage(h, 0x202, IntPtr.Zero, l); }
 }
@@ -51,6 +52,7 @@ Photo 'clicked'
 [W]::PostMessage($h, 0x112, [IntPtr]0xF120, [IntPtr]::Zero) | Out-Null; Photo 'restored'
 [W]::MoveWindow($h, 40, 30, 700, 700, $true) | Out-Null; Photo 'square'
 # the corner dragged as a hand does, photographed before the button is let go: the page at the new size, nothing smeared
+[W]::SystemParametersInfo(0x25, 1, [IntPtr]::Zero, 0) | Out-Null # (the window follows the hand, as on a PC: a server shows its outline)
 [W]::MoveWindow($h, 40, 30, 640, 480, $true) | Out-Null; Start-Sleep 1; [W]::SetForegroundWindow($h) | Out-Null; [W]::GetWindowRect($h, [ref]$r) | Out-Null; $n = 1; while ($n -lt 12 -and [W]::Hit($h, $r.r - $n, $r.b - $n) -ne 17) { $n++ }; $x = $r.r - $n; $y = $r.b - $n
 [W]::To($x, $y); Note "the corner held: $([W]::Hit($h, $x, $y)) (17 the corner)"; [W]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); for ($i = 1; $i -le 30; $i++) { [W]::To($x + $i * 9, $y + $i * 4) }; Photo 'dragging'
 for ($i = 30; $i -ge 10; $i--) { [W]::To($x + $i * 9, $y + $i * 4) }; Photo 'dragging-back'; [W]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Photo 'let-go'

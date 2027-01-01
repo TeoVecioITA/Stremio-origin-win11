@@ -13,5 +13,6 @@ int  watchfor_has(const char *id);
 int  watchfor_toggle(const Item *it);         /* 1 waited for from now, 0 no longer, -1 too many */
 int  watchfor_good(const Stream *s);          /* a source worth telling about */
 int  watchfor_items(ItemList *out);           /* the ones that can be watched now, the latest first */
+int  watchfor_now(int go);                    /* how many are still waited for; go: the next look now (the test panel) */
 void watchfor_tick(double now, int quiet, void (*changed)(void), void (*tell)(const char *name)); /* now: seconds of the clock on the wall; quiet: nobody is using it */
 #endif
