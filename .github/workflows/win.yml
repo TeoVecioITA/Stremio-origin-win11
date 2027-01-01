@@ -59,6 +59,7 @@ jobs:
         if: always()
         shell: bash
         run: |
+          cp build/win/stremioorigin.exe out/ || true # the program alone, to try on a PC that has the rest
           cp -r out /tmp/out; cd /tmp/out; git init -q; git checkout -q -b ci-out; git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_id }} of ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-out
