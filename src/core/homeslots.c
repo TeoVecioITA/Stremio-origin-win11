@@ -15,6 +15,7 @@ static const char *now_key(const char *k, const HomeSlot *out, int n, const Cata
 int home_slots(HomeSlot *out, int max, const CatalogDef *defs, int nd, int band) {
   static const char *const SK[7] = { "cw", "night", "can", "new", "up", "fy", "live" }, *const ST[7] = { "Continue Watching", "Tonight", "Now you can watch them", "New while you were away", "Upcoming episodes", "For you", "Live TV" }; static const int KD[7] = { 0, 8, 7, 5, 1, 4, 2 }; int n = 0;
   for (int i = 0; i < 7 && n < max; i++) { if (KD[i] == 2 && !band) continue; if (KD[i] == 4 && !SB_TASTE_ROW) continue; HomeSlot *h = &out[n++]; memset(h, 0, sizeof *h); snprintf(h->key, sizeof h->key, "%s", SK[i]); snprintf(h->title, sizeof h->title, "%s", ST[i]); h->kind = KD[i]; h->d = -1; }
+  if (lists_count(LISTS_ALL) > 0 && n < max) { HomeSlot *h = &out[n++]; memset(h, 0, sizeof *h); snprintf(h->key, sizeof h->key, "l:all"); snprintf(h->title, sizeof h->title, "%s", LISTS_ALL_NAME); h->kind = 6; h->d = LISTS_ALL; }
   for (int i = 0; i < lists_n() && n < max; i++) { HomeSlot *h = &out[n++]; memset(h, 0, sizeof *h); snprintf(h->key, sizeof h->key, "l:%s", lists_id(i)); snprintf(h->title, sizeof h->title, "%s", lists_name(i)); h->kind = 6; h->d = i; }
   for (int d = 0; d < nd && n < max; d++) { if (band && live_type(defs[d].type)) continue; HomeSlot *h = &out[n++]; memset(h, 0, sizeof *h);
     snprintf(h->key, sizeof h->key, "c:%.76s", defs[d].key[0] ? defs[d].key : defs[d].url); snprintf(h->title, sizeof h->title, "%s", defs[d].title); h->kind = 3; h->d = d; }

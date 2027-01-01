@@ -39,6 +39,7 @@ if (Test-Path $ff) {
   try {
     Look 'player' @(700, 900) ($film + @{ SB_SCRIPT = '640:down' })
     Look 'said' @(900, 1000) ($film + @{ SB_SCRIPT = '860:chdown' })
+    Look 'line' @(760, 900) ($film + @{ SB_SCRIPT = '700:chup,820:left,830:left' })
     Look 'menus' @(700, 800) ($film + @{ SB_SCRIPT = '600:down,610:right,620:right,630:right,640:ok,740:back,750:right,760:right,770:right,780:ok' })
     python -I "$root\tools\ci\addon.py" "$data\StremioOrigin\state.json" 8765 | Tee-Object -Append "$root\out\look.txt"
     Look 'sources' @(600, 700, 800, 900) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '620:up,640:ok,720:right,740:right,760:ok,820:right,840:ok' }

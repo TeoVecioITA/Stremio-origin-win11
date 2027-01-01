@@ -15,12 +15,13 @@ This branch brings the functions made in [`TeoVecioITA/tizen`](https://github.co
 - **Discover as folders** (platforms and genres) and your own choice of catalogs
 - **Trailers** in your language, from a list renewed every week, growing smoothly to the whole screen
 - **Kids profiles** with a daily limit; pictures of characters, or your own, as the profile's face
-- **Player:** audio delay, a second subtitle language, "What did they say?" (`Page Down`), find a line, who's in it, "Where were we?", "Are you still watching?", another source when one is slow
+- **Player:** audio delay, a second subtitle language, "What did they say?" (`Page Down`), line by line (`Page Up`), find a line, who's in it, "Where were we?", "Are you still watching?", another source when one is slow
 - **Sources:** filters above the list (your language, quality, largest size, clean sources) that stay for the next title
 - **A night in a row:** films and episodes one after the other, with the hour each starts and the one it all ends; a word before you switch off a film with a scene after its credits (needs your TMDB key)
-- **Your own lists**, Pick for me, Skip filler episodes, Your year
+- **Watch it again:** a series from its first episode, what you had watched still marked; the next episode's source chosen before this one ends
+- **Your own lists**, one for every profile, Pick for me, Skip filler episodes, Your year
 
-Keys: `Page Up` / `Page Down` are the remote's CH keys (Discover's catalogs, the calendar's months, "What did they say?" while a film plays), `F1`-`F4` its colours, `Esc` Back.
+Keys: `Page Up` / `Page Down` are the remote's CH keys (Discover's catalogs, the calendar's months, "What did they say?" and "Line by line" while a film plays), `F1`-`F4` its colours, `Esc` Back.
 
 **Credits:** kids profiles by itsjustdeepred; calendar by jespinolao; player fixes by Raul8900 and Rahul Singh; the filler list is [AniFillerPedia](https://github.com/TeoVecioITA/tizen/tree/filler)'s, CC BY-NC-SA 4.0 (not for commercial use). Everything else as credited below, GPL-3.0.
 

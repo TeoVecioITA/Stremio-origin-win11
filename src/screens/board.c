@@ -13,6 +13,7 @@
 #include "core/watchfor.h"
 #include "core/tonight.h"
 #include "core/hidewatched.h"
+#include "core/kids.h"
 #include "core/lists.h"
 #include "ui/livewall.h"
 #include "screens/livepeek.h"
@@ -41,7 +42,7 @@
 #include "screens/lib.h"
 
 #define MAXROWS 128 /* every installed catalog has its row (the answers' tokens carry the row in 7 bits) */
-#define HSLOTS (MAXROWS + 7 + LISTS_MAX) /* Home's rows in order: these, the special ones and the person's lists */
+#define HSLOTS (MAXROWS + 8 + LISTS_MAX) /* Home's rows in order: these, the special ones and the person's lists */
 #define FEAT_ROW (MAXROWS - 1) /* a token's row for a spotlight title */
 #define ROWS_TOP 478.0f             /* a focused row ends ~80 px above the bottom edge */
 #define HERO_X 48.0f
@@ -442,7 +443,8 @@ static void load_catalog_rows(Board *b, int disc, int keep) {
       if (taste_row(&fy, 20) > 0) { Row *r = row_add(b, "For you", 0, 0); if (r) { r->items = fy; r->hidden = 0; } else itemlist_clear(&fy); } else { itemlist_clear(&fy); if (all) { Row *e = row_add(b, "For you", 0, 0); if (e) e->hidden = 0; } }
       if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
     if (slots[si].kind == 6) { ItemList ml; int n0 = b->n; /* a list of the person's own (core/lists.h) */
-      if (lists_items(slots[si].d, &ml) > 0) { Row *r = row_add(b, slots[si].title, 0, 0); if (r) { r->items = ml; r->hidden = 0; } else itemlist_clear(&ml); } else { itemlist_clear(&ml); if (all) { Row *e = row_add(b, slots[si].title, 0, 0); if (e) e->hidden = 0; } else closing_row(b, kp, nk, slots[si].title, 0, 0); }
+      lists_items(slots[si].d, &ml); if (slots[si].d == LISTS_ALL) kids_filter_list(&ml); /* (what the others put there: on a Kids profile, what is for children) */
+      if (ml.n > 0) { Row *r = row_add(b, slots[si].title, 0, 0); if (r) { r->items = ml; r->hidden = 0; } else itemlist_clear(&ml); } else { itemlist_clear(&ml); if (all) { Row *e = row_add(b, slots[si].title, 0, 0); if (e) e->hidden = 0; } else closing_row(b, kp, nk, slots[si].title, 0, 0); }
       if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
     if (slots[si].kind < 3 || slots[si].kind == 5 || slots[si].kind == 7 || slots[si].kind == 8) { int n0 = b->n; board_special_row(b, kp, nk, slots[si].kind);
       if (b->n == n0 && all) { Row *e = row_add(b, slots[si].title, slots[si].kind < 2 || slots[si].kind == 5, 0); if (e) { e->round = slots[si].kind == 2; e->hidden = 0; } } /* (editing: an empty one still has its place to move) */
