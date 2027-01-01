@@ -1,0 +1,57 @@
+name: Windows build
+on:
+  push:
+    branches: ["build/**"]
+  workflow_dispatch:
+permissions:
+  contents: write # the run's log and pictures go to the branch ci-out
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          if (!(Test-Path C:\msys64\usr\bin\bash.exe)) { throw "no MSYS2 on this runner" }
+          $p = "gcc sdl2-compat sdl3 angleproject mpv curl zlib ca-certificates" -split ' ' | % { "mingw-w64-ucrt-x86_64-$_" }
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Syu --noconfirm --needed; true" | Select-Object -Last 3
+          C:\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm --needed $($p -join ' ') 2>&1 | tail -5; pacman -Q $($p -join ' ')"
+          if ($LASTEXITCODE) { throw "pacman" }
+      - name: The port's own libraries
+        run: python tools/ci/release-dlls.py release/installer.exe build/win
+      - name: Build
+        shell: bash
+        run: set -o pipefail; python win32/build.py 2>&1 | tee out/build.log
+      - name: Every library there
+        shell: bash
+        run: python tools/ci/imports.py build/win C:/msys64/ucrt64/bin/objdump.exe | tee out/imports.log
+      - name: The port's tests
+        shell: bash
+        run: |
+          set -o pipefail; python -m pip -q install pytest; r=0
+          python -m pytest tests/test_battleworld_downloads.py -q 2>&1 | tail -40 | tee out/pytest.log || r=1
+          export PATH="/c/msys64/ucrt64/bin:$PATH"
+          gcc -std=gnu11 -Wall -Wextra -DSB_FORMAT_HUD_TEST_ONLY -Isrc -Ithird_party/cjson tests/test_format_hud.c -lm -o build/hud.exe 2>&1 | tee out/hud.log && build/hud.exe 2>&1 | tail -15 | tee -a out/hud.log || r=1
+          exit $r
+      - name: The app opened
+        if: always()
+        shell: pwsh
+        run: if (Test-Path build\win\stremioorigin.exe) { pwsh tools/ci/look.ps1 }
+      - name: What came of it, to the branch ci-out
+        if: always()
+        shell: bash
+        run: |
+          cp -r out /tmp/out; cd /tmp/out; git init -q; git checkout -q -b ci-out; git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_id }} of ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-out
+      - name: The app, without links
+        shell: bash
+        run: |
+          mkdir -p dist; rm -f build/win/installer_stub.exe
+          powershell -NoProfile -Command "robocopy build\win dist\StremioOrigin /E /XD obj tp downloads /XF objs.rsp sbkeys.h sbxk.h /NFL /NDL /NJH; if (\$LASTEXITCODE -lt 8) { exit 0 }"
+          cp LICENSE CHANGELOG.md dist/StremioOrigin/
+      - uses: actions/upload-artifact@v4
+        with: { name: StremioOrigin-Windows-x64, path: dist/StremioOrigin }
