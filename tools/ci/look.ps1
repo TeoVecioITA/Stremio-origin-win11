@@ -29,7 +29,7 @@ Look 'menu' @(500) @{ SB_OPEN = 'menu:movie:tt1375666:Inception' }
 Look 'night' @(600, 700) @{ SB_OPEN = 'night:tt1375666:Inception,tt0816692:Interstellar,tt1160419:Dune'; SB_SCRIPT = '620:up,640:up,660:ok' }
 Look 'whos' @(260, 330) @{ SB_OPEN = 'whos'; SB_SCRIPT = '215:press 860 530,300:release 860 530' } # a face held with the mouse: its line, then its editor
 Look 'dev' @(420, 470, 640) @{ SB_SCRIPT = '380:dev,430:down,436:down,442:down,448:down,560:dev limitcard' } # the test panel over Home; one of its events
-foreach ($ev in 'support', 'crash', 'waitmsg', 'limitcard', 'saver', 'news', 'stats') { Look "devhome-$ev" @(560) @{ SB_SCRIPT = "300:dev $ev" } } # each of the panel's events, on Home
+foreach ($ev in 'support', 'crash', 'waitmsg', 'limitcard', 'saver', 'news', 'stats') { Look "devhome-$ev" @(360, 560) @{ SB_SCRIPT = "300:dev $ev" } } # each of the panel's events, on Home
 Look 'search' @(700) @{ SB_OPEN = 'search:dune' }
 Look 'settings' @(500, 800) @{ SB_OPEN = 'settings:'; SB_SCRIPT = '520:down,540:down,560:down,580:right' }
 pwsh tools/ci/films.ps1; $w = "$root\look-film"
