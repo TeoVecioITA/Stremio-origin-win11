@@ -280,18 +280,12 @@ static void win_toggle_fullscreen_resize(SDL_Window *win) {
     winPlace.length = sizeof winPlace;
     winHasPlace = GetWindowPlacement(hwnd, &winPlace) != 0;
     winIsFull = 1;
-    LONG_PTR style = WS_VISIBLE | WS_POPUP | WS_MINIMIZEBOX | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
-    SetWindowLongPtrW(hwnd, GWL_STYLE, style);
     win_set_corners(hwnd, 0);
-    if (hasMon) {
-      int mw = mi.rcMonitor.right - mi.rcMonitor.left;
-      int mh = mi.rcMonitor.bottom - mi.rcMonitor.top;
-      SetWindowPos(hwnd, NULL, mi.rcMonitor.left, mi.rcMonitor.top, mw, mh,
-                   SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
-      fprintf(stderr, "[window] full screen %dx%d at (%ld,%ld)\n", mw, mh, (long)mi.rcMonitor.left, (long)mi.rcMonitor.top);
-    } else {
-      SDL_SetWindowFullscreen(win, SDL_WINDOW_FULLSCREEN_DESKTOP);
-    }
+    SDL_SetWindowFullscreen(win, SDL_WINDOW_FULLSCREEN_DESKTOP); /* (SDL's own way in, as at the start: a style set here by hand it put back at the next change, a title bar over the full screen) */
+    LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    RECT r = { 0, 0, 0, 0 };
+    GetWindowRect(hwnd, &r);
+    fprintf(stderr, "[window] full screen %ldx%ld at (%ld,%ld)%s\n", (long)(r.right - r.left), (long)(r.bottom - r.top), (long)r.left, (long)r.top, (style & WS_CAPTION) == WS_CAPTION ? ", with a title bar" : "");
     winHintAt = SDL_GetTicks() + 300;
   }
 }
