@@ -10,6 +10,8 @@ This is an **unofficial Windows 11 desktop port** of [`stremio-origin/webos`](ht
 
 This branch brings the functions made in [`TeoVecioITA/tizen`](https://github.com/TeoVecioITA/tizen) (Stremio Origin for Samsung TVs) to the Windows port. Downloads, clean sources and the rest of the port stay as they were.
 
+The names and logos of the streaming services in Discover's folders are trademarks of their owners. They only show which service a folder is about: this app is not affiliated with, endorsed by or sponsored by any of them, and what it plays comes from your own addons.
+
 - **Top bar:** Discover, Home, Library, Calendar and Downloads, as words, icons or both
 - **Calendar** of the next episodes, with a countdown; "new while you were away"
 - **Discover as folders** (platforms and genres) and your own choice of catalogs

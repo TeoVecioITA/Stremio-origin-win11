@@ -8,6 +8,7 @@
 - Home's trailer grows to the whole screen frame by frame (not with `gpu-next`, whose picture has a window of its own: one move, as before)
 - "Find a line" and a new list's name are typed on the keyboard; the new cards answer the mouse
 - The sources' "Clean sources" filter and the one in Settings are one switch; "Show them" is for that list only
+- Line by line (`Page Up` in the player), everyone's list, a series watched again from its first episode, the next episode's source made ready
 - Every push builds the app and runs both sides' tests on GitHub
 
 ## v2.2.2 — Direct3D 11 HDR Fix, Dolby Vision Profile 5 Fix & Safe Fallback
