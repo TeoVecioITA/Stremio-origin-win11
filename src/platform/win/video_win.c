@@ -44,6 +44,7 @@ static HWND g_child_hwnd;
 static int g_child_registered;
 static int g_child_shown; /* (shown and hidden by video_win_page_swap, with a frame of the page ready) */
 static int g_vo_gpu_next; /* 1 when g_mpv runs vo=gpu-next, 0 when vo=libmpv */
+static int g_vo_gpu_api_bad = -1; /* the chosen one that did not start: not tried again at every film */
 static int g_vo_gpu_api_active; /* HDRPIPE_GPU_D3D11 or HDRPIPE_GPU_VULKAN */
 static int g_vo_fallback_stage; /* 0 = primary, 1 = retried vulkan, 2 = retried libmpv */
 static int g_vo_init_failed;    /* latched from mpv log when vo/gpu-next fails to init */
@@ -51,7 +52,7 @@ static int g_vo_dv5_upgraded;   /* 1 after auto-upgrading SDR DV Profile 5 to vo
 static int g_track_dv_profile;  /* dolby-vision-profile from selected video track in track-list */
 static int g_vparam_dv_profile; /* dolby-vision-profile from video-params (if exposed) */
 static int g_dv_compat;         /* what the file's header says its Dolby Vision base layer is: 1 HDR10, 2 SDR, 4 HLG (0 not known) */
-static char g_last_url[2048];
+static char g_last_url[4200]; /* (SB_URL_MAX and more: a long debrid link was cut, and the other renderer could not open it) */
 
 /* ---- libmpv core state ---- */
 static mpv_handle *g_mpv;
@@ -932,7 +933,7 @@ static int reload_with(int gpu_next, int api) {
 static int vo_try_fallback(const char *why, int err) {
   if (!g_vo_gpu_next || !g_last_url[0] || g_vo_fallback_stage >= 2) return 0;
   int vk = g_vo_fallback_stage == 0 && g_vo_gpu_api_active == HDRPIPE_GPU_D3D11;
-  g_vo_fallback_stage = vk ? 1 : 2;
+  g_vo_fallback_stage = vk ? 1 : 2; g_vo_gpu_api_bad = cfg_gpu_api();
   fprintf(stderr, "[video] gpu-next/%s failed (%s, %d): trying %s\n", g_vo_gpu_api_active == HDRPIPE_GPU_VULKAN ? "vulkan" : "d3d11",
           why, err, vk ? "gpu-next/vulkan" : "libmpv");
   return reload_with(vk, vk ? HDRPIPE_GPU_VULKAN : -1);
@@ -1055,7 +1056,7 @@ void video_load(const char *url) {
   g_vparam_dv_profile = 0;
   refresh_display_info(1);
   int need_gn = want_gpu_next_now();
-  if (!g_mpv || g_vo_gpu_next != need_gn) {
+  if (!g_mpv || g_vo_gpu_next != need_gn || (need_gn && g_vo_gpu_api_active != cfg_gpu_api() && g_vo_gpu_api_bad != cfg_gpu_api())) { /* (the API too: chosen in Settings, it waited for a trailer or a restart) */
     if (!init_mpv_backend(need_gn) && !init_mpv_backend(0)) return;
   } else if (!g_vo_gpu_next) {
     ensure_render_ctx();
@@ -1067,8 +1068,7 @@ void video_load(const char *url) {
   g_hud_dirty = 0;
   format_hud_reset();
   g_dv_error_seen = 0;
-  g_loaded_at_ms = 0;
-  g_last_vf_dv[0] = 0;
+  g_loaded_at_ms = 0; /* (g_last_vf_dv stays: the filter does too, in the same mpv, and has to be taken out) */
   g_last_badge[0] = 0;
   g_last_detail[0] = 0;
   g_plan_valid = 0;
@@ -1109,6 +1109,11 @@ void video_load(const char *url) {
     volTo = 0.0f;
     volStep = 0.0f;
     mpv_set_property_async(g_mpv, 0, "volume", MPV_FORMAT_DOUBLE, &z);
+  } else { /* (the same mpv goes on: a film after a Home trailer had the trailer's faded volume, none) */
+    double full = 100.0;
+    vol = volTo = 100.0f;
+    volStep = 0.0f;
+    mpv_set_property_async(g_mpv, 0, "volume", MPV_FORMAT_DOUBLE, &full);
   }
   int flag = 0;
   mpv_set_property(g_mpv, "pause", MPV_FORMAT_FLAG, &flag);
@@ -1187,8 +1192,8 @@ VidState video_state(void) {
   if (g_error) return VID_ERROR;
   if (g_ended) return VID_ENDED;
   if (g_loading) return VID_LOADING;
+  if (g_paused) return VID_PAUSED; /* (paused while it loads: paused, as on the TV; OK asked for a pause again) */
   if (g_buffering) return VID_BUFFERING;
-  if (g_paused) return VID_PAUSED;
   if (g_playing) return VID_PLAYING;
   return VID_LOADING;
 }

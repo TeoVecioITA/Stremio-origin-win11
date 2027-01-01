@@ -78,6 +78,7 @@ static const Opt LANG_OPTS[] = { { "", "Off" }, { "eng", "English" }, { "ara", "
   { "glg", "Galician" }, { "geo", "Georgian" }, { "hun", "Hungarian" }, { "ice", "Icelandic" }, { "ind", "Indonesian" }, { "kur", "Kurdish" }, { "lav", "Latvian" }, { "lit", "Lithuanian" }, { "mac", "Macedonian" }, { "may", "Malay" }, { "mal", "Malayalam" },
   { "mon", "Mongolian" }, { "nor", "Norwegian" }, { "per", "Persian" }, { "srp", "Serbian" }, { "sin", "Sinhala" }, { "slo", "Slovak" }, { "slv", "Slovenian" }, { "tgl", "Tagalog" }, { "tam", "Tamil" }, { "tel", "Telugu" }, { "tha", "Thai" }, { "ukr", "Ukrainian" }, { "urd", "Urdu" }, { "vie", "Vietnamese" } };
 #define NLANGOPTS ((int)(sizeof LANG_OPTS / sizeof LANG_OPTS[0]))
+static const Opt SRCR[] = { { "0", "Any quality" }, { "2160", "4K" }, { "1080", "1080p" } }, SRCG[] = { { "0", "Any size" }, { "40", "40 GB" }, { "20", "20 GB" }, { "10", "10 GB" }, { "5", "5 GB" } }; /* (core/srcsift.c) */
 static const Opt SKIPO[] = { { "auto", "Auto" }, { "show", "Show" }, { "off", "Off" } }; /* the intro / recap button: skips by itself, waits for OK, or none */
 static const Opt CLOCKO[] = { { "24", "24-hour (15:30)" }, { "12", "12-hour (3:30 PM)" } };
 static const Opt SEEK[] = { { "5", "5s" }, { "10", "10s" }, { "15", "15s" }, { "20", "20s" }, { "30", "30s" } };
@@ -123,10 +124,10 @@ int settings_player_choices(const char *k, const char **v, const char **lb, int 
   for (size_t i = 0; i < sizeof PL / sizeof PL[0]; i++) if (!strcmp(PL[i].k, k)) { int n = PL[i].n < max ? PL[i].n : max; for (int j = 0; j < n; j++) { if (v) v[j] = PL[i].o[j].v; if (lb) lb[j] = PL[i].o[j].lb; } if (def) *def = PL[i].d; return n; }
   if (def) *def = ""; return 0; }
 static int lookList, openLookList; /* Appearance as the plain list (else two rows: Home Studio, All options as a list) */
-#define NCAT 13
+#define NCAT 14
 #define MAXROWS 48
 static Setting profS[PROF_MAX + 4]; /* Profiles: each one (its editor), Add, Ask at start, its year, its copy (screens/whos.c) */
-static Setting lookAcc, lookB[7], playBase[31], playS[36], dlS[6], audBase[8], audS[8], lookS[14], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10], trLang[3], trS[6];
+static Setting lookAcc, lookB[7], playBase[34], playS[40], dlS[6], audBase[9], audS[9], lookS[14], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10], trLang[3], trS[6];
 static Cat cats[NCAT]; static int ncat;
 static int cat_of(const Setting *opts) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) return i; return -1; } /* a page by its rows (its place moves as pages come and go) */ /* (Keys leaves when this build carries every key) */
 
@@ -260,7 +261,7 @@ static int about_opts(void) {
   /* the rows say what they do and no more: only the support row has words under it (an install says how it goes, while it goes) */
   if (welcome_support_url()[0]) set_act(&supS[n++], "__support", "Support the project / Request a feature", "Your support keeps it going, and feature requests are welcome there. A star helps others find it"); /* first (owner, 2026-11-25): its codes in view, the panel's room; the rows after it by scrolling */
   if (av) { Setting *s = &supS[n++]; set_act(s, "__upd", st == UPD_INSTALLING ? T1("Installing version {v}…", "v", av) : T1("Install version {v}", "v", av), update_msg()); s->raw = 1; }
-  { Setting *s = &supS[n++]; set_act(s, "__check", T("Check for updates"), ""); s->raw = 1; } /* (its answer comes as a toast) */
+  if (update_checks()) { Setting *s = &supS[n++]; set_act(s, "__check", T("Check for updates"), ""); s->raw = 1; } /* (its answer comes as a toast) */
   set_act(&supS[n++], "__logs", "Report a bug / Share logs", "");
   { extern int crashrep_available(void); if (crashrep_available()) { extern int crashrep_summaries_built(void); int sm = crashrep_summaries_built(); set_s(&supS[n++], "crashReports", sm ? "Send crash and device reports" : "Send crash reports", "", OO, 2, sm ? "true" : "false"); } /* (one switch for both: the owner, 2026-12-01) */ } /* (only a crash: sealed, kept 30 days; core/crashrep.c. Help improve playback: a short summary after a film, no title or address: crashrep_film_end. Both on by default, the owner 2026-12-01) */
   set_act(&supS[n++], "__discord", "Join our Discord", ""); /* Discord's mark beside it; OK: a card with its code (before the support row: that one takes the room left) */
@@ -280,7 +281,7 @@ static void ts_row(void) { const char *v = store_get("torrentServer", ""); set_a
 static void ts_closed(void *ud) { (void)ud; play_layout(); S.dirty = 1; }
 static void play_layout(void) {
   int on = strcmp(store_get("bgTrailer", "true"), "false") != 0, n = 0;
-  playS[n++] = playBase[4]; if (best_on()) playS[n++] = playBase[16]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (I use debrid & Play from Home: under the best stream) */ playS[n++] = playBase[17]; playS[n++] = playBase[1]; if (strcmp(store_get("bingeWatch", "true"), "false")) playS[n++] = playBase[25]; /* (when it asks: under the switch it belongs to) */ playS[n++] = playBase[30]; playS[n++] = playBase[29]; /* (what you have watched: here too, Appearance can be closed behind Home Studio) */ for (int i = 26; i < 29; i++) playS[n++] = playBase[i]; /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
+  playS[n++] = playBase[4]; if (best_on()) playS[n++] = playBase[16]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (I use debrid & Play from Home: under the best stream) */ playS[n++] = playBase[17]; playS[n++] = playBase[1]; if (strcmp(store_get("bingeWatch", "true"), "false")) playS[n++] = playBase[25]; /* (when it asks: under the switch it belongs to) */ playS[n++] = playBase[30]; playS[n++] = playBase[29]; /* (what you have watched: here too, Appearance can be closed behind Home Studio) */ for (int i = 26; i < 29; i++) playS[n++] = playBase[i]; for (int i = 31; i < 34; i++) playS[n++] = playBase[i]; /* (which sources the list shows) */ /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
   playS[n++] = playBase[13]; /* torrents: how they connect, where they download, then their USB cache, last */
   ts_row(); playS[n++] = playBase[14];
 #ifdef SB_WIN
@@ -307,6 +308,7 @@ static void play_layout(void) {
     audS[an++] = audBase[0]; /* Default audio language */
     audS[an++] = audBase[1]; /* Default subtitles */
     audS[an++] = audBase[2]; /* Subtitle preference */
+    audS[an++] = audBase[8]; /* Second subtitle language */
     audS[an++] = audBase[6]; /* Clean subtitle marks */
     if (strcmp(store_get("subsCleanMarks", "true"), "false")) audS[an++] = audBase[7]; /* Remove Arabic diacritics */
     audS[an++] = audBase[3]; /* DTS sound */
@@ -345,6 +347,8 @@ static void build(void) {
   set_s(&playBase[16], "debrid", "I use debrid", "Remuxes and high-bitrate direct files picked freely", OO, 2, "false"); playBase[16].sub = 1;
   set_s(&playBase[15], "playFromHome", "Play from Home", "OK on a poster starts it at once; hold OK for its page", OO, 2, "false"); playBase[15].sub = 1;
   set_s(&playBase[17], "cleanSources", "Clean sources", "Leaves out wrong episodes, wrong titles, and junk", CLEANO, 3, "super");
+  set_s(&playBase[31], "srcRes", "Source quality", "The sources\xe2\x80\x99 list shows these alone", SRCR, 3, "0"); set_s(&playBase[32], "srcGb", "Largest source", "Bigger ones stay out of the list", SRCG, 5, "0");
+  set_s(&playBase[33], "srcLang", "Only in your audio language", "The list shows the sources that say they have it", OO, 2, "false"); /* (the same filters as above the list) */
 #ifdef SB_WIN
   set_s(&playBase[18], "winHwdec", "Hardware decoding", "Auto (Copy) avoids D3D11/ANGLE glitches; use Software if video still corrupts", HWD_OPTS, 3, "copy");
   set_s(&playBase[19], "winDvMode", "HDR / Dolby Vision mode", "Auto DV+HDR, Force HDR10 Base Layer (dolbyvision=no), or Force Software Decoding", DVMODE_OPTS, 3, "auto");
@@ -360,7 +364,7 @@ static void build(void) {
     set_act(&dlS[0], "__dlOpen", "Open Downloads", "View progress, play downloaded videos, manage files");
     set_act(&dlS[1], "__dlFolder", T("Download folder"), ddir); dlS[1].raw = 1;
     set_act(&dlS[2], "__dlExplorer", "Open folder in Explorer", "Browse downloaded video files directly in Windows Explorer");
-    set_act(&dlS[3], "__dlDefault", "Use installed folder", "Save downloads inside Stremio Origin's installation directory");
+    set_act(&dlS[3], "__dlDefault", "Use the Videos folder", "Save downloads in Stremio Origin, inside your Windows videos");
     set_s(&dlS[4], "dlAtOnce", "Simultaneous downloads", "How many files download at the same time", DLN, 4, "2");
     set_s(&dlS[5], "dlConns", "Connections per download (Prism)", "Parallel segments per file (up to 32x acceleration)", DLC, 5, "8");
   }
@@ -372,6 +376,7 @@ static void build(void) {
   set_s(&audBase[1], "subsLang", "Default subtitles", "Chosen by itself when a film starts", LANG_OPTS, NLANGOPTS, "eng");
   { static const Opt SM[] = { { "all", "All subtitles" }, { "forced", "Forced only" } }; /* (PR #50: forced tracks are the lines in another language and the signs) */
     set_s(&audBase[2], "subsMode", "Subtitle preference", "Forced only: just the lines in another language and the signs, from a forced track", SM, 2, "all"); }
+  set_s(&audBase[8], "sub2Lang", "Second subtitle language", "Two languages at once, one at the top and one at the bottom", LANG_OPTS, NLANGOPTS, "");
   set_s(&audBase[6], "subsCleanMarks", "Clean subtitle marks", "Takes out ( ) and quotation marks around lines; the words inside and the punctuation stay", OO, 2, "true");
   set_s(&audBase[7], "subsArabicTashkeel", "Remove Arabic diacritics", "Takes out the vowel marks (tashkeel) from Arabic subtitles", OO, 2, "false"); audBase[7].sub = 1;
   /* a subtitle height kept as one of the old six steps carries over to the % the player and its studio use */
@@ -415,6 +420,7 @@ static void build(void) {
     { "General", home_rows_only() ? "Arrange rows" : "Home Studio", "pf_edit", "", "hdemo", NULL, 0, 0, 2 }, /* (the tab itself opens it, on Home; its page, the studio playing) */
     { "General", "Player Studio", "ps_picture", "", "pdemo", NULL, 0, 0, 1 }, /* (the tab itself opens it; its page, the studio playing) */
     { "General", "Audio and subtitles", "set_aud", "Audio and subtitle languages, DTS, interface sounds", NULL, audS, 6, 0 }, /* (how subtitles look: Player Studio) */
+    { "General", "Trailers", "st_trailer", "On Home, their sound and their language", NULL, trS, 6, 0 },
     { "General", "Appearance", "set_look", "Accent colour, image quality, screensaver, clock, trailers", "look", lookS, 6, 0 }, /* (only where Home cannot be customised whole: Home Studio holds all of it) */
     { "Account and system", "Language", "set_lang", "The language of the app", NULL, langS, nl, 0 },
     { "Account and system", "Profiles", "wn_people", "", NULL, profS, prof_opts(), 0 },
@@ -493,7 +499,9 @@ int settings_apply_pref(const char *k, const char *v) {
   if (!strcmp(k, "bingeWatch")) store_set("enableNextVideo", v);
   if (!strcmp(k, "p2pTcpOnly")) p2p_connections_changed();
   if (!strcmp(k, "bgTrailer") || !strcmp(k, "bingeWatch") || !strcmp(k, "seekPreviews") || !strcmp(k, "uiSound") || !strcmp(k, "showFormatHudOnStart")) play_layout();
-  if (!strcmp(k, "playFromHome")) board_invalidate();
+  if (!strcmp(k, "playFromHome") || !strcmp(k, "traktRows") || !strcmp(k, "traktMarks") || !strcmp(k, "traktCw")) board_invalidate();
+  if (!strcmp(k, "defaultAudioTrack")) store_set("enableDefaultAudioTrack", strcmp(v, "orig") ? "true" : "false");
+  if (!strcmp(k, "hideWatched") || !strncmp(k, "adOn_", 5)) { extern void board_addons_changed(void), board_refresh_current(void); board_addons_changed(); if (app_is_board(SCR)) board_refresh_current(); }
   if (!strcmp(k, "accent")) accent_apply();
   if (!strcmp(k, "imageQuality")) { sb_img_quality_apply(); board_invalidate(); }
   return 1;
@@ -713,7 +721,7 @@ static int key(int k) {
       if (!strcmp(op->k, "__dlOpen")) { app_go(SCR_DL, NULL, 0); return 1; }
       if (!strcmp(op->k, "__dlFolder")) { if (dl_pick_folder()) { char ddir[600]; dl_dir(ddir, sizeof ddir); snprintf(dlS[1].ds, sizeof dlS[1].ds, "%s", ddir); S.dirty = 1; } return 1; }
       if (!strcmp(op->k, "__dlExplorer")) { dl_open_folder(); return 1; }
-      if (!strcmp(op->k, "__dlDefault")) { char defD[600]; dl_default_dir(defD, sizeof defD); if (dl_set_dir(defD)) { snprintf(dlS[1].ds, sizeof dlS[1].ds, "%s", defD); toast(T("Downloads will be saved in the installed folder"), 2600, NULL); S.dirty = 1; } return 1; }
+      if (!strcmp(op->k, "__dlDefault")) { char defD[600]; dl_default_dir(defD, sizeof defD); if (dl_set_dir(defD)) { snprintf(dlS[1].ds, sizeof dlS[1].ds, "%s", defD); toast(T("Downloads will be saved in your Videos folder"), 2600, NULL); S.dirty = 1; } return 1; }
       if (!strncmp(op->k, "__prof:", 7)) { int i = (int)(op - cat->opts); if (i >= 0 && i < PROF_MAX + 2 && pcFd[i] > 0) whos_edit_from(op->k + 7, pcFx[i], pcFy[i], pcFd[i]); else whos_edit(op->k + 7); return 1; }
       if (!strcmp(op->k, "__profAdd")) { whos_edit(NULL); return 1; }
       if (!strcmp(op->k, "__year")) { yearcard_open(); return 1; }
@@ -1074,7 +1082,8 @@ static void preview_about(float x, float y, float w) {
   float sh = 16 + text_line_height(26), bh = text_line_height(46) + 4 + text_line_height(28) + 14 + sh, hd = about_hd(), ty = y + 28 + hd / 2 - bh / 2, tx = rtl ? ix - 30 : ix + AB_ICO + 30;
   text_draw("Stremio Origin", tx, ty, 46, 800, WHITE_A(255), -0.8f, 0, al); ty += text_line_height(46) + 4;
   text_draw(T1("Version {v}", "v", update_current()[0] ? update_current() : "…"), tx, ty, 28, 500, WHITE_A(200), 0, 0, al); ty += text_line_height(28) + 14;
-  float sw = 40 + text_width(stt, 26, 700, 0), sx = rtl ? tx - sw : tx; gfx_rrect(sx, ty, sw, sh, sh / 2, av ? ACC : WHITE_A(24)); text_draw(stt, sx + 20, ty + sh / 2 - text_line_height(26) / 2.0f, 26, 700, av ? ACC_FG : WHITE_A(230), 0, 0, ALIGN_LEFT);
+  float sw = update_checks() ? 40 + text_width(stt, 26, 700, 0) : -14, sx = rtl ? tx - sw : tx; /* (no releases to compare with: nothing said of it) */
+  if (sw > 0) { gfx_rrect(sx, ty, sw, sh, sh / 2, av ? ACC : WHITE_A(24)); text_draw(stt, sx + 20, ty + sh / 2 - text_line_height(26) / 2.0f, 26, 700, av ? ACC_FG : WHITE_A(230), 0, 0, ALIGN_LEFT); }
   { const char *wl = T("What\xe2\x80\x99s new"); float ww = 40 + 26 + 10 + text_width(wl, 26, 700, 0), wx = rtl ? sx - 14 - ww : sx + sw + 14; int f = wnBtn; /* the version's page again */
     if (f) { lglass_accent(wx, ty, ww, sh, sh / 2, 1); } else { gfx_rrect(wx, ty, ww, sh, sh / 2, WHITE_A(14)); gfx_ring(wx, ty, ww, sh, sh / 2, 1, WHITE_A(46)); }
     icon_draw("g_spark", wx + 18, ty + sh / 2 - 13, 26, f ? ACC_FG : ACC2); text_draw(wl, wx + 18 + 26 + 10, ty + sh / 2 - text_line_height(26) / 2.0f, 26, 700, f ? ACC_FG : WHITE_A(240), 0, 0, ALIGN_LEFT);

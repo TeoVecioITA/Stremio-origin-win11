@@ -9,6 +9,7 @@ enum { UPD_IDLE = 0, UPD_CHECKING, UPD_AVAIL, UPD_NONE, UPD_ERROR, UPD_INSTALLIN
 void        update_tick(float dt);          /* every frame (the start check, the install's replies, the notice) */
 void        update_check(int manual);       /* manual: now, with a toast for "latest" / "could not check" */
 void        update_install(void);
+int         update_checks(void);           /* 0: this build has no releases of its own to look at (the computer's) */
 const char *update_current(void);           /* the running version (appinfo.json) */
 const char *update_avail(void);             /* the newer version, or NULL */
 int         update_note_count(void);        /* "What's new": the release's first bullet points */

@@ -17,6 +17,7 @@
 #include "core/i18n.h"
 #include "core/addons.h"
 #include "core/srcfilter.h"
+#include "core/best.h"
 #include "core/tmdb.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -1263,6 +1264,7 @@ int sb_src_want(const char *type, const char *vid, SrcWant *w) {
   int season = 0, episode = 0, absEp = 0; w->series = type && !strcmp(type, "series"); if (w->series) src_vid_episode(vid, &season, &episode);
   const cJSON *m = sb_meta_cached(type, id); const char *nm = js_str(m, "name", "");
   if (*nm) copy_str(w->name[w->nname++], 160, nm);
+  { static const char *const K[] = { "locName", "originalName" }; for (int i = 0; i < 2; i++) { const char *n = js_str(m, K[i], ""); if (*n && strcasecmp(n, nm) && w->nname < 3) copy_str(w->name[w->nname++], 160, n); } } /* (the translated one) */
   const char *ri = js_str(m, "releaseInfo", js_str(m, "year", "")); int y = atoi(ri); if (!y) y = (int)js_num(m, "year", 0);
   if (y > 1880 && y < 2200) { w->year = y; const char *d = ri + strcspn(ri, "-\xe2"); while (*d && !(*d >= '0' && *d <= '9')) d++; int y2 = atoi(d); if (y2 >= y && y2 < 2200 && d > ri) w->yearEnd = y2; }
   const Known *k = known_of(id);
@@ -1288,8 +1290,8 @@ static void streams_clean(StreamGroup *g, StreamReq *r) {
     if (sb_src_bad(r->vid, x)) { v[i] = V_BAD; continue; }
     if (src_junk(x->name, x->title, x->filename, x->size, r->series)) { v[i] = V_JUNK; continue; }
     char uf[300], t[1700]; src_url_file(x->url, uf, sizeof uf); snprintf(t, sizeof t, "%s\n%s\n%s", x->title, x->filename, uf);
-    if (r->season > 0) { int s1 = 0, e = src_episode_verdict_abs(t, r->season, r->episode, r->absEp, &s1); if (e > 0) hit++; else if (e < 0) { v[i] = V_EP; miss++; if (!s1) s1all = 0; continue; } }
-    if (super && r->want.nname) { int tv = src_title_verdict(t, &r->want); if (tv > 0) thit++; else if (tv == -2) { v[i] = V_OTHER; continue; } else if (tv == -1) { v[i] = V_TITLE; tweak++; continue; } }
+    if (r->season > 0) { int s1 = 0, e = src_episode_verdict_abs(t, r->season, r->episode, r->absEp, &s1); if (e > 0) hit++; else if (e < 0) { v[i] = V_EP; miss++; if (!s1) s1all = 0; continue; } else if (!e) { char t2[1700]; if (src_episode_dash(t, r->episode, r->absEp, t2, sizeof t2)) { hit++; snprintf(t, sizeof t, "%s", t2); } } }
+    if (super && r->want.nname) { int tv = src_title_verdict(t, &r->want); if (tv > 0) thit++; else if (tv == -2) { v[i] = V_OTHER; continue; } else if (tv == -1 && !best_lang_foreign(x)) { /* (a release in Italian has the Italian name, not always known here) */ v[i] = V_TITLE; tweak++; continue; } }
     if (super && src_is_cam(t)) { v[i] = V_CAM; continue; }
     good++; }
   int believeEp = !hit && miss == n && n >= 3 && s1all && r->season > 1 && !r->absEp, believeTitle = !thit && tweak == n && n >= 3, keepCams = good < 2;

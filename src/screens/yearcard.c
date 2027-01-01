@@ -18,7 +18,7 @@ static struct { int on, year, last, any; YearSum s; Tween op, in; Nudge nudge; }
 static void load(int y) { Y.year = y; Y.any = yearlog_sum(y, &Y.s); tween_set(&Y.in, 0); tween_to(&Y.in, 1, 0.6f, EASE_OUT); }
 void yearcard_open(void) { time_t t = time(NULL); struct tm m; localtime_r(&t, &m); Y.last = m.tm_year + 1900; Y.on = 1; load(Y.last); app_overlay = &yearScreen; tween_set(&Y.op, 0); tween_to(&Y.op, 1, 0.3f, EASE_CSS_EASE); }
 static void close_(void) { if (!Y.on) return; Y.on = 0; if (app_overlay == &yearScreen) app_overlay = NULL; tween_to(&Y.op, 0, 0.18f, EASE_CSS_EASE); }
-static int key(int k) { if (!Y.on) { if (app_overlay == &yearScreen) app_overlay = NULL; return -1; } if (k == K_BACK || k == K_EXIT || k == K_OK) { close_(); return 1; } int m = app_mirror_key(k), y = Y.year + (m == K_RIGHT ? 1 : m == K_LEFT ? -1 : 0); YearSum s; if (y != Y.year && y <= Y.last && (y == Y.last || yearlog_sum(y, &s))) { load(y); sound_focus(); } else nudge_start(&Y.nudge, k); return 1; }
+static int key(int k) { if (!Y.on) { if (app_overlay == &yearScreen) app_overlay = NULL; return -1; } if (k == K_BACK || k == K_EXIT || k == K_OK) { close_(); return 1; } int m = k, y = Y.year + (m == K_RIGHT ? 1 : m == K_LEFT ? -1 : 0); YearSum s; if (y != Y.year && y <= Y.last && (y == Y.last || yearlog_sum(y, &s))) { load(y); sound_focus(); } else nudge_start(&Y.nudge, k); return 1; }
 static void tick(float dt) { if (Y.on && app_overlay != &yearScreen) close_(); tween_tick(&Y.op, dt); tween_tick(&Y.in, dt); nudge_tick(&Y.nudge, dt); }
 static void on_none(int a, int b) { (void)a; (void)b; }
 static void on_before(int a, int b) { (void)a; (void)b; key(app_rtl() ? K_RIGHT : K_LEFT); } /* (the year before, clicked) */

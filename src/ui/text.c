@@ -146,6 +146,20 @@ static const FbSpec MACFONTS[] = {
   { "Supplemental/Kannada Sangam MN.ttc", 0, { HB_SCRIPT_KANNADA } }, { "Supplemental/Malayalam Sangam MN.ttc", 0, { HB_SCRIPT_MALAYALAM } },
   { "Supplemental/Oriya Sangam MN.ttc", 0, { HB_SCRIPT_ORIYA } }, { "Supplemental/Arial Unicode.ttf", C_SYM | C_GEN },
 };
+#ifdef SB_WIN
+/* Windows' own, by exact name (the folder has hundreds: the first ones by the alphabet had none of these) */
+static const FbSpec WINFONTS[] = {
+  { "seguisym.ttf", C_SYM }, { "seguiemj.ttf", C_EMOJI },
+  { "YuGothM.ttc", C_KANA | C_HAN }, { "msgothic.ttc", C_KANA | C_HAN }, { "msyh.ttc", C_HAN | C_KANA }, { "msjh.ttc", C_HAN }, { "simsun.ttc", C_HAN | C_KANA }, { "malgun.ttf", C_HANGUL },
+  { "LeelawUI.ttf", 0, { HB_SCRIPT_THAI, HB_SCRIPT_LAO, HB_SCRIPT_KHMER } }, { "mmrtext.ttf", 0, { HB_SCRIPT_MYANMAR } },
+  { "Nirmala.ttc", 0, { HB_SCRIPT_DEVANAGARI, HB_SCRIPT_BENGALI, HB_SCRIPT_TAMIL } }, { "Nirmala.ttc", 0, { HB_SCRIPT_TELUGU, HB_SCRIPT_GUJARATI, HB_SCRIPT_GURMUKHI } },
+  { "Nirmala.ttc", 0, { HB_SCRIPT_KANNADA, HB_SCRIPT_MALAYALAM, HB_SCRIPT_ORIYA } }, { "Nirmala.ttc", 0, { HB_SCRIPT_SINHALA } },
+  { "Nirmala.ttf", 0, { HB_SCRIPT_DEVANAGARI, HB_SCRIPT_BENGALI, HB_SCRIPT_TAMIL } }, { "Nirmala.ttf", 0, { HB_SCRIPT_TELUGU, HB_SCRIPT_GUJARATI, HB_SCRIPT_GURMUKHI } }, /* (Windows 10's) */
+  { "Nirmala.ttf", 0, { HB_SCRIPT_KANNADA, HB_SCRIPT_MALAYALAM, HB_SCRIPT_ORIYA } }, { "Nirmala.ttf", 0, { HB_SCRIPT_SINHALA } },
+  { "sylfaen.ttf", 0, { HB_SCRIPT_ARMENIAN, HB_SCRIPT_GEORGIAN } }, { "ebrima.ttf", 0, { HB_SCRIPT_ETHIOPIC } },
+  { "segoeui.ttf", C_GEN, { HB_SCRIPT_HEBREW, HB_SCRIPT_ARABIC, HB_SCRIPT_GREEK } }, { "arial.ttf", C_GEN, { HB_SCRIPT_HEBREW, HB_SCRIPT_ARABIC, HB_SCRIPT_CYRILLIC } }, { "himalaya.ttf", C_TAIL },
+};
+#endif
 static void fb_add(const char *dir, const char *name, int cls, const hb_script_t *sc) {
   if (nfb >= MAX_FB) return; FbFile *f = &fbf[nfb++]; snprintf(f->path, sizeof f->path, "%s/%s", dir, name); f->cls = cls; if (sc) memcpy(f->sc, sc, sizeof f->sc);
 }
@@ -160,6 +174,8 @@ static void fb_init(void) {
     const char *wr = getenv("WINDIR");
     static char winFonts[512];
     snprintf(winFonts, sizeof winFonts, "%s\\Fonts", wr ? wr : "C:\\Windows");
+    for (unsigned i = 0; i < sizeof WINFONTS / sizeof *WINFONTS; i++) { char p[700]; snprintf(p, sizeof p, "%s/%s", winFonts, WINFONTS[i].name); if (!access(p, R_OK)) fb_add(winFonts, WINFONTS[i].name, WINFONTS[i].cls, WINFONTS[i].sc); }
+    if (nfb) return;
     dir = winFonts;
   }
 #endif
@@ -184,9 +200,14 @@ static int face_weight_off(hb_face_t *f) { /* how far from an upright regular th
   int off = 1000; if (n >= 64) { int w = d[4] << 8 | d[5], sel = d[62] << 8 | d[63]; off = abs(w - 400) + (sel & 1 ? 500 : 0); }
   hb_blob_destroy(b); return off;
 }
+#ifdef _WIN32
+#define FB_BINARY O_BINARY /* (read as text, a font stopped at its first Ctrl-Z: every one was "unusable") */
+#else
+#define FB_BINARY 0
+#endif
 static FbFile *fb_file(int i) { /* maps the file the first time any thread needs it */
   FbFile *f = &fbf[i]; pthread_mutex_lock(&fbmu);
-  if (!f->state) { f->state = -1; int fd = open(f->path, O_RDONLY); struct stat st;
+  if (!f->state) { f->state = -1; int fd = open(f->path, O_RDONLY | FB_BINARY); struct stat st;
     if (fd >= 0 && !fstat(fd, &st) && st.st_size > 64) {
 #ifdef _WIN32
       void *m = malloc((size_t)st.st_size);

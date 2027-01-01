@@ -41,7 +41,7 @@ static int key(int k) {
   if (C.stage == 2 && plat_text_input()) { if (k == K_OK && C.name[0]) made(C.name); else if (k == K_BACK) stage(1); return 1; }
   if (C.stage == 2) { int r = osk_key(&C.k, k, C.name, 41); if (r == 2) { if (k == K_OK && C.name[0]) made(C.name); else if (k == K_BACK) stage(1); } return 1; }
   if (k == K_BACK) { if (C.stage == 1 && own_n()) stage(0); else close_(); return 1; } if (k == K_OK) { act(); return 1; }
-  int f0 = C.f, b0 = C.bin, m = app_mirror_key(k); if (k == K_DOWN && C.f + 1 < rows()) C.f++; else if (k == K_UP && C.f > 0) C.f--; else if (m == K_RIGHT && !C.stage && C.f < own_n() && li(C.f) != LISTS_ALL) C.bin = 1; else if (m == K_LEFT) C.bin = 0;
+  int f0 = C.f, b0 = C.bin, m = k; /* (right to left: the key comes mirrored already) */ if (k == K_DOWN && C.f + 1 < rows()) C.f++; else if (k == K_UP && C.f > 0) C.f--; else if (m == K_RIGHT && !C.stage && C.f < own_n() && li(C.f) != LISTS_ALL) C.bin = 1; else if (m == K_LEFT) C.bin = 0;
   if (C.f >= own_n() || C.stage || li(C.f) == LISTS_ALL) C.bin = 0; if (C.f != f0 || C.bin != b0) { C.sure = 0; sound_focus(); } else nudge_start(&C.nudge, k); return 1; }
 static void text_in(const char *u) {
   if (!C.on || C.stage != 2 || !u || !*u) return; size_t n = strlen(C.name), m = strlen(u);

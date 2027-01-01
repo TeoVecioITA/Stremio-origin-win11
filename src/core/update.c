@@ -43,6 +43,9 @@ static double now_ms(void) { struct timespec t; clock_gettime(CLOCK_REALTIME, &t
 /* "1.0.0" from appinfo.json beside the binary (the package), or pkg/ for the Mac preview */
 static void read_current(void) {
   if (U.read) return; U.read = 1;
+#ifdef SB_WIN
+  snprintf(U.cur, sizeof U.cur, "2.2.2"); /* (the Windows port's number: tools/installer_rs; no appinfo.json in its package) */
+#endif
   const char *cands[2] = { "%s/../appinfo.json", "%s/../pkg/appinfo.json" };
   for (int i = 0; i < 2 && !U.cur[0]; i++) {
     char p[1200]; snprintf(p, sizeof p, cands[i], plat_asset_dir());
@@ -57,6 +60,11 @@ static void read_current(void) {
   if (*uv && U.cur[0] && ver_cmp(uv, U.cur) <= 0) store_remove("updVer");
 }
 const char *update_current(void) { read_current(); return U.cur; }
+#ifdef SB_WIN
+int update_checks(void) { return 0; } /* (the releases below are the LG app's: "up to date" said nothing of this one) */
+#else
+int update_checks(void) { return 1; }
+#endif
 const char *update_avail(void) { return U.has ? U.avail.ver : NULL; }
 int update_note_count(void) { return U.has ? U.avail.nnotes : 0; }
 const char *update_note(int i) { return U.has && i >= 0 && i < U.avail.nnotes ? U.avail.notes[i] : ""; }
@@ -159,7 +167,7 @@ static void on_releases(int st, const unsigned char *body, size_t len, void *ud)
   if (has) done(&best, manual); else { const char *mf = getenv("SB_UPD_MAN"); net_get_timeout(mf ? mf : UPD_MAN, 15000, on_manifest, ud); } /* (SB_UPD_MAN: development, another manifest) */
 }
 void update_check(int manual) {
-  read_current();
+  read_current(); if (!update_checks()) return;
   if (U.state == UPD_CHECKING || U.state == UPD_INSTALLING) return;
   const char *gh = getenv("SB_UPD_GH"); /* development: another release list (a local server) */
   if (!manual && !forceCheck && !gh && now_ms() - atof(store_get("updAt", "0")) < 6 * 3600000.0 && !*store_get("updVer", "")) { U.state = UPD_IDLE; return; }

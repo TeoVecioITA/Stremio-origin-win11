@@ -1,5 +1,5 @@
 /* Offline Downloads for Windows 11 (ported from stremio-origin/android-phone).
-   - Saves to the current installed folder (<exe_dir>\downloads) or a user-chosen folder.
+   - Saves to Videos\Stremio Origin or a user-chosen folder.
    - Asks the user for the download location before the very first download.
    - Checks available disk space before starting (and after Content-Length arrives).
    - Uses clean, sanitized filenames so files are easy to browse in Windows Explorer.
