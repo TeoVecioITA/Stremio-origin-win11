@@ -26,6 +26,7 @@ Look 'title' @(900) @{ SB_OPEN = 'detail:movie:tt1375666' }
 Look 'series' @(900) @{ SB_OPEN = 'detail:series:tt0903747' }
 Look 'menu' @(500) @{ SB_OPEN = 'menu:movie:tt1375666:Inception' }
 Look 'night' @(600, 700) @{ SB_OPEN = 'night:tt1375666:Inception,tt0816692:Interstellar,tt1160419:Dune'; SB_SCRIPT = '620:up,640:up,660:ok' }
+Look 'whos' @(260, 330) @{ SB_OPEN = 'whos'; SB_SCRIPT = '215:press 860 530,300:release 860 530' } # a face held with the mouse: its line, then its editor
 Look 'search' @(700) @{ SB_OPEN = 'search:dune' }
 Look 'settings' @(500, 800) @{ SB_OPEN = 'settings:'; SB_SCRIPT = '520:down,540:down,560:down,580:right' }
 pwsh tools/ci/films.ps1; $w = "$root\look-film"
@@ -46,6 +47,7 @@ if (Test-Path "$w\film.mkv") {
     Look 'menus' @(700, 800) ($film + @{ SB_SCRIPT = '600:down,610:right,620:right,630:right,640:ok,740:back,750:right,760:right,770:right,780:ok' })
     python -I "$root\tools\ci\addon.py" "$data\StremioOrigin\state.json" 8765 | Tee-Object -Append "$root\out\look.txt"
     Look 'sources' @(600, 700, 800, 900) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '620:up,640:ok,720:right,740:right,760:ok,820:right,840:ok' }
+    Look 'hold' @(740, 840) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '700:press 1500 620,800:release 1500 620' } # a source held with the mouse: its details
     Look 'folders' @(700, 1000) @{ SB_OPEN = 'disc' }
   } finally { Stop-Process -Id $srv.Id -Force }
 } else { 'no ffmpeg: no film' | Tee-Object -Append "$root\out\look.txt" }

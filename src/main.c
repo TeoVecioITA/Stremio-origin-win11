@@ -306,6 +306,62 @@ static void win_hint_tick(void) {
   winHintAt = 0; if (winIsFull > 0) toast(T(WIN_HINT), 4000, NULL);
 }
 
+/* the page at the window's size now */
+static void win_apply_size(SDL_Window *win, int *w, int *h, int *dw, int *dh) {
+  SDL_GetWindowSize(win, w, h);
+  SDL_GL_GetDrawableSize(win, dw, dh);
+  if (*dw <= 0 || *dh <= 0) return;
+  const winux_api *wx = wx_load();
+  gfx_resize(*dw, *dh);
+  int vw, vh; gfx_view(NULL, NULL, &vw, &vh); /* (the page keeps its shape: what is left of the window is a band) */
+  video_set_surface(vw, vh);
+  { extern void video_win_sync_bounds(void); video_win_sync_bounds(); }
+  img_set_draw_scale(gfx_scale());
+  float ts = (wx && wx->text_scale) ? wx->text_scale(vw, SB_W) : (gfx_scale() < 1.0f ? 1.0f : gfx_scale());
+  text_set_scale(ts);
+}
+
+/* the frame or the title bar dragged: Windows keeps the loop for itself until the button is let go, and the last picture
+   was smeared over the new size. The page is drawn from here meanwhile, at every new size and on a timer */
+static struct { SDL_Window *win; int *w, *h, *dw, *dh, busy, vsync, n; Uint32 last, at; UINT_PTR timer; } winLive;
+static int win_dragged(void) { GUITHREADINFO g; memset(&g, 0, sizeof g); g.cbSize = sizeof g; return GetGUIThreadInfo(GetCurrentThreadId(), &g) && (g.flags & GUI_INMOVESIZE); }
+static void win_live_frame(float dt) {
+  text_frame_begin(); app_tick(dt); splash_tick(dt);
+  { extern void video_win_page_begin(void); video_win_page_begin(); }
+  { extern uint32_t hub_frame_clear(uint32_t page, int live); int lv = player_live(); gfx_begin(hub_frame_clear(lv ? RGBA(0, 0, 0, 0) : PAGE, lv)); }
+  { extern void video_win_underlay(void); video_win_underlay(); }
+  app_draw(); splash_draw(); app_clock_top(); castlink_draw(); nerds_draw();
+  { extern void format_hud_draw(void); format_hud_draw(); }
+  gfx_end(); img_release_unused(0);
+  { extern void video_win_page_swap(SDL_Window *w); video_win_page_swap(winLive.win); }
+}
+static void win_live(void) {
+  if (winLive.busy || !winLive.win || app_behind() || (SDL_GetWindowFlags(winLive.win) & SDL_WINDOW_MINIMIZED)) return;
+  winLive.busy = 1;
+  Uint32 now = SDL_GetTicks(); float dt = (now - winLive.last) / 1000.0f; if (dt > 0.05f) dt = 0.05f;
+  if (now - winLive.last > 1000) { winLive.n = 0; winLive.at = now; }
+  winLive.last = now; winLive.n++;
+  int cw = 0, ch = 0; SDL_GL_GetDrawableSize(winLive.win, &cw, &ch);
+  if (cw > 0 && ch > 0) {
+    if (cw != *winLive.dw || ch != *winLive.dh) win_apply_size(winLive.win, winLive.w, winLive.h, winLive.dw, winLive.dh);
+    applog_heartbeat(app_focused() && !app_behind() && crashrep_power_on()); /* (a long drag is no freeze) */
+    net_pump(); sb_meta_tick(); store_pump(); img_frame(); img_pump();
+    extern int video_win_page_stale(int w, int h); int twice = video_win_page_stale(cw, ch);
+    SDL_GL_SetSwapInterval(0); /* (the drag never waits for the screen) */
+    win_live_frame(dt); if (twice) win_live_frame(0);
+    SDL_GL_SetSwapInterval(winLive.vsync);
+  }
+  winLive.busy = 0;
+}
+static void CALLBACK win_live_timer(HWND h, UINT m, UINT_PTR id, DWORD t) { (void)h; (void)m; (void)t;
+  if (!win_dragged()) { KillTimer(NULL, id); winLive.timer = 0; fprintf(stderr, "[window] let go: %d frames drawn in %.1f s of dragging, page %dx%d\n", winLive.n, (SDL_GetTicks() - winLive.at) / 1000.0, *winLive.dw, *winLive.dh); return; }
+  if (SDL_GetTicks() - winLive.last >= 12) win_live(); }
+static int SDLCALL win_live_watch(void *ud, SDL_Event *e) { (void)ud;
+  if (e->type != SDL_WINDOWEVENT || winLive.busy || !win_dragged()) return 1;
+  if (!winLive.timer) winLive.timer = SetTimer(NULL, 0, 15, win_live_timer);
+  if (e->window.event == SDL_WINDOWEVENT_SIZE_CHANGED || e->window.event == SDL_WINDOWEVENT_RESIZED || e->window.event == SDL_WINDOWEVENT_EXPOSED) win_live();
+  return 1; }
+
 /* Fix 4K TV connect -> disconnect DPI/scale drift by checking live monitor rect & DPI */
 static void win_rescale_sync(SDL_Window *win, int *w, int *h, int *dw, int *dh, int force) {
   HWND hwnd = NULL;
@@ -350,21 +406,10 @@ static void win_rescale_sync(SDL_Window *win, int *w, int *h, int *dw, int *dh, 
   winLastMon = hm;
   winLastDpi = dpi;
 
-  SDL_GetWindowSize(win, w, h);
-  SDL_GL_GetDrawableSize(win, dw, dh);
-  if (*dw > 0 && *dh > 0) {
-    gfx_resize(*dw, *dh);
-    int vw, vh; gfx_view(NULL, NULL, &vw, &vh); /* (the page keeps its shape: what is left of the window is a band) */
-    video_set_surface(vw, vh);
-    { extern void video_win_sync_bounds(void); video_win_sync_bounds(); }
-    img_set_draw_scale(gfx_scale());
-    float ts = (wx && wx->text_scale) ? wx->text_scale(vw, SB_W) : (gfx_scale() < 1.0f ? 1.0f : gfx_scale());
-    text_set_scale(ts);
-    if (monChanged) {
-      fprintf(stderr, "[dpi] monitor/DPI sync: win=%dx%d draw=%dx%d scale=%.2f dpi=%u\n",
-              *w, *h, *dw, *dh, gfx_scale(), (unsigned)dpi);
-    }
-  }
+  win_apply_size(win, w, h, dw, dh);
+  if (monChanged && *dw > 0 && *dh > 0)
+    fprintf(stderr, "[dpi] monitor/DPI sync: win=%dx%d draw=%dx%d scale=%.2f dpi=%u\n",
+            *w, *h, *dw, *dh, gfx_scale(), (unsigned)dpi);
 }
 
 #endif
@@ -416,6 +461,7 @@ static void run_script(const char *script, int frame) {
   for (char *tok = strtok(buf, ","); tok; tok = strtok(NULL, ",")) { int f = atoi(tok); char *c = strchr(tok, ':'); if (!c) continue;
     if (f == frame && !strncmp(c + 1, "move ", 5)) { float x, y; if (sscanf(c + 6, "%f %f", &x, &y) == 2) app_pointer_move(x, y); continue; } /* "300:move 400 600", "320:click 400 600", "340:wheel -1" */
     if (f == frame && !strncmp(c + 1, "click ", 6)) { float x, y; if (sscanf(c + 7, "%f %f", &x, &y) == 2) { app_pointer_button(1, x, y); app_pointer_button(0, x, y); } continue; }
+    if (f == frame && (!strncmp(c + 1, "press ", 6) || !strncmp(c + 1, "release ", 8))) { float x, y; int dn = c[1] == 'p'; if (sscanf(c + (dn ? 7 : 9), "%f %f", &x, &y) == 2) app_pointer_button(dn, x, y); continue; } /* (a held click) */
     if (f == frame && !strncmp(c + 1, "wheel ", 6)) { app_pointer_wheel(0, (float)atof(c + 7)); continue; }
     if (f == frame && !strcmp(c + 1, "hub")) { extern void hub_open(int, const char *); hub_open(0, NULL); continue; } /* "200:hub": All channels opened as from Home */
     if (f == frame) { if (!strcmp(c + 1, "okdown")) app_key(K_OK, 1, 0); else if (!strcmp(c + 1, "okup")) app_key(K_OK, 0, 0); else { int k = script_key(c + 1); if (k) { app_key(k, 1, 0); app_key(k, 0, 0); } } } /* (okdown/okup: a held OK, for the holds) */
@@ -643,6 +689,9 @@ int main(int argc, char **argv) {
   #define PTR_X(x) ((x) * SB_W / w)
   #define PTR_Y(y) ((y) * SB_H / h)
 #endif
+#ifdef SB_WIN
+  winLive.win = win; winLive.w = &w; winLive.h = &h; winLive.dw = &dw; winLive.dh = &dh; winLive.vsync = vsyncOn; SDL_AddEventWatch(win_live_watch, NULL);
+#endif
   SDL_AddEventWatch(bg_watch, NULL); /* (going behind: the watchdog told at once, before a system that stops the loop does) */
   while (!app_quitting()) {
     SDL_Event e; Uint32 tEv0 = SDL_GetTicks();
@@ -740,6 +789,7 @@ int main(int argc, char **argv) {
         Item si; memset(&si, 0, sizeof si); int sm = o[0] == 's'; if (sscanf(o + (sm ? 8 : 5), "%15[^:]:%63[^:]:%99[^\n]", si.type, si.id, si.name) >= 2) { extern void streams_show(const char *, const char *, const char *, const char *, const char *), cwmenu_show(const Item *); if (sm) streams_show(si.type, si.id, si.id, si.name, NULL); else cwmenu_show(&si); } }
       else if (!strncmp(o, "night:", 6)) { extern void nightcard_open(const Item *); char nb[300], *np; snprintf(nb, sizeof nb, "%s", o + 6); /* "night:tt1375666:Inception,tt0816692:Interstellar" */
         for (np = strtok(nb, ","); np; np = strtok(NULL, ",")) { Item ni; memset(&ni, 0, sizeof ni); snprintf(ni.type, sizeof ni.type, "movie"); if (sscanf(np, "%63[^:]:%99[^\n]", ni.id, ni.name) == 2) nightcard_open(&ni); } }
+      else if (!strcmp(o, "whos")) { extern void whos_open(int manage); whos_open(0); }
       else if (!strcmp(o, "logs")) { extern void logcard_show(void); logcard_show(); } /* (the Share logs card) */
       else if (!strncmp(o, "settings:", 9)) { extern void settings_dev_open(const char *spec); app_go(SCR_SET, NULL, 0); settings_dev_open(o + 9); }
       else if (!strncmp(o, "search:", 7)) { extern void search_dev_query(const char *q); app_go(SCR_SEARCH, NULL, 0); search_dev_query(o + 7); }

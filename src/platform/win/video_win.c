@@ -1014,6 +1014,13 @@ void video_win_page_begin(void) {
   }
 }
 
+/* the surface drawn to is not yet the window's size (it follows at the next swap): that frame is drawn twice */
+int video_win_page_stale(int w, int h) {
+  EGLDisplay d = eglGetCurrentDisplay(); EGLSurface s = eglGetCurrentSurface(EGL_DRAW); EGLint sw = w, sh = h;
+  if (d == EGL_NO_DISPLAY || s == EGL_NO_SURFACE) return 0;
+  eglQuerySurface(d, s, EGL_WIDTH, &sw); eglQuerySurface(d, s, EGL_HEIGHT, &sh); return sw != w || sh != h;
+}
+
 /* the frame is drawn: shown, and the film's window with it, or taken away */
 void video_win_page_swap(SDL_Window *w) {
   if (g_pg_on) {
