@@ -22,7 +22,6 @@ static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); puts(""); } } while (0)
 /* ---- the library's surroundings ---- */
 static cJSON *LIB, *META; static unsigned libVer, metaVer, metaUse; static struct { cJSON *meta; unsigned use; } metaMem[1];
-static void copy_str(char *d, size_t cap, const char *s) { snprintf(d, cap, "%s", s ? s : ""); }
 static void set_bool(cJSON *o, const char *k, int v) { cJSON_DeleteItemFromObjectCaseSensitive(o, k); cJSON_AddBoolToObject(o, k, v); }
 cJSON *lib_get(const char *id) { return cJSON_GetObjectItemCaseSensitive(LIB, id); } static void lib_store(cJSON *l, int p) { (void)l; (void)p; libVer++; } void lib_save(cJSON *l) { lib_store(l, 1); }
 cJSON *lib_new_item(const Item *it) { cJSON *o = cJSON_Parse("{\"state\":{}}"); cJSON_AddStringToObject(o, "_id", it->id); cJSON_AddItemToObject(LIB, it->id, o); return o; }

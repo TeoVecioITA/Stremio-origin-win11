@@ -28,7 +28,8 @@ W="-Wall -Wextra -Wno-unused -Wno-unused-parameter -Wno-misleading-indentation -
 I=(-I"$ROOT/build/more4" -I"$ROOT/tests/svg" -I"$ROOT/tests/svg/stub" -I"$ROOT/tests/profiles/stub" -I"$ROOT/src" -I"$ROOT/third_party/cjson")
 G="${SB_ASAN:+-fsanitize=address,undefined}"
 cc -std=gnu11 -D_GNU_SOURCE $W -O1 -g $G -I"$ROOT/build/more4" -I"$ROOT/tests/profiles/stub" -I"$ROOT/src" -I"$ROOT/third_party/cjson" -include "$ROOT/src/core/net.h" "$ROOT/tests/more4/test_logic.c" \
-  "$ROOT"/src/core/{again,linestep,lists,homeslots,store}.c "$ROOT/third_party/cjson/cJSON.c" -lz -lm -lpthread -o "$ROOT/build/more4/logic"
-cc -std=gnu11 -D_GNU_SOURCE $W -O1 -g $G -I"$ROOT/build/more4" -I"$ROOT/tests/profiles/stub" -I"$ROOT/src" -I"$ROOT/third_party/cjson" "$ROOT/tests/more4/test_ready.c" "$ROOT/third_party/cjson/cJSON.c" -lm -o "$ROOT/build/more4/ready"
-cc -std=gnu11 -D_GNU_SOURCE $W -O1 -g $G "${I[@]}" "$ROOT/tests/more4/test_cards.c" -lm -o "$ROOT/build/more4/cards"
+  "$ROOT"/src/core/{again,linestep,lists,homeslots,store}.c "$ROOT/third_party/cjson/cJSON.c" -lz -lm -lpthread -o "$ROOT/build/more4/logic" & a=$!
+cc -std=gnu11 -D_GNU_SOURCE $W -O1 -g $G -I"$ROOT/build/more4" -I"$ROOT/tests/profiles/stub" -I"$ROOT/src" -I"$ROOT/third_party/cjson" "$ROOT/tests/more4/test_ready.c" "$ROOT/third_party/cjson/cJSON.c" -lm -o "$ROOT/build/more4/ready" & b=$!
+cc -std=gnu11 -D_GNU_SOURCE $W -O1 -g $G "${I[@]}" "$ROOT/tests/more4/test_cards.c" -lm -o "$ROOT/build/more4/cards" & c=$!
+wait $a; wait $b; wait $c
 bad=0; for t in logic ready; do "$ROOT/build/more4/$t" || bad=1; done; "$ROOT/build/more4/cards" "${1:-}" || bad=1; exit $bad
