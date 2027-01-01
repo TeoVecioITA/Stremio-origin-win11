@@ -24,6 +24,8 @@ Look 'library' @(500) @{ SB_OPEN = 'lib' }
 Look 'downloads' @(500) @{ SB_OPEN = 'dl' }
 Look 'title' @(900) @{ SB_OPEN = 'detail:movie:tt1375666' }
 Look 'series' @(900) @{ SB_OPEN = 'detail:series:tt0903747' }
+Look 'menu' @(500) @{ SB_OPEN = 'menu:movie:tt1375666:Inception' }
+Look 'night' @(600, 700) @{ SB_OPEN = 'night:tt1375666:Inception,tt0816692:Interstellar,tt1160419:Dune'; SB_SCRIPT = '620:up,640:up,660:ok' }
 Look 'search' @(700) @{ SB_OPEN = 'search:dune' }
 Look 'settings' @(500, 800) @{ SB_OPEN = 'settings:'; SB_SCRIPT = '520:down,540:down,560:down,580:right' }
 # a film of our own (a test card, two sounds, two languages of subtitles), from a server that answers in parts as the real ones
@@ -38,5 +40,7 @@ if (Test-Path $ff) {
     Look 'player' @(700, 900) ($film + @{ SB_SCRIPT = '640:down' })
     Look 'said' @(900, 1000) ($film + @{ SB_SCRIPT = '860:chdown' })
     Look 'menus' @(700, 800) ($film + @{ SB_SCRIPT = '600:down,610:right,620:right,630:right,640:ok,740:back,750:right,760:right,770:right,780:ok' })
+    python -I "$root\tools\ci\addon.py" "$data\StremioOrigin\state.json" 8765 | Tee-Object -Append "$root\out\look.txt"
+    Look 'sources' @(600, 700, 800, 900) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '620:up,640:ok,720:right,740:right,760:ok,820:right,840:ok' }
   } finally { Stop-Process -Id $srv.Id -Force }
 } else { 'no ffmpeg: no film' | Tee-Object -Append "$root\out\look.txt" }

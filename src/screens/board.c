@@ -11,6 +11,7 @@
 #include "core/homeslots.h"
 #include "core/newsince.h"
 #include "core/watchfor.h"
+#include "core/tonight.h"
 #include "core/hidewatched.h"
 #include "core/lists.h"
 #include "ui/livewall.h"
@@ -40,7 +41,7 @@
 #include "screens/lib.h"
 
 #define MAXROWS 128 /* every installed catalog has its row (the answers' tokens carry the row in 7 bits) */
-#define HSLOTS (MAXROWS + 4 + LISTS_MAX) /* Home's rows in order: these, the special ones and the person's lists */
+#define HSLOTS (MAXROWS + 7 + LISTS_MAX) /* Home's rows in order: these, the special ones and the person's lists */
 #define FEAT_ROW (MAXROWS - 1) /* a token's row for a spotlight title */
 #define ROWS_TOP 478.0f             /* a focused row ends ~80 px above the bottom edge */
 #define HERO_X 48.0f
@@ -299,6 +300,7 @@ static void board_special_row(Board *b, const KeptRow *kp, int nk, int which) {
   else if (which == 1) { ItemList up; if (notify_upcoming(&up) > 0) { Row *r = row_add(b, "Upcoming episodes", 1, 0); if (r) { r->items = up; r->hidden = 0; } else itemlist_clear(&up); } else closing_row(b, kp, nk, "Upcoming episodes", 1, 0); } /* the library's series airing in the next two weeks */
   else if (which == 5) { ItemList nw; if (since_items(&nw) > 0) { Row *r = row_add(b, "New while you were away", 1, 0); if (r) { r->items = nw; r->hidden = 0; } else itemlist_clear(&nw); } else closing_row(b, kp, nk, "New while you were away", 1, 0); } /* (core/newsince.h) */
   else if (which == 7) { ItemList wf; if (watchfor_items(&wf) > 0) { Row *r = row_add(b, "Now you can watch them", 0, 0); if (r) { r->items = wf; r->hidden = 0; } else itemlist_clear(&wf); } else closing_row(b, kp, nk, "Now you can watch them", 0, 0); } /* (core/watchfor.h) */
+  else if (which == 8) { ItemList nt; if (tonight_items(&nt) > 0) { Row *r = row_add(b, "Tonight", 0, 0); if (r) { r->items = nt; r->hidden = 0; } else itemlist_clear(&nt); } else closing_row(b, kp, nk, "Tonight", 0, 0); } /* (core/tonight.h) */
   else { ItemList lv; memset(&lv, 0, sizeof lv); /* (Discover never asks live_band: cleared below either way) */ if (b->kind == 0 && live_band(&lv) > 0) { Row *r = row_add(b, "Live TV", 0, 0); if (r) { r->items = lv; r->hidden = 0; r->round = 1; } else itemlist_clear(&lv); } else { itemlist_clear(&lv); if (b->kind == 0) closing_row(b, kp, nk, "Live TV", 0, 1); } } /* a live addon installed: All channels, the pinned, a few more */
 }
 /* ---- Discover's listing: the catalog chosen in the strip, asked with its genre, as lines of posters; its next page
@@ -442,7 +444,7 @@ static void load_catalog_rows(Board *b, int disc, int keep) {
     if (slots[si].kind == 6) { ItemList ml; int n0 = b->n; /* a list of the person's own (core/lists.h) */
       if (lists_items(slots[si].d, &ml) > 0) { Row *r = row_add(b, slots[si].title, 0, 0); if (r) { r->items = ml; r->hidden = 0; } else itemlist_clear(&ml); } else { itemlist_clear(&ml); if (all) { Row *e = row_add(b, slots[si].title, 0, 0); if (e) e->hidden = 0; } else closing_row(b, kp, nk, slots[si].title, 0, 0); }
       if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
-    if (slots[si].kind < 3 || slots[si].kind == 5 || slots[si].kind == 7) { int n0 = b->n; board_special_row(b, kp, nk, slots[si].kind);
+    if (slots[si].kind < 3 || slots[si].kind == 5 || slots[si].kind == 7 || slots[si].kind == 8) { int n0 = b->n; board_special_row(b, kp, nk, slots[si].kind);
       if (b->n == n0 && all) { Row *e = row_add(b, slots[si].title, slots[si].kind < 2 || slots[si].kind == 5, 0); if (e) { e->round = slots[si].kind == 2; e->hidden = 0; } } /* (editing: an empty one still has its place to move) */
       if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
     int d = slots[si].d; if (d < 0 || d >= nd) continue;

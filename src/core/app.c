@@ -1,5 +1,6 @@
 #include "core/app.h"
 #include "core/downloads.h"
+#include "screens/nightcard.h"
 #include "core/away.h"
 #include "core/traktwatch.h"
 #include "core/taste.h"
@@ -920,6 +921,7 @@ void app_open_external(const char *url, const char *name) {
 void app_play(const Stream *s, const char *type, const char *id, const char *vid, int fromStart);
 extern int folder_open_item(const Item *it);
 void app_open_item(const Item *it) {
+  if (it->night) { nightcard_open(NULL); return; }
   if (folder_open_item(it)) return; /* (an addon's folder in a row: its catalogs, not a title page) */
   if (live_type(it->type)) { /* a channel: straight to a stream that sends a picture (All channels: its page) */
     if (!strcmp(it->id, LIVE_ALL_ID)) { hub_open(0, NULL); return; } /* the live hub */
@@ -937,7 +939,8 @@ void app_open_item(const Item *it) {
    the card changes or the player closes (the kept stream's check is not for every frame) */
 int app_ok_plays(const Item *it) {
   static char kid[SB_ID * 2 + 8]; static int last, po = -1; char k[sizeof kid]; int p = player_open();
-  snprintf(k, sizeof k, "%s|%s|%d|%d", it->id, it->videoId, it->cw, best_on()); if (!strcmp(k, kid) && p == po) return last; snprintf(kid, sizeof kid, "%s", k); po = p;
+  snprintf(k, sizeof k, "%s|%s|%d|%d", it->id, it->videoId, it->cw + 2 * it->night, best_on()); if (!strcmp(k, kid) && p == po) return last; snprintf(kid, sizeof kid, "%s", k); po = p;
+  if (it->night) return last = 0;
   if (live_type(it->type)) return last = strcmp(it->id, LIVE_ALL_ID) != 0;
   if (!it->cw) return last = 0;
   Stream st; if (sb_resume_stream(it->id, it->videoId, &st)) return last = 1;
@@ -947,7 +950,7 @@ int app_ok_plays(const Item *it) {
    knows the episode), and holding OK opens the title's page, not its menu. Channels as always. Discover's For you
    shelf too (its unit shows the Play pill) */
 int play_home_on(void);
-static int home_title(const Item *it) { return (SCR == SCR_HOME || (SCR == SCR_DISC && board_shelf_card())) && play_home_on() && !live_type(it->type) && strcmp(it->id, LIVE_ALL_ID); }
+static int home_title(const Item *it) { return (SCR == SCR_HOME || (SCR == SCR_DISC && board_shelf_card())) && play_home_on() && !it->night && !live_type(it->type) && strcmp(it->id, LIVE_ALL_ID); }
 static int home_play_key(const Item *it) {
   if (!home_title(it)) return 0;
   if (SCR == SCR_DISC) taste_row_opened(it->id); /* (a For you pick played straight from its shelf) */

@@ -1,7 +1,17 @@
-"""serve.py <folder> <port>: files on 127.0.0.1 with ranges, as an addon's stream."""
-import http.server, os, re, sys
+"""serve.py <folder> <port>: files on 127.0.0.1 with ranges, as an addon's stream; and an addon of our own
+(/manifest.json, /stream/...): made-up sources, for the sources list's pictures."""
+import http.server, json, os, re, sys
 
 ROOT = os.path.abspath(sys.argv[1])
+
+M = {"id": "org.sb.look", "version": "1.0.0", "name": "Prova", "resources": ["stream"], "types": ["movie", "series"], "idPrefixes": ["tt"], "catalogs": []}
+
+
+def sources():
+    gb = 1024 ** 3
+    L = [("2160p", "Inception.2010.2160p.UHD.BluRay.x265.HDR.iTA.ENG-AAA", 58), ("2160p", "Inception.2010.2160p.WEB-DL.H265.DV.ENG-BBB", 24), ("1080p", "Inception.2010.1080p.BluRay.x264.iTA.ENG-CCC", 12),
+         ("1080p", "Inception.2010.1080p.WEB-DL.x264.ENG-DDD", 6), ("720p", "Inception.2010.720p.BRRip.x264.iTA-EEE", 2), ("1080p", "Inception.2010.1080p.HDCAM.x264-FFF", 3), ("1080p", "Inception.The.Cobol.Job.2010.1080p.WEB.x264-GGG", 1)]
+    return {"streams": [{"name": "Prova\n" + q, "title": f"{t}\n\U0001F4BE {g} GB", "url": f"http://127.0.0.1:{sys.argv[2]}/film.mkv?{i}", "behaviorHints": {"filename": t + ".mkv", "videoSize": g * gb}} for i, (q, t, g) in enumerate(L)]}
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -14,6 +24,11 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self): self.answer(True)
 
     def answer(self, body):
+        j = M if self.path.startswith("/manifest.json") else sources() if self.path.startswith("/stream/") else None
+        if j is not None:
+            d = json.dumps(j).encode(); self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(d))); self.end_headers()
+            if body: self.wfile.write(d)
+            return
         p = os.path.join(ROOT, os.path.basename(self.path.split("?")[0]))
         if not os.path.isfile(p):
             self.send_response(404); self.send_header("Content-Length", "0"); self.end_headers(); return

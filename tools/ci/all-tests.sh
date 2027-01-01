@@ -9,7 +9,7 @@ for d in tests/*/; do n=$(basename "$d"); [ -f "$d/run.sh" ] || continue
   case $n in
     best|dts|face|picsubs|reports) echo "--    $n  (needs the Mac preview, or a file given by hand)" | tee -a "$O/summary.txt" ;;
     homeslots|profiles|resample|forced|metarescue|proftrakt|sbx|taste|traktrows|traktwatch) one "$n" env PATH="$PWD/build/cl:$PATH" CC=clang bash "$d/run.sh" ;;
-    calendar|catpick|topbar|folders|pick|still|eight|seven) one "$n" env SB_ASAN=1 bash "$d/run.sh" "$O/pages" ;;
+    calendar|catpick|topbar|folders|pick|still|eight|seven|four) one "$n" env SB_ASAN=1 bash "$d/run.sh" "$O/pages" ;;
     picframe) one "$n" bash "$d/run.sh" "$O/pages" picture.png ;;
     *) one "$n" env SB_ASAN=1 bash "$d/run.sh" ;;
   esac; done

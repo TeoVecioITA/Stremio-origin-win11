@@ -829,6 +829,10 @@ int main(int argc, char **argv) {
       else if (!strncmp(o, "coll:", 5)) { snprintf(dp.it.type, sizeof dp.it.type, "collection"); snprintf(dp.it.id, sizeof dp.it.id, "%s", o); app_go(SCR_SIM, &dp, 0); }
       else if (!strcmp(o, "lib")) app_go(SCR_LIB, NULL, 0);
       else if (!strcmp(o, "disc")) app_go(SCR_FOLD, NULL, 0); else if (!strcmp(o, "cats")) app_go(SCR_DISC, NULL, 0); else if (!strcmp(o, "cal")) app_go(SCR_CAL, NULL, 0); else if (!strcmp(o, "dl")) app_go(SCR_DL, NULL, 0);
+      else if (!strncmp(o, "streams:", 8) || !strncmp(o, "menu:", 5)) { /* "streams:movie:tt1375666:Inception" its sources, "menu:..." its card's menu */
+        Item si; memset(&si, 0, sizeof si); int sm = o[0] == 's'; if (sscanf(o + (sm ? 8 : 5), "%15[^:]:%63[^:]:%99[^\n]", si.type, si.id, si.name) >= 2) { extern void streams_show(const char *, const char *, const char *, const char *, const char *), cwmenu_show(const Item *); if (sm) streams_show(si.type, si.id, si.id, si.name, NULL); else cwmenu_show(&si); } }
+      else if (!strncmp(o, "night:", 6)) { extern void nightcard_open(const Item *); char nb[300], *np; snprintf(nb, sizeof nb, "%s", o + 6); /* "night:tt1375666:Inception,tt0816692:Interstellar" */
+        for (np = strtok(nb, ","); np; np = strtok(NULL, ",")) { Item ni; memset(&ni, 0, sizeof ni); snprintf(ni.type, sizeof ni.type, "movie"); if (sscanf(np, "%63[^:]:%99[^\n]", ni.id, ni.name) == 2) nightcard_open(&ni); } }
       else if (!strcmp(o, "logs")) { extern void logcard_show(void); logcard_show(); } /* (the Share logs card) */
       else if (!strncmp(o, "settings:", 9)) { extern void settings_dev_open(const char *spec); app_go(SCR_SET, NULL, 0); settings_dev_open(o + 9); }
       else if (!strncmp(o, "search:", 7)) { extern void search_dev_query(const char *q); app_go(SCR_SEARCH, NULL, 0); search_dev_query(o + 7); }

@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; mkdir -p "$ROOT/build/eight" ${1:+"
 python3 - "$ROOT" > "$ROOT/build/eight/words.h" <<'P'
 import glob,json,os,re,sys
 r=sys.argv[1]; q=lambda s: json.dumps(s,ensure_ascii=False); K=set(json.load(open(r+'/assets/i18n/it.eight.json',encoding='utf-8')))
-for f in ['screens/recap.c','screens/slowcard.c','screens/castrow.c','screens/epcard.c','screens/listcard.c','ui/osk.c']:
+for f in ['screens/recap.c','screens/slowcard.c','screens/castrow.c','screens/epcard.c','screens/listcard.c','ui/phonetype.c','ui/osk.c']:
     K|=set(re.findall(r'\bT1?\((?:C\.stage \? )?"((?:[^"\\]|\\.)*)"',open(r+'/src/'+f,encoding='utf-8').read()))
 K=sorted(K|{"Add to a list","New list","Favorites"})
 L=['en']+sorted(os.path.basename(f)[:-len('.eight.json')] for f in glob.glob(r+'/assets/i18n/*.eight.json'))

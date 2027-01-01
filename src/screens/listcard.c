@@ -8,6 +8,7 @@
 #include "ui/glass.h"
 #include "ui/icon.h"
 #include "ui/osk.h"
+#include "ui/phonetype.h"
 #include "ui/sound.h"
 #include "ui/text.h"
 #include "ui/widgets.h"
@@ -19,10 +20,10 @@
 #define RH 74.0f
 #define NPRE 5
 static const char *const PRE[NPRE] = { "To watch together", "Christmas", "With the kids", "For later", "Favorites" };
-static struct { int on, stage, f, bin, sure, changed; Item it; char name[48]; Osk k; Tween op, y; Nudge nudge; } C; /* stage: 0 the lists, 1 a new one's name, 2 typing it; bin: the focus on the line's bin; sure: it was pressed once */
+static struct { int on, stage, f, bin, sure, changed; Item it; char name[48]; Osk k; PhoneType ph; Tween op, y; Nudge nudge; } C; /* stage: 0 the lists, 1 a new one's name, 2 typing it; bin: the focus on the line's bin; sure: it was pressed once */
 static int rows(void) { return C.stage == 0 ? lists_n() + (lists_n() < LISTS_MAX) : C.stage == 1 ? NPRE + 1 : 0; }
 static void typing(int on) { if (!plat_text_input()) return; if (on) SDL_StartTextInput(); else SDL_StopTextInput(); } /* (a computer's own keyboard) */
-static void stage(int s) { if ((s == 2) != (C.stage == 2)) typing(s == 2); C.stage = s; C.f = C.bin = C.sure = 0; tween_set(&C.y, 0); if (s == 2) { C.name[0] = 0; memset(&C.k, 0, sizeof C.k); if (!plat_text_input()) osk_open(&C.k); C.k.shift = 1; } }
+static void stage(int s) { if ((s == 2) != (C.stage == 2)) typing(s == 2); C.stage = s; C.f = C.bin = C.sure = 0; tween_set(&C.y, 0); if (s == 2) { C.name[0] = 0; memset(&C.k, 0, sizeof C.k); if (!plat_text_input()) { osk_open(&C.k); phonetype_open(&C.ph); } C.k.shift = 1; } }
 void listcard_open(const Item *it) { C.it = *it; C.on = 1; C.changed = 0; stage(lists_n() ? 0 : 1); app_overlay = &listScreen; tween_set(&C.op, 0); tween_to(&C.op, 1, 0.25f, EASE_CSS_EASE); }
 static void close_(void) { if (!C.on) return; if (C.stage == 2) { typing(0); C.stage = 1; } C.on = 0; if (app_overlay == &listScreen) app_overlay = NULL; tween_to(&C.op, 0, 0.18f, EASE_CSS_EASE); if (C.changed) app_refresh_boards(); }
 static void made(const char *name) { int i = lists_new(name); if (i < 0) return; if (!lists_has(i, C.it.id)) lists_toggle(i, &C.it); C.changed = 1; sound_play(SND_TOGGLE); toast(T1("Added to {list}", "list", lists_name(i)), 2200, NULL); close_(); }
@@ -37,18 +38,18 @@ static int key(int k) {
   if (k == K_BACK) { if (C.stage == 1 && lists_n()) stage(0); else close_(); return 1; } if (k == K_OK) { act(); return 1; }
   int f0 = C.f, b0 = C.bin, m = app_mirror_key(k); if (k == K_DOWN && C.f + 1 < rows()) C.f++; else if (k == K_UP && C.f > 0) C.f--; else if (m == K_RIGHT && !C.stage && C.f < lists_n()) C.bin = 1; else if (m == K_LEFT) C.bin = 0;
   if (C.f >= lists_n() || C.stage) C.bin = 0; if (C.f != f0 || C.bin != b0) { C.sure = 0; sound_focus(); } else nudge_start(&C.nudge, k); return 1; }
-static void tick(float dt) { if (C.on && app_overlay != &listScreen) close_(); tween_tick(&C.op, dt); tween_to(&C.y, (float)C.f, 0.18f, EASE_OUT); tween_tick(&C.y, dt); nudge_tick(&C.nudge, dt); if (C.stage == 2) osk_tick(&C.k, dt); }
 static void text_in(const char *u) {
   if (!C.on || C.stage != 2 || !u || !*u) return; size_t n = strlen(C.name), m = strlen(u);
   if (*u == '\b') { if (!n) return; n--; while (n && (C.name[n] & 0xc0) == 0x80) n--; C.name[n] = 0; }
   else if ((unsigned char)*u >= ' ' && n + m < 41 && !(*u == ' ' && !n)) memcpy(C.name + n, u, m + 1); }
+static void tick(float dt) { if (C.on && app_overlay != &listScreen) close_(); tween_tick(&C.op, dt); tween_to(&C.y, (float)C.f, 0.18f, EASE_OUT); tween_tick(&C.y, dt); nudge_tick(&C.nudge, dt); if (C.stage == 2) { osk_tick(&C.k, dt); char t[41]; if (C.on && !plat_text_input() && phonetype_tick(&C.ph, t, sizeof t)) snprintf(C.name, sizeof C.name, "%s", t); } }
 static void on_row(int i, int b) { C.f = i; if (C.bin != b) C.sure = 0; C.bin = b; }
 static void draw(void) {
-  float a = C.op.v; if (a <= 0.004f) return; int rtl = app_rtl(), al = rtl ? ALIGN_RIGHT : ALIGN_LEFT, n = rows(); float W = CW, H = C.stage == 2 ? 190 + 76 + (plat_text_input() ? 10 : 30 + osk_height() + 50) : 172 + n * (RH + 8) + 40, x = SB_W / 2 - W / 2, y = SB_H / 2 - H / 2 + 26 * (1 - a), ex = rtl ? x + W - PAD : x + PAD, tw = W - 2 * PAD;
+  float a = C.op.v; if (a <= 0.004f) return; int rtl = app_rtl(), al = rtl ? ALIGN_RIGHT : ALIGN_LEFT, n = rows(); float W = CW, H = C.stage == 2 ? 190 + 76 + (plat_text_input() ? 10 : 30 + osk_height() + 28 + PHONETYPE_H + 46) : 172 + n * (RH + 8) + 40, x = SB_W / 2 - W / 2, y = SB_H / 2 - H / 2 + 26 * (1 - a), ex = rtl ? x + W - PAD : x + PAD, tw = W - 2 * PAD;
   if (C.on) hit_shield(0, 0, SB_W, SB_H); gfx_opacity_push(a); gfx_rect(0, 0, SB_W, SB_H, BLACK_A(170)); gfx_offset_push(nudge_x(&C.nudge), nudge_y(&C.nudge)); gfx_shadow(x, y + 18, W, H, 40, 60, BLACK_A(130)); gfx_rrect(x, y, W, H, 40, RGBA(18, 16, 28, 246)); gfx_ring(x, y, W, H, 40, 1, WHITE_A(36));
   text_draw(T(C.stage ? "New list" : "Add to a list"), ex, y + 38, 42, 800, WHITE_A(255), -0.5f, tw, al); text_draw(C.stage == 2 ? T("Its name, as you want it on Home") : C.it.name, ex, y + 98, 26, 500, WHITE_A(170), 0, tw, al);
   if (C.stage == 2) { float fy = y + 156; gfx_rrect(x + PAD, fy, tw, 76, 20, WHITE_A(20)); gfx_ring(x + PAD, fy, tw, 76, 20, 2, ACC2 | 0xff000000u); float w = C.name[0] ? text_draw(C.name, rtl ? x + W - PAD - 26 : x + PAD + 26, fy + (76 - text_line_height(32)) / 2, 32, 600, WHITE_A(255), 0, tw - 60, al) : 0; gfx_rrect(rtl ? x + W - PAD - 30 - w : x + PAD + 28 + w, fy + 20, 3, 36, 1.5f, ACC2 | 0xff000000u);
-    osk_draw(&C.k, x + (W - 832) / 2, fy + 76 + 30, 832); gfx_offset_pop(); gfx_opacity_pop(); return; }
+    osk_draw(&C.k, x + (W - 832) / 2, fy + 76 + 30, 832); phonetype_draw(&C.ph, x + (W - 832) / 2, fy + 76 + 30 + osk_height() + 28, 832); gfx_offset_pop(); gfx_opacity_pop(); return; }
   float y0 = y + 156, bx = rtl ? x + PAD - 14 : x + W - PAD + 14 - RH, rx = x + PAD - 14, rw = tw + 28; int nl = lists_n();
   { int hasBin = !C.stage && C.f < nl; float fx = rx, fw = rw; if (hasBin) { fw = rw - RH - 10; if (rtl) fx = rx + RH + 10; } if (hasBin && C.bin) { const char *s = T("Delete it?"); fw = C.sure ? text_width(s, 25, 700, 0) + 48 : RH; fx = rtl ? bx : bx + RH - fw; } lglass_accent(fx, y0 + C.y.v * (RH + 8), fw, RH, 22, 1); }
   for (int i = 0; i < n; i++) { float ry = y0 + i * (RH + 8), ty = ry + (RH - text_line_height(29)) / 2; int f = i == C.f, own = !C.stage && i < nl, mf = f && !C.bin; uint32_t c = mf ? ACC_FG : WHITE_A(235); const char *lb = own ? lists_name(i) : C.stage ? (i < NPRE ? T(PRE[i]) : T("Another name…")) : T("New list");
