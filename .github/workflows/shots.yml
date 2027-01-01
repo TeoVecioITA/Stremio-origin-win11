@@ -1,0 +1,35 @@
+name: Screenshots
+on: { push: { branches: [shots] } }
+permissions: { contents: write }
+concurrency: { group: shots, cancel-in-progress: true }
+jobs:
+  films:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - { id: c, uses: actions/cache@v4, with: { path: f, key: "films-${{ hashFiles('kit/films.sh') }}" } }
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg && bash kit/films.sh
+      - { uses: actions/upload-artifact@v4, with: { name: films, path: f, retention-days: 1, compression-level: 0 } }
+  shots:
+    needs: films
+    strategy: { fail-fast: false, matrix: { group: [film, series, pages, home] } }
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: actions/download-artifact@v4, with: { name: films, path: f } }
+      - { shell: pwsh, run: "gh release download v2.2.2-fork.1 -p '*.zip' -O app.zip; Expand-Archive app.zip app; pwsh kit/run.ps1 ${{ matrix.group }}" }
+      - { if: always(), uses: actions/upload-artifact@v4, with: { name: "out-${{ matrix.group }}", path: out, retention-days: 3 } }
+  together:
+    needs: shots
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - { uses: actions/download-artifact@v4, with: { pattern: "out-*", merge-multiple: true, path: out } }
+      - run: |
+          cd out; cat list-*.txt; git init -q; git checkout -q -b shots-out; git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "shots of ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots-out
