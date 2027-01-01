@@ -3,6 +3,7 @@
 #include "core/store.h"
 #include "core/taste.h"
 #include "core/traktwatch.h"
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 int hide_watched_on(void) { return !strcmp(store_get("hideWatched", "false"), "true"); }
