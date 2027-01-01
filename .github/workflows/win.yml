@@ -40,6 +40,12 @@ jobs:
       - name: Build
         shell: bash
         run: set -o pipefail; python win32/build.py 2>&1 | tee out/build.log
+      - name: The program alone, at once, to the branch ci-exe
+        shell: bash
+        run: |
+          mkdir /tmp/exe; cp build/win/stremioorigin.exe /tmp/exe/; cd /tmp/exe; git init -q; git checkout -q -b ci-exe; git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_id }} of ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-exe
       - name: Every library there
         shell: bash
         run: python tools/ci/imports.py build/win C:/msys64/ucrt64/bin/objdump.exe | tee out/imports.log

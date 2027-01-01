@@ -358,7 +358,7 @@ static void build(void) {
     static const Opt DLC[] = { { "1", "1" }, { "4", "4" }, { "8", "8 (recommended)" }, { "16", "16" }, { "32", "32 (max)" } };
     char ddir[600]; dl_dir(ddir, sizeof ddir);
     set_act(&dlS[0], "__dlOpen", "Open Downloads", "View progress, play downloaded videos, manage files");
-    set_act(&dlS[1], "__dlFolder", "Download folder", ddir); dlS[1].raw = 1;
+    set_act(&dlS[1], "__dlFolder", T("Download folder"), ddir); dlS[1].raw = 1;
     set_act(&dlS[2], "__dlExplorer", "Open folder in Explorer", "Browse downloaded video files directly in Windows Explorer");
     set_act(&dlS[3], "__dlDefault", "Use installed folder", "Save downloads inside Stremio Origin's installation directory");
     set_s(&dlS[4], "dlAtOnce", "Simultaneous downloads", "How many files download at the same time", DLN, 4, "2");

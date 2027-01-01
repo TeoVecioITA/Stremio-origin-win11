@@ -43,6 +43,7 @@ if (Test-Path $ff) {
   $film = @{ SB_PLAY = 'http://127.0.0.1:8765/film.mkv'; SB_PLAY_TITLE = 'Prova 1080p' }
   try {
     Look 'player' @(700, 900) ($film + @{ SB_SCRIPT = '640:down' })
+    Look 'left' @(900) ($film + @{ SB_SCRIPT = '640:back,680:back,720:back' }) # out of the film: the page again
     Look 'said' @(900, 1000) ($film + @{ SB_SCRIPT = '860:chdown' })
     Look 'line' @(760, 900) ($film + @{ SB_SCRIPT = '700:chup,820:left,830:left' })
     Look 'menus' @(700, 800) ($film + @{ SB_SCRIPT = '600:down,610:right,620:right,630:right,640:ok,740:back,750:right,760:right,770:right,780:ok' })

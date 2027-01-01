@@ -450,7 +450,7 @@ static void render0(void) {
   D.ver++; int hadPpl = D.nppl; make_btns(); load_watched(); ppl_build(); facts_build(); logo_pick();
   if (D.moreWait) show_more(); else if (D.nppl && !hadPpl && !D.hadPpl) timer_start(&D.pplIn, 0.42f); /* credits that came late fade up on their own */
   D.hadPpl = D.nppl > 0; D.col = -1;
-  if (is_series()) build_seasons();
+  if (is_series()) { build_seasons(); make_btns(); } /* (Random episode wants the episodes: a page that came at once, with no credits or translation after it, stayed without) */
   int snap = app_now() - D.openAt < 3;
   if (is_series()) {
     const char *av = D.p.it.videoId[0] && strcmp(D.p.it.videoId, ID()) ? D.p.it.videoId : NULL;
