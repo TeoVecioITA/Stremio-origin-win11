@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - { uses: actions/download-artifact@v4, with: { name: films, path: f } }
-      - { shell: pwsh, run: "gh release download v2.2.2-fork.1 -p '*.zip' -O app.zip; Expand-Archive app.zip app; if ('${{ matrix.group }}' -eq 'limit') { Remove-Item app -Recurse -Force; gh run download 53206507213 -n StremioOrigin-Windows-x64 -D app }; Get-ChildItem app | Select-Object -First 8 Name; if (!(Test-Path app/stremioorigin.exe)) { Move-Item app old; Move-Item (Get-ChildItem old -Recurse -Filter stremioorigin.exe)[0].DirectoryName app }; pwsh kit/run.ps1 ${{ matrix.group }}" }
+      - { shell: pwsh, run: "gh release download v2.2.2-fork.1 -p '*.zip' -O app.zip; Expand-Archive app.zip app; if ('${{ matrix.group }}' -eq 'limit') { Remove-Item app -Recurse -Force; gh run download 53207143846 -n StremioOrigin-Windows-x64 -D app }; Get-ChildItem app | Select-Object -First 8 Name; if (!(Test-Path app/stremioorigin.exe)) { Move-Item app old; Move-Item (Get-ChildItem old -Recurse -Filter stremioorigin.exe)[0].DirectoryName app }; pwsh kit/run.ps1 ${{ matrix.group }}" }
       - { if: always(), uses: actions/upload-artifact@v4, with: { name: "out-${{ matrix.group }}", path: out, retention-days: 3 } }
   together:
     needs: shots
