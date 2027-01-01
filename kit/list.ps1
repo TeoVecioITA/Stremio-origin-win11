@@ -3,6 +3,11 @@ $ep = @{ SB_PLAY = $F; SB_PLAY_TYPE = 'series'; SB_PLAY_ID = 'tt0903747'; SB_PLA
 $epAddon = @{ SB_PLAY_FROM = 'Example'; SB_PLAY_TYPE = 'series'; SB_PLAY_ID = 'tt0903747'; SB_PLAY_VID = 'tt0903747:1:3' }; $tv = @{ SB_NO_TEXTINPUT = '1' }
 $sty = $movie.Clone(); $sty.SB_PLAY = 'http://127.0.0.1:8765/styled.mkv'
 switch ($group) {
+  'two' {
+    Shot '38-second' @(700, 760, 820) ($movie + @{ SB_PLAY_TRAY='subs'; SB_SCRIPT='640:right,790:back,795:back' }) @{ sub2Lang='ita' }
+    Shot '38-plain' @(700, 800, 860, 920) ($movie + @{ SB_SCRIPT='880:ok' }) @{ sub2Lang='ita' }
+    Shot '69-card' @(460, 520) @{ SB_SCRIPT = '400:dev waitmsg' } @{ bgTrailer = 'false' }
+  }
   'before' { Shot '72-before' @(690, 800, 860) ($sty + @{ SB_SCRIPT = '720:ok' }) @{} }
   'after' {
     Shot '72-after' @(690, 800, 860) ($sty + @{ SB_SCRIPT = '720:ok' }) @{}
