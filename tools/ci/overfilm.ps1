@@ -50,10 +50,10 @@ try {
   [O]::Key($h, 0x28, 0x50, $true); Photo 'controls'
   [O]::Mouse($h, 960, 500, $false); Photo 'mouse' 500
   [O]::Mouse($h, 960, 500, $true); Photo 'clicked' 1200
-  [O]::Key($h, 0x28, 0x50, $true); [O]::Key($h, 0x27, 0x4D, $true); [O]::Key($h, 0x27, 0x4D, $true); [O]::Key($h, 0x27, 0x4D, $true); [O]::Key($h, 0x0D, 0x1C, $false); Photo 'menu' 1500
+  [O]::Mouse($h, 960, 500, $true); Start-Sleep 1; [O]::Mouse($h, 1137, 978, $true); Photo 'menu' 1500
   [O]::Key($h, 0x1B, 1, $false); Start-Sleep 1
   [O]::Key($h, 0x7A, 0x57, $false); Start-Sleep 2; [O]::MoveWindow($h, 30, 20, 760, 700, $true) | Out-Null; Start-Sleep 1; [O]::Key($h, 0x28, 0x50, $true); Photo 'square' 1500
-  for ($i = 0; $i -lt 4; $i++) { [O]::Key($h, 0x1B, 1, $false); Start-Sleep -Milliseconds 800 }; Photo 'left' 2500
+  for ($i = 0; $i -lt 2; $i++) { [O]::Key($h, 0x1B, 1, $false); Start-Sleep -Milliseconds 800 }; Photo 'left' 2500
   Shut 'film'
 
   Open 'hdr10' @{ SB_PLAY = "$u/hdr10.mkv" }; Wait '\[page\] drawn over' | Out-Null

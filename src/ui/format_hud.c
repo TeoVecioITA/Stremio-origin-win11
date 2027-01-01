@@ -339,7 +339,7 @@ static float badge_draw_w(const BadgeTex *bt, float h) {
 }
 
 void format_hud_draw(void) {
-  if (!player_open()) return;
+  if (!player_open() || !player_live()) return; /* (under the loading art it waits: shown as the film is) */
   int enabled = strcmp(store_get("showFormatHudOnStart", "true"), "false") != 0;
   int show_sdr = !strcmp(store_get("showFormatHudSdr", "false"), "true");
   uint32_t now = SDL_GetTicks();
