@@ -46,7 +46,7 @@ if (Test-Path "$w\film.mkv") {
     Look 'devfail' @(760) ($two + @{ SB_SCRIPT = '640:dev fail' })
     $ep = $two + @{ SB_PLAY_TYPE = 'series'; SB_PLAY_ID = 'tt0903747'; SB_PLAY_VID = 'tt0903747:1:3'; SB_PLAY_TITLE = 'Breaking Bad' } # an episode: the questions and the cards of a series
     foreach ($ev in 'still', 'recap', 'slow', 'limit') { Look "devserie-$ev" @(700, 860) ($ep + @{ SB_SCRIPT = "640:dev $ev" }) }
-    Look 'delay' @(690, 760, 900) ($film + @{ SB_PLAY_TRAY = 'audio'; SB_SCRIPT = '640:right,650:right,660:right,670:ok,700:right,704:right,708:right,712:right,716:right,720:right' }) # the sound's delay
+    Look 'delay' @(690, 760, 900) ($film + @{ SB_PLAY_TRAY = 'aud'; SB_SCRIPT = '640:right,650:right,660:right,670:ok,700:right,704:right,708:right,712:right,716:right,720:right' }) # the sound's delay
     Look 'twotray' @(900) ($two + @{ SB_PLAY_TRAY = 'subs' })
     python -I -c $sub2 $st -
     Look 'left' @(900) ($film + @{ SB_SCRIPT = '640:back,680:back,720:back' }) # out of the film: the page again
