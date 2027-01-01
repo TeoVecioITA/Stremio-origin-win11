@@ -4341,6 +4341,7 @@ void player_ptr(int type, float x, float y) {
 }
 int player_ptr_hover(float x, float y) {
   if (!P.open || P.closing || !P.live) return 0;
+  if (P.mode >= 8 && P.mode <= 12) return 0; /* (a card over the bar: nothing of the bar answers) */
   if (P.mode == 5 && P.styK) {
     if (SZ.dw > 0 && in_box(x, y, SZ.dx, SZ.dy, SZ.dw, SZ.dh)) return 1;
     if (SZ.n > 0 && y >= SZ.y && y <= SZ.y + SZ.h) for (int k = 0; k < SZ.n; k++) if (x >= SZ.x[k] && x <= SZ.x[k] + SZ.w[k]) return 1;

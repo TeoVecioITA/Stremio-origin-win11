@@ -58,4 +58,4 @@ static void draw(void) {
     if (own) { uint32_t bc = f && C.bin ? ACC_FG : WHITE_A(f ? 200 : 90); if (ask) { const char *s = T("Delete it?"); float w = text_width(s, 25, 700, 0) + 48; text_draw(s, (rtl ? bx : bx + RH - w) + w / 2, ry + (RH - text_line_height(25)) / 2, 25, 700, bc, 0, 0, ALIGN_CENTER); } else icon_draw("close", bx + RH / 2 - 15, ry + RH / 2 - 15, 30, bc); }
     if (C.on) { hit_add(own && rtl ? rx + RH + 10 : rx, ry, own ? rw - RH - 10 : rw, RH, on_row, NULL, i, 0); if (own) hit_add(bx, ry, RH, RH, on_row, NULL, i, 1); } }
   gfx_offset_pop(); gfx_opacity_pop(); }
-Screen listScreen = { .key = key, .tick = tick, .draw = draw, .text = text_in };
+Screen listScreen = { NULL, NULL, key, tick, draw, NULL, NULL, text_in, NULL };

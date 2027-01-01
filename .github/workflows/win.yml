@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tools
-        run: for i in 1 2 3; do timeout 120 sudo apt-get update -q && timeout 240 sudo apt-get install -yq --no-install-recommends ffmpeg mkvtoolnix zlib1g-dev clang && exit 0; done; exit 1
+        run: for i in 1 2 3; do timeout 120 sudo apt-get update -q && timeout 240 sudo apt-get install -yq --no-install-recommends ffmpeg mkvtoolnix zlib1g-dev libcurl4-openssl-dev clang && exit 0; done; exit 1
       - name: Every test
         run: bash tools/ci/all-tests.sh out
       - name: Their logs, to the branch ci-tests
@@ -49,7 +49,7 @@ jobs:
           set -o pipefail; python -m pip -q install pytest; r=0
           python -m pytest tests/test_battleworld_downloads.py -q 2>&1 | tail -40 | tee out/pytest.log || r=1
           export PATH="/c/msys64/ucrt64/bin:$PATH"
-          gcc -std=gnu11 -Wall -Wextra -DSB_FORMAT_HUD_TEST_ONLY -Isrc -Ithird_party/cjson tests/test_format_hud.c -lm -o build/hud.exe 2>&1 | tee out/hud.log && build/hud.exe 2>&1 | tail -15 | tee -a out/hud.log || r=1
+          gcc -std=gnu11 -Wall -Wextra -DSB_FORMAT_HUD_TEST_ONLY -Isrc -Ithird_party/cjson tests/test_format_hud.c src/ui/format_hud.c -lm -o build/hud.exe 2>&1 | tee out/hud.log && build/hud.exe 2>&1 | tail -15 | tee -a out/hud.log || r=1
           exit $r
       - name: The app opened
         if: always()

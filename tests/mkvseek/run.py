@@ -94,6 +94,7 @@ def main():
     with TemporaryDirectory() as tmp:
         driver = Path(tmp) / "test_seek"
         subprocess.run([*cc, *flags, *([] if has_seek else ["-DNO_SEEK"]), "-std=gnu11", "-I", SRC, "tests/mkvseek/test_seek.c",
+                        *([SRC / "core/submarks.c"] if (SRC / "core/submarks.c").is_file() else []),
                         "-pthread", "-lz", "-lm", "-o", driver], check=True, cwd=ROOT)
         def one(case):
             data = Path(tmp) / case

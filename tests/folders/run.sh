@@ -13,7 +13,7 @@ with open(r+'/build/folders/icons.h','w',encoding='utf-8') as o: # the logos' ow
 # every choice of Appearance can be reached: its page is not shown where Home Studio is, so each has a stop there
 st=open(r+'/src/screens/settings.c',encoding='utf-8').read(); bo=open(r+'/src/screens/board.c',encoding='utf-8').read()
 look=re.findall(r'\{ "(\w+)", \w+, \d+, "',st[st.index('} LOOK[] = '):].split(';')[0]); cat=re.findall(r'"(\w+)"',re.search(r'CAT_KEY\[NCATS\] = \{([^}]*)\}',bo)[1])
-lost=[k for k in look if k not in cat and k not in ('bgTrailer','bgTrailerVol')] # (those two: on the Trailers stop, under its place)
+lost=[k for k in look if k not in cat and k not in ('bgTrailer','bgTrailerVol','imageQuality')] # (the first two: on the Trailers stop, under its place; the last: the computer's alone, in its list)
 assert len(look)>=8 and not lost,'no way to these settings on the TV: %s (of %s)'%(lost,look)
 print(len(look),'choices of Appearance, all in Home Studio')
 ni=re.search(r'enum \{ (C_LAYOUT[^}]*), NCATS \}',bo)[1].count(',')+1; assert all(len(re.findall(r'"[^"]*"|NULL',re.search(r'%s\[NCATS\] = \{([^}]*)\}'%a,bo)[1]))==ni for a in ('CAT_NAME','CAT_ICON','CAT_KEY')),'the studio\'s stops'

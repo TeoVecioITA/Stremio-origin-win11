@@ -11,5 +11,5 @@ PL="$SRC/screens/player.c"
   grep -E '^static (int embKind|char embTag)\[|^static const char \*sub_codec_tag' "$PL"
   awk '/^static void load_emb_tracks\(void\) \{/ { on = 1 } on { print } on && /^\}/ { exit }' "$PL"; } > "$B/player_part.h"
 cc -std=c11 -D_GNU_SOURCE -Wall -Wextra -Wno-unused-parameter -Wno-misleading-indentation -Wno-format-truncation -Wno-dangling-else -O1 -g ${SB_ASAN:+-fsanitize=address,undefined} \
-  -I"$T/stub" -I"$B" -I"$SRC" "$T/test_manysubs.c" "$SRC/core/mkvsubs.c" -lz -lpthread -lm -o "$B/test"
+  -I"$T/stub" -I"$B" -I"$SRC" "$T/test_manysubs.c" "$SRC/core/mkvsubs.c" $(ls "$SRC/core/submarks.c" 2>/dev/null) -lz -lpthread -lm -o "$B/test"
 r=0; for f in grouped single; do [ -f "$B/films/$f.mkv" ] || continue; echo "== $f.mkv"; "$B/test" "$B/films/$f.mkv" "$B/films/tracks.txt" 2>"$B/$f.log" || r=1; done; exit $r
