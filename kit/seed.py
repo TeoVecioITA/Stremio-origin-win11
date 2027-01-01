@@ -24,8 +24,11 @@ air.sort(key=lambda a: -(min(a[1], 2) + min(a[2], 3))); print("on air:", [(m["na
 films = [m for m in get(f"{C}/catalog/movie/top.json").get("metas", []) if str(m.get("releaseInfo", "")) >= str(now.year - 1)]; print("new films:", [(m["id"], m["name"], m.get("releaseInfo")) for m in films[:8]])
 lib = {}
 for m, p, n in air[:10]: lib[m["id"]] = item(m["id"], "series", m["name"], m.get("releaseInfo", "")[:4], f"{m['id']}:1:1", 20, 0, 2700000)
-lib["tt0903747"] = item("tt0903747", "series", "Breaking Bad", 2008, "tt0903747:1:3", 18, 1500000, 2880000); lib["tt0409591"] = item("tt0409591", "series", "Naruto", 2002, "tt0409591:1:25", 1, 600000, 1380000)
+lib["tt0903747"] = item("tt0903747", "series", "Breaking Bad", 2008, "tt0903747:1:3", 18, 200000, 634000); lib["tt0409591"] = item("tt0409591", "series", "Naruto", 2002, "tt0409591:1:25", 1, 600000, 1380000)
 lib["tt1254207"] = item("tt1254207", "movie", "Big Buck Bunny", 2008, "tt1254207", 2, 200000, 634000)
+import base64, zlib
+v = [x for x in (get(f"{C}/meta/series/tt7366338.json").get("meta") or {}).get("videos", []) if x.get("season")]; lib["tt7366338"] = item("tt7366338", "series", "Chernobyl", 2019, v[-1]["id"] if v else "", 40, 0, 634000, 1) # a series watched to its end
+if v: lib["tt7366338"]["state"]["watched"] = f"{v[-1]['id']}:{len(v)}:" + base64.b64encode(zlib.compress(bytes([255] * (len(v) // 8 + 1)))).decode()
 L = lambda i, n, y: {"id": i, "type": "movie", "name": n, "poster": f"{P}poster/medium/{i}/img", "bg": f"{P}background/medium/{i}/img", "logo": f"{P}logo/medium/{i}/img", "meta": str(y)}
 classics = [L("tt1375666", "Inception", 2010), L("tt0816692", "Interstellar", 2014), L("tt1160419", "Dune", 2021), L("tt0133093", "The Matrix", 1999), L("tt0111161", "The Shawshank Redemption", 1994)]
 acct = "5f0000000000000000000001"; face = lambda s, p: {"s": s, "p": p}
@@ -35,9 +38,9 @@ year = {"at": int((now - dt.timedelta(days=300)).timestamp()), "m": [36000, 5200
 man = get(f"{C}/manifest.json"); port = sys.argv[3]; ex_ = {}
 exec(open(__file__.replace("seed.py", "serve.py"), encoding="utf-8").read().split("TOP = {}")[0].replace("sys.argv[1]", "'.'").replace("sys.argv[2]", repr(port)), ex_)
 seed = {"authKey": "shots", "user": {"_id": acct, "email": "someone@example.com", "fullname": "Alex"}, "guideSeen": "1", "guideVer": "1.2", "whatsNewSeen": "1.2.0", "cleanSuperSeen": "1", "learnedReset": "3", "supCloses": "9", "supNext": "9999", "supDue": "0", "supStarts": "1", "fullHint": "0",
-        "subsLang": "eng", "uiLang": "en", "lib": lib, "profiles": {"acct": acct, "active": "main", "ask": "false", "ctr": 5, "list": [{"id": "main", "name": "Alex", "face": face(2137, 1), "ord": 0, "r": 1, "by": "shots000"}, {"id": "k1d00001", "name": "Sofia", "face": face(90210, 3), "ord": 1, "r": 2, "by": "shots000", "kids": 1}]},
+        "subsLang": "eng", "uiLang": "en", "lib": lib, "profiles": {"acct": acct[:8], "active": "main", "ask": "false", "ctr": 5, "list": [{"id": "main", "name": "Alex", "face": face(2137, 1), "ord": 0, "r": 1, "by": "shots000"}, {"id": "k1d00001", "name": "Sofia", "face": face(90210, 3), "ord": 1, "r": 2, "by": "shots000", "kids": 1}]},
         "kidsTime": {"k1d00001": {"m": 60}}, "myLists": [{"id": "1", "name": "To watch together", "items": classics[:4]}, {"id": "2", "name": "For later", "items": classics[2:]}], "myListsSeq": {"n": 2},
-        "recentSearch": ["dune", "breaking bad", "studio ghibli", "christopher nolan", "interstellar"], "yearLog": {str(now.year): year, str(now.year - 1): year},
+        "recentSearch": ["dune", "breaking bad", "studio ghibli", "christopher nolan", "interstellar"], "watchFor": {f["id"]: {"name": f["name"], "poster": f"{P}poster/medium/{f['id']}/img", "bg": f"{P}background/medium/{f['id']}/img", "logo": f"{P}logo/medium/{f['id']}/img", "meta": str(f.get("releaseInfo", "")), "ok": int(now.timestamp()) - k * 3600} for k, f in enumerate(films[2:5])}, "yearLog": {str(now.year): year, str(now.year - 1): year},
         "addons": [{"transportUrl": f"{C}/manifest.json", "flags": {"official": True, "protected": True}, "manifest": man}, {"transportUrl": f"http://127.0.0.1:{port}/manifest.json", "flags": {}, "manifest": ex_["M"]}]}
 json.dump(seed, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
 json.dump({"new": films[0]["id"] if films else "tt15239678", "newname": films[0]["name"].replace(":", "") if films else "Dune Part Two"}, open(sys.argv[2], "w"))

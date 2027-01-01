@@ -8,6 +8,7 @@ for n, l in (("en", en), ("it", it)):
     open(n + ".srt", "w", encoding="utf-8").write("".join(f"{i+1}\n{t(i*4)} --> {t(i*4+3.8)}\n{l[i%8]}\n\n" for i in range(150)))
 P
 ffmpeg -v error -y -i bbb.mp4 -i en.srt -i it.srt -map 0:v:0 -map 0:a:0 -map 0:a:0 -map 1 -map 2 -vf scale=1280:720,fps=24 -c:v libx264 -preset veryfast -crf 21 -g 48 -c:a aac -ac 2 -b:a 96k -c:s srt -metadata:s:a:0 language=eng -metadata:s:a:1 language=ita -metadata:s:s:0 language=eng -metadata:s:s:1 language=ita film.mkv
+printf '1\n00:03:10,000 --> 00:03:12,000\nGood night.\n' > late.srt # no line while the list is open
 M=(); I=(); k=0; for l in eng ita spa fre ger por dut pol swe nor dan fin cze hun rum gre tur heb ara hin jpn kor chi vie ukr rus; do M+=(-map 1); I+=(-metadata:s:s:$k language=$l); k=$((k+1)); done
-ffmpeg -v error -y -i film.mkv -i en.srt -map 0:v -map 0:a:0 "${M[@]}" -t 200 -c copy "${I[@]}" many.mkv
+ffmpeg -v error -y -i film.mkv -i late.srt -map 0:v -map 0:a:0 "${M[@]}" -t 200 -c copy "${I[@]}" many.mkv
 rm b.zip bbb.mp4 *.srt; ls -l
