@@ -1,7 +1,14 @@
 $F = 'http://127.0.0.1:8765/film.mkv'; $movie = @{ SB_PLAY = $F; SB_PLAY_TYPE = 'movie'; SB_PLAY_ID = 'tt1254207'; SB_PLAY_VID = 'tt1254207'; SB_PLAY_TITLE = 'Big Buck Bunny' }
 $ep = @{ SB_PLAY = $F; SB_PLAY_TYPE = 'series'; SB_PLAY_ID = 'tt0903747'; SB_PLAY_VID = 'tt0903747:1:3'; SB_PLAY_TITLE = 'Breaking Bad' }
 $epAddon = @{ SB_PLAY_FROM = 'Example'; SB_PLAY_TYPE = 'series'; SB_PLAY_ID = 'tt0903747'; SB_PLAY_VID = 'tt0903747:1:3' }; $tv = @{ SB_NO_TEXTINPUT = '1' }
+$sty = $movie.Clone(); $sty.SB_PLAY = 'http://127.0.0.1:8765/styled.mkv'
 switch ($group) {
+  'before' { Shot '72-before' @(690, 800, 860) ($sty + @{ SB_SCRIPT = '720:ok' }) @{} }
+  'after' {
+    Shot '72-after' @(690, 800, 860) ($sty + @{ SB_SCRIPT = '720:ok' }) @{}
+    Shot '72-face' @(235, 250, 265, 340) @{ SB_OPEN = 'whos'; SB_SCRIPT = '215:press 960 530,300:release 960 530' } @{}
+    Shot '72-source' @(625, 640, 655, 760) @{ SB_OPEN = 'streams:movie:tt1254207:Big Buck Bunny'; SB_SCRIPT = '600:press 1400 660,700:release 1400 660' } @{}
+  }
   'film' {
     Add-Content "$env:windir\System32\drivers\etc\hosts" "`n127.0.0.1 opensubtitles-v3.strem.io" # only the film's own made-up lines
     Shot '54-find' @(900, 1060) ($movie + $tv + @{ SB_PLAY_BTN = 'find'; SB_SCRIPT = '640:down,670:ok,760:ok,765:down,770:right,775:right,780:right,785:right,790:right,795:ok,800:ok,805:left,810:left,815:left,820:left,825:ok,830:up,835:right,840:right,845:right,850:ok' }) @{}

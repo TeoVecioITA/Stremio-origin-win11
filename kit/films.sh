@@ -11,4 +11,12 @@ ffmpeg -v error -y -i bbb.mp4 -i en.srt -i it.srt -map 0:v:0 -map 0:a:0 -map 0:a
 printf '1\n00:03:10,000 --> 00:03:12,000\nGood night.\n' > late.srt # no line while the list is open
 M=(); I=(); k=0; for l in eng ita spa fre ger por dut pol swe nor dan fin cze hun rum gre tur heb ara hin jpn kor chi vie ukr rus; do M+=(-map 1); I+=(-metadata:s:s:$k language=$l); k=$((k+1)); done
 ffmpeg -v error -y -i film.mkv -i late.srt -map 0:v -map 0:a:0 "${M[@]}" -t 200 -c copy "${I[@]}" many.mkv
-rm b.zip bbb.mp4 *.srt; ls -l
+python3 - <<'P' # lines with a style of their own, and a sign at the top
+en = ["Good morning, little rabbit.", "The sun is already up.", "Who is hiding behind the tree?", "Nobody. It must be the wind.", "Look at that butterfly!", "Give me back that apple.", "You will be sorry for this.", "I have a plan."]
+t = lambda s: f"{int(s//3600)}:{int(s%3600//60):02}:{s%60:05.2f}"; L = [f"Dialogue: 0,{t(0)},{t(600)},Sign,,0,0,0,,A sign of the film"]
+L += [f"Dialogue: 0,{t(i*4)},{t(i*4+3.8)},Line,,0,0,0,,{en[i%8]}" for i in range(150)]
+F = "Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding"
+open("s.ass", "w", encoding="utf-8").write("[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\n\n[V4+ Styles]\nFormat: " + F + "\nStyle: Line,Arial,72,&H0000E6FF,&H0,&H00301000,&H80000000,-1,-1,0,0,100,100,0,0,1,5,2,2,60,60,50,1\nStyle: Sign,Arial,48,&H00FFFFFF,&H0,&H00803000,&H0,-1,0,0,0,100,100,0,0,1,4,0,8,60,60,50,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(L) + "\n")
+P
+ffmpeg -v error -y -i film.mkv -i s.ass -map 0:v -map 0:a:0 -map 1 -c copy -metadata:s:s:0 language=eng -disposition:s:0 default styled.mkv
+rm b.zip bbb.mp4 *.srt s.ass; ls -l
