@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path; $data = "$root\look-data"; $sl = $root -replace '\\', '/'
 New-Item -ItemType Directory -Force $data | Out-Null
 function Look($name, $frames, $vars) {
-  if ($env:LOOK_ONLY -match "look: ([a-z0-9 ]+)" -and $name -ne "welcome" -and $name.Split("-")[0] -notin $Matches[1].Trim().Split(" ")) { return } # "look: two hold" in the commit's words: those pages alone
+  if ($env:LOOK_ONLY -match "look: ([a-z0-9 ]+)" -and $name -notin "welcome", "home" -and $name.Split("-")[0] -notin $Matches[1].Trim().Split(" ")) { return } # "look: two hold" in the commit's words: those pages alone
   $shots = ($frames | % { "${_}:$sl/out/$name-$_.png" }) -join ','
   $e = @{ LOCALAPPDATA = $data; SB_SKIP_LOGIN = '1'; SB_WINDOW = '1280x720'; SB_LANG = 'it'; SB_SHOTS = $shots }
   foreach ($k in $vars.Keys) { $e[$k] = $vars[$k] }
@@ -30,6 +30,7 @@ Look 'menu' @(500) @{ SB_OPEN = 'menu:movie:tt1375666:Inception' }
 Look 'night' @(600, 700) @{ SB_OPEN = 'night:tt1375666:Inception,tt0816692:Interstellar,tt1160419:Dune'; SB_SCRIPT = '620:up,640:up,660:ok' }
 Look 'whos' @(260, 330) @{ SB_OPEN = 'whos'; SB_SCRIPT = '215:press 860 530,300:release 860 530' } # a face held with the mouse: its line, then its editor
 Look 'dev' @(420, 470, 640) @{ SB_SCRIPT = '380:dev,430:down,436:down,442:down,448:down,560:dev limitcard' } # the test panel over Home; one of its events
+Look 'limitcard' @(400, 430, 460, 490) @{ SB_SCRIPT = '300:dev limitcard,475:left' } # the day's limit: its clock turning, then the red button in focus
 foreach ($ev in 'support', 'crash', 'waitmsg', 'limitcard', 'saver', 'news', 'stats') { Look "devhome-$ev" @(360, 560) @{ SB_SCRIPT = "300:dev $ev" } } # each of the panel's events, on Home
 Look 'search' @(700) @{ SB_OPEN = 'search:dune' }
 Look 'settings' @(500, 800) @{ SB_OPEN = 'settings:'; SB_SCRIPT = '520:down,540:down,560:down,580:right' }
@@ -56,7 +57,7 @@ if (Test-Path "$w\film.mkv") {
     Look 'menus' @(700, 800) ($film + @{ SB_SCRIPT = '600:down,610:right,620:right,630:right,640:ok,740:back,750:right,760:right,770:right,780:ok' })
     python -I "$root\tools\ci\addon.py" "$data\StremioOrigin\state.json" 8765 | Tee-Object -Append "$root\out\look.txt"
     Look 'sources' @(600, 700, 800, 900) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '620:up,640:ok,720:right,740:right,760:ok,820:right,840:ok' }
-    Look 'waitgo' @(380, 480, 640, 900) @{ SB_SCRIPT = '300:dev waitmsg,400:ok,700:back,760:back' } # a film waited for: Watch now, then out of it: its own page
+    Look 'waitgo' @(380, 480, 640, 750, 900) @{ SB_SCRIPT = '300:dev waitmsg,400:ok,700:back,760:back' } # a film waited for: Watch now, then out of it: its own page
     Look 'waitlater' @(440, 560) @{ SB_SCRIPT = '300:dev waitmsg,400:right,480:ok' } # and Later: the page as it was
     Look 'heart' @(350, 366, 374, 382, 390, 398, 410) @{ SB_SCRIPT = '300:marks,360:ok' } # the marks at a film's end: the heart filling
     Look 'thumbup' @(366, 372, 380, 392) @{ SB_SCRIPT = '300:marks,340:right,360:ok' }

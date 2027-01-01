@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; B="$ROOT/build/pcwords"; mkdir -p "
 python3 - "$ROOT" <<'P'
 import glob,json,re,sys
 R=sys.argv[1]; L=lambda f: json.load(open(R+'/assets/i18n/'+f,encoding='utf-8')); en,it=L('en.win.json'),L('it.win.json')
-dec=lambda s: re.sub(r'(?:\\x[0-9a-f]{2})+',lambda m: bytes.fromhex(m[0].replace('\\x','')).decode(),s.replace('" "','')).replace('\\"','"').replace('\\n','\n')
+dec=lambda s: re.sub(r'\\u([0-9a-f]{4})',lambda m: chr(int(m[1],16)),re.sub(r'(?:\\x[0-9a-f]{2})+',lambda m: bytes.fromhex(m[0].replace('\\x','')).decode(),s.replace('" "',''))).replace('\\"','"').replace('\\n','\n')
 ph=lambda s: sorted(re.findall(r'\{\w+\}',s)); tv=re.compile(r'\b(OK|remote|TV|TVs|telecomando)\b'); bad=[]
 for k,v in en.items():
     if k not in it: bad.append(('only in English',k))
