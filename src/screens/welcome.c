@@ -102,8 +102,11 @@ static const struct { const char *t, *l, *b[MAXB], *ic[MAXB]; int pv, ctl; } TOU
     { "OpenSubtitles is built in", "Your subtitle addons have their own tab", "Out of sync? It is lined up by itself", "Styled subtitles, as the film made them" },
     { "p_subs", "set_addon", "g_sync", "g_type" }, PV_SUBS, 0 },
   { "Torrents", "Made for TVs with as little as 512 MB.",
-    { "They start in seconds: only a small part is kept in memory", "Short on memory? Plug in a USB drive, then turn it on in Settings" },
-    { "g_chip", "g_usb" }, PV_TORRENTS, 0 },
+    { "They start in seconds: only a small part is kept in memory",
+#ifndef SB_WIN /* (no USB cache on a PC) */
+      "Short on memory? Plug in a USB drive, then turn it on in Settings"
+#endif
+    }, { "g_chip", "g_usb" }, PV_TORRENTS, 0 },
   { "Your phone as a keyboard", "Typing with a remote is slow. Use your phone instead.",
     { "Open Search: the code is under the keyboard", "Scan it with your phone\xe2\x80\x99s camera", "Type there and it lands on the TV" },
     { "nav_search", "g_phone", "g_wifi" }, PV_PHONE, 0 },
@@ -693,8 +696,13 @@ static void notice(float a, const char *s) {
   if (a <= 0.004f) return; bar_layout(); float W0 = 92 + text_width(s, 23, 600, 0.1f) + 16 + 46 + 26, h = 68, y = 16, x0 = cornX + cornW - 76 - 36 * (1 - ease_apply(EASE_ROW, a));
   gfx_opacity_push(a); gfx_shadow(x0, y + 14, W0, h, 34, 34, BLACK_A(87)); wglass(x0, y, W0, h, 34, 0.9f, 5); gfx_rrect_v(x0, y, W0, h, 34, WHITE_A(34), WHITE_A(6)); gfx_ring(x0, y, W0, h, 34, 1.5f, WHITE_A(44));
   text_draw(s, x0 + 92, 50 - text_line_height(23) / 2.0f, 23, 600, WHITE_A(230), 0.1f, 0, ALIGN_LEFT);
-  { float kx = x0 + W0 - 26 - 46, ky = 50 - 13, br = 0.5f + 0.5f * sinf((float)app_now() * 2.4f); gfx_shadow(kx, ky + 2, 46, 26, 8, 8, BLACK_A(90)); gfx_rrect(kx, ky, 46, 26, 8, RGB(0xef, 0x3b, 0x3b)); gfx_rrect_v(kx, ky, 46, 26, 8, WHITE_A((int)(40 + 30 * br)), WHITE_A(0));
+  { float kx = x0 + W0 - 26 - 46, ky = 50 - 13, br = 0.5f + 0.5f * sinf((float)app_now() * 2.4f);
+#ifdef SB_WIN
+    (void)br; key_cap(kx, ky - 4, 46, 34, "F1", NULL, WHITE_A(240), 1); }
+#else
+    gfx_shadow(kx, ky + 2, 46, 26, 8, 8, BLACK_A(90)); gfx_rrect(kx, ky, 46, 26, 8, RGB(0xef, 0x3b, 0x3b)); gfx_rrect_v(kx, ky, 46, 26, 8, WHITE_A((int)(40 + 30 * br)), WHITE_A(0));
     gfx_circle(kx + 23 - 7, ky + 13, 2.6f, RGBA(90, 10, 10, 170)); gfx_circle(kx + 23 + 7, ky + 13, 2.6f, RGBA(90, 10, 10, 170)); } /* (the red key, as on the remote) */
+#endif
   gfx_opacity_pop();
 }
 static void sc_torrents(int st, float t) {

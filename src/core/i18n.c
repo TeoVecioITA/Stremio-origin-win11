@@ -54,6 +54,12 @@ static void first_run_defaults(void) {
   if (!store_get("subsLang", NULL)) store_set("subsLang", c);
   /* (the audio stays Original by default: each film in its own language) */
 }
+/* a file's words over the ones there */
+static void merge(const char *p, const char *name) {
+  char *x = read_all(p); if (!x) return; cJSON *part = cJSON_Parse(x); free(x); if (!part) { fprintf(stderr, "[i18n] bad %s\n", name); return; }
+  cJSON *it; cJSON_ArrayForEach(it, part) if (cJSON_IsString(it) && it->string) { cJSON_DeleteItemFromObjectCaseSensitive(dict, it->string); cJSON_AddStringToObject(dict, it->string, it->valuestring); }
+  cJSON_Delete(part);
+}
 static unsigned langGen = 1;
 unsigned i18n_gen(void) { return langGen; }
 int i18n_init(const char *assetDir, const char *want) {
@@ -72,13 +78,13 @@ int i18n_init(const char *assetDir, const char *want) {
     while (d && (e = readdir(d))) {
       size_t n = strlen(e->d_name);
       if (n <= ll + 6 || strncmp(e->d_name, lang, ll) || e->d_name[ll] != '.' || strcmp(e->d_name + n - 5, ".json") || n == ll + 5) continue;
-      snprintf(p, sizeof p, "%s/%s", dir, e->d_name); char *x = read_all(p); if (!x) continue;
-      cJSON *part = cJSON_Parse(x); free(x); if (!part) { fprintf(stderr, "[i18n] bad %s\n", e->d_name); continue; }
-      cJSON *it; cJSON_ArrayForEach(it, part) if (cJSON_IsString(it) && it->string) { cJSON_DeleteItemFromObjectCaseSensitive(dict, it->string); cJSON_AddStringToObject(dict, it->string, it->valuestring); }
-      cJSON_Delete(part);
+      snprintf(p, sizeof p, "%s/%s", dir, e->d_name); merge(p, e->d_name);
     }
     if (d) closedir(d);
   }
+#ifdef SB_WIN /* <lang>.win.json, English too, over all the others whatever the folder's order: a keyboard and a mouse in place of the remote, a PC in place of the TV */
+  { char p[1400], n[24]; snprintf(n, sizeof n, "%s.win.json", lang); snprintf(p, sizeof p, "%s/i18n/%s", assetDir, n); if (!dict) dict = cJSON_CreateObject(); merge(p, n); }
+#endif
   index_build();
   rtl = !strcmp(lang, "ar") || !strcmp(lang, "fa");
   return 1;

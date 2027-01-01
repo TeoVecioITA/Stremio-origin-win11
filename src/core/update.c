@@ -17,6 +17,7 @@
 #include "screens/player.h"
 #include "ui/gfx.h"
 #include "ui/text.h"
+#include "ui/widgets.h"
 #include "cJSON.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -271,7 +272,7 @@ static const char *pill_lb(void) { return U.kind == 1 ? U.n.lb : T("Update avail
 static const char *pill_badge(void) { return U.kind == 1 ? U.n.badge : U.avail.ver; }
 /* the capsule: the words, for an update its version (plain), then the remote's red key drawn as on the remote: the key that takes you there */
 #define KEY_W 46.0f
-#define KEY_H 26.0f
+#define KEY_H 26.0f /* (Windows: F1, 34 high) */
 static float ver_w(void) { return U.kind == 1 ? 0 : 12 + text_width(pill_badge(), 21, 600, 0.2f); }
 static float pill_w(void) { return 92 + text_width(pill_lb(), 23, 600, 0.1f) + ver_w() + 16 + KEY_W + 26; }
 /* Search makes room when it sits beyond the Settings icon (the notice's side), with the notice's own motion */
@@ -302,8 +303,13 @@ void update_pill_draw(float setX) {
   text_draw(lb, tx, 50 - text_line_height(23) / 2.0f, 23, 600, f ? WHITE_A(255) : WHITE_A(230), 0.1f, 0, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
   if (vw > 0) text_draw(ver, rtl ? tx - tw - 12 : tx + tw + 12, 50 - text_line_height(21) / 2.0f, 21, 600, f ? WHITE_A(220) : WHITE_A(170), 0.2f, 0, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
   { float br = 0.5f + 0.5f * sinf((float)(now - U.shownAt) * 2.4f); /* the red key, as on the remote: a soft rounded block, two small dots; it glows gently */
+#ifdef SB_WIN
+    (void)br; (void)ky; key_cap(kx, 50 - 17, KEY_W, 34, "F1", NULL, WHITE_A(240), 1);
+#else
     gfx_shadow(kx, ky + 2, KEY_W, KEY_H, 8, 8, BLACK_A(90)); gfx_rrect(kx, ky, KEY_W, KEY_H, 8, RGB(0xef, 0x3b, 0x3b)); gfx_rrect_v(kx, ky, KEY_W, KEY_H, 8, WHITE_A((int)(40 + 30 * br)), WHITE_A(0));
-    gfx_circle(kx + KEY_W / 2 - 7, ky + KEY_H / 2, 2.6f, RGBA(90, 10, 10, 170)); gfx_circle(kx + KEY_W / 2 + 7, ky + KEY_H / 2, 2.6f, RGBA(90, 10, 10, 170)); }
+    gfx_circle(kx + KEY_W / 2 - 7, ky + KEY_H / 2, 2.6f, RGBA(90, 10, 10, 170)); gfx_circle(kx + KEY_W / 2 + 7, ky + KEY_H / 2, 2.6f, RGBA(90, 10, 10, 170));
+#endif
+  }
   gfx_opacity_pop();
 }
 

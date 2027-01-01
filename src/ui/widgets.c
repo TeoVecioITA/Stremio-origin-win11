@@ -392,16 +392,27 @@ void lift_end(unsigned long long key, float x, float y, float w, float h, float 
 /* a remote key drawn as on the remote, then what it does: OK, Back and Down round, the colour keys a small rounded block
    with two dots; y is the line's middle. Returns the width taken. */
 float key_hint(float x, float y, int key, const char *label, uint32_t col, int alignRight) { return key_hint_s(x, y, key, label, col, alignRight, 1); }
+#ifdef SB_WIN
+void key_cap(float x, float y, float w, float h, const char *s, const char *icon, uint32_t col, float k) {
+  float a = ((col >> 24) & 255) / 255.0f, r = 9 * k, lip = 4 * k; /* (its front edge, under the face) */
+  gfx_rrect(x, y, w, h, r, WHITE_A((int)(26 * a))); gfx_rrect(x, y, w, h - lip, r, WHITE_A((int)(34 * a))); gfx_ring(x, y, w, h, r, 1.5f * (k < 1 ? fmaxf(k, 0.67f) : 1), WHITE_A((int)(96 * a)));
+  float cy = y + (h - lip) / 2;
+  if (icon) { float is = 20 * k; icon_draw(icon, x + w / 2 - is / 2, cy - is / 2, is, col); }
+  else { int px = (int)((strlen(s) > 2 ? 15 : 17) * k + 0.5f); if (px < 7) px = 7; text_draw(s, x + w / 2, cy - text_line_height(px) / 2.0f, px, 700, col, 0, 0, ALIGN_CENTER); }
+}
+#endif
 float key_hint_s(float x, float y, int key, const char *label, uint32_t col, int alignRight, float s) { /* s: every length and the words' size times s (a preview of a screen drawn small) */
   int tpx = (int)(22 * s + 0.5f);
   int chKey = key == KH_CH; if (chKey) key = -1;
-#ifdef SB_WIN
-  const char *chLb = "PG";
-#else
+#ifndef SB_WIN
   const char *chLb = "CH";
 #endif
   float kw = ((key == K_RED || key == K_GREEN || key == K_YELLOW || key == K_BLUE) ? 42 : 38) * s, kh = ((key == K_RED || key == K_GREEN || key == K_YELLOW || key == K_BLUE) ? 24 : 38) * s, lw = label && *label ? 10 * s + (tpx >= 7 ? text_width(label, tpx, 600, 0) : text_width(label, 22, 600, 0) * s) : 0, tot = kw + lw;
   float kx = alignRight ? x - tot : x, ky = y - kh / 2, a = ((col >> 24) & 255) / 255.0f;
+#ifdef SB_WIN /* (the keyboard's keys: the same width as the remote's, so every row that counts on it stays) */
+  { const char *ic = key == K_OK ? IC_OK : key == K_DOWN ? "k_down" : key == K_UP ? "k_up" : key == K_RIGHT ? "k_right" : key == K_LEFT ? "k_left" : NULL;
+    key_cap(kx, y - 19 * s, kw, 38 * s, chKey ? "PG" : key == K_RED ? "F1" : key == K_GREEN ? "F2" : key == K_YELLOW ? "F3" : key == K_BLUE ? "F4" : "Esc", ic, col, s); (void)ky; }
+#else
   if ((key == K_RED || key == K_GREEN || key == K_YELLOW || key == K_BLUE)) { uint32_t c = key == K_RED ? RGB(0xef, 0x3b, 0x3b) : key == K_YELLOW ? RGB(0xf5, 0xc5, 0x18) : key == K_BLUE ? RGB(0x3b, 0x7c, 0xef) : RGB(0x2f, 0xd6, 0x6b);
     gfx_rrect(kx, ky, kw, kh, 7 * s, col_alpha(c | 0xff000000u, a)); gfx_rrect_v(kx, ky, kw, kh, 7 * s, WHITE_A((int)(50 * a)), WHITE_A(0));
     gfx_circle(kx + kw / 2 - 7 * s, y, 2.4f * s, RGBA(60, 0, 0, (int)(150 * a))); gfx_circle(kx + kw / 2 + 7 * s, y, 2.4f * s, RGBA(60, 0, 0, (int)(150 * a))); }
@@ -411,6 +422,7 @@ float key_hint_s(float x, float y, int key, const char *label, uint32_t col, int
     else {
     const char *ic = key == K_OK ? "k_ok" : key == K_DOWN ? "k_down" : key == K_UP ? "k_up" : key == K_RIGHT ? "k_right" : key == K_LEFT ? "k_left" : "k_back"; float is = (key == K_OK ? 22 : 20) * s;
     icon_draw(ic, kx + kw / 2 - is / 2, y - is / 2, is, col); } }
+#endif
   if (lw > 0) { if (tpx >= 7) text_draw(label, kx + kw + 10 * s, y - text_line_height(tpx) / 2.0f, tpx, 600, col, 0, 0, ALIGN_LEFT);
     else { float bw = text_width(label, 22, 600, 0) * s, bh = fmaxf(1.5f, tpx * 0.62f); gfx_rrect(kx + kw + 10 * s, y - bh / 2, bw, bh, bh / 2, col_alpha(col, 0.6f)); } } /* (too small to read: a bar its length) */
   return tot;

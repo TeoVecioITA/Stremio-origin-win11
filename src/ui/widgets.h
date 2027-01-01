@@ -61,6 +61,12 @@ void focus_tick(FocusPop *f, float dt);
    starts dim and large: restarted on every step it hid the ring); *last = when the previous move came */
 int  focus_pops(double *last);
 #define KH_CH (-77) /* key_hint: the remote's CH key, a round key with its letters (a keyboard: Page Up and Page Down) */
+#ifdef SB_WIN
+#define IC_OK "k_enter"
+void key_cap(float x, float y, float w, float h, const char *s, const char *icon, uint32_t col, float k); /* a key of the keyboard: its word, or its icon (k: every length times it) */
+#else
+#define IC_OK "k_ok"
+#endif
 float key_hint(float x, float y, int key, const char *label, uint32_t col, int alignRight); /* a remote key (K_OK, K_BACK, K_UP / K_DOWN, K_LEFT / K_RIGHT, K_RED, K_GREEN, K_YELLOW, K_BLUE) as on the remote, then its words; y the middle */
 float key_hint_s(float x, float y, int key, const char *label, uint32_t col, int alignRight, float s); /* the same, every length times s (a screen drawn small) */
 /* focus: the card or face with the focus grows a little, lifts off with a soft shadow, and a faint glare of glass

@@ -14,6 +14,7 @@
  "g_bolt": "<svg viewBox=\"0 0 24 24\" stroke-width=\"2\"><path d=\"M13 2L4.5 13.5H12L11 22l8.5-11.5H12z\"/></svg>",
  "g_bug": "<svg viewBox=\"0 0 24 24\" stroke-width=\"2\"><path d=\"M9 7.5a3 3 0 0 1 6 0 M8 8.5h8a1 1 0 0 1 1 1V14a5 5 0 0 1-10 0V9.5a1 1 0 0 1 1-1z M12 8.5V19 M3 13h4 M17 13h4 M4 7.5l3.5 2 M20 7.5l-3.5 2 M4 19l3.5-2 M20 19l-3.5-2\"/></svg>",
  "k_ok": "<svg viewBox=\"0 0 24 24\" stroke-width=\"2.2\"><path d=\"M2.8 12a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0 -9.2 0 M15 7.4v9.2 M21 7.4l-6 5.2 M17.2 10.9l4 5.7\"/></svg>",
+ "k_enter": "<svg viewBox=\"0 0 24 24\" stroke-width=\"2.4\"><path d=\"M20 5v6a4 4 0 0 1-4 4H4.5 M9.5 10l-5 5l5 5\"/></svg>",
  "k_back": "<svg viewBox=\"0 0 24 24\" stroke-width=\"2.2\"><path d=\"M9 14.5L4 9.5l5-5 M4 9.5h10a5.5 5.5 0 0 1 0 11h-3.5\"/></svg>",
  "k_right": "<svg viewBox=\"0 0 24 24\" stroke-width=\"2.2\"><path d=\"M4.5 12h15 M13.5 6l6 6-6 6\"/></svg>",
  "k_left": "<svg viewBox=\"0 0 24 24\" stroke-width=\"2.2\"><path d=\"M19.5 12h-15 M10.5 6l-6 6 6 6\"/></svg>",

@@ -17,6 +17,7 @@ function Look($name, $frames, $vars) {
   $e.Keys | ? { $_ -ne 'LOCALAPPDATA' } | % { Remove-Item "env:$_" -ErrorAction SilentlyContinue }
 }
 Look 'welcome' @(300, 500) @{ SB_SCRIPT = '360:back' } # the guide, left: not shown again after
+foreach ($g in '0,2', '1,0', '1,1', '1,2', '1,3', '2,0', '3,1', '5,0', '6,0', '6,2') { Look "guide-$($g -replace ',', '-')" @(360) @{ SB_GUIDE = '1'; SB_GUIDE_AT = "$g,1.0" } } # the guide's pages, each held at its point
 Look 'home' @(700, 1100) @{ SB_SUPPORTCARD = '1'; SB_SCRIPT = '500:down,540:ok' } # the support card: put away for good
 Look 'catalogs' @(700) @{ SB_OPEN = 'cats' }
 Look 'discover' @(700, 1000) @{ SB_OPEN = 'disc' }
