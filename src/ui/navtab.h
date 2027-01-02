@@ -3,7 +3,7 @@
 #ifndef SB_NAVTAB_H
 #define SB_NAVTAB_H
 #include <stdint.h>
-#define NAVTAB_N 4
+#define NAVTAB_N 5
 #define NAVTAB_PX 32     /* the words */
 #define NAVTAB_IC 34.0f  /* the icons */
 #define NAVTAB_GAP 14.0f /* between two tabs */

@@ -10,7 +10,7 @@
 #define PAD 32.0f     /* each side of a tab */
 #define PAD_MIN 18.0f
 #define IN 12.0f      /* the icon from its word */
-static const char *const ICON[NAVTAB_N] = { "tab_disc", "tab_home", "tab_lib", "tab_dl" }; /* (NAV_DISC to NAV_DL, core/app.h) */
+static const char *const ICON[NAVTAB_N] = { "tab_disc", "tab_home", "tab_lib", "tab_cal", "tab_dl" }; /* (NAV_DISC to NAV_DL, core/app.h) */
 static Tween ic, wd; static int known; /* how much of the icon, of the word */
 int navtab_tick(float dt) {
   const char *v = store_get("topBar", "words"); int icons = !strcmp(v, "icons"), both = !strcmp(v, "both"); float i = icons || both, w = !icons;
