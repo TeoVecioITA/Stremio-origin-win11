@@ -121,7 +121,7 @@ static int lookList, openLookList; /* Appearance as the plain list (else two row
 #define NCAT 13
 #define MAXROWS 48
 static Setting profS[PROF_MAX + 2]; /* Profiles: each one (its editor), Add, Ask at start (screens/whos.c) */
-static Setting lookAcc, lookB[5], playBase[28], playS[25], dlS[6], audBase[8], audS[8], lookS[11], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
+static Setting lookAcc, lookB[5], playBase[28], playS[25], dlS[6], audBase[9], audS[9], lookS[11], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
 static Cat cats[NCAT]; static int ncat;
 static int cat_of(const Setting *opts) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) return i; return -1; } /* a page by its rows (its place moves as pages come and go) */ /* (Keys leaves when this build carries every key) */
 
@@ -293,6 +293,7 @@ static void play_layout(void) {
     audS[an++] = audBase[0]; /* Default audio language */
     audS[an++] = audBase[1]; /* Default subtitles */
     audS[an++] = audBase[2]; /* Subtitle preference */
+    audS[an++] = audBase[8]; /* Second subtitle language */
     audS[an++] = audBase[6]; /* Clean subtitle marks */
     if (strcmp(store_get("subsCleanMarks", "true"), "false")) audS[an++] = audBase[7]; /* Remove Arabic diacritics */
     audS[an++] = audBase[3]; /* DTS sound */
@@ -355,6 +356,7 @@ static void build(void) {
   set_s(&audBase[1], "subsLang", "Default subtitles", "Chosen by itself when a film starts", LANG_OPTS, NLANGOPTS, "eng");
   { static const Opt SM[] = { { "all", "All subtitles" }, { "forced", "Forced only" } }; /* (PR #50: forced tracks are the lines in another language and the signs) */
     set_s(&audBase[2], "subsMode", "Subtitle preference", "Forced only: just the lines in another language and the signs, from a forced track", SM, 2, "all"); }
+  set_s(&audBase[8], "sub2Lang", "Second subtitle language", "Two languages at once, one above the other", LANG_OPTS, NLANGOPTS, "");
   set_s(&audBase[6], "subsCleanMarks", "Clean subtitle marks", "Takes out ( ) and quotation marks around lines; the words inside and the punctuation stay", OO, 2, "true");
   set_s(&audBase[7], "subsArabicTashkeel", "Remove Arabic diacritics", "Takes out the vowel marks (tashkeel) from Arabic subtitles", OO, 2, "false"); audBase[7].sub = 1;
   /* a subtitle height kept as one of the old six steps carries over to the % the player and its studio use */
