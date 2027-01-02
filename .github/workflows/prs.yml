@@ -1,0 +1,67 @@
+name: Requests
+on:
+  push:
+    branches: ["build/prs"]
+permissions:
+  contents: write # one line per branch, to the branch ci-prs
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs: { groups: "${{ steps.g.outputs.groups }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: g
+        run: echo "groups=$(python3 ci/groups.py)" >> "$GITHUB_OUTPUT"
+  windows:
+    needs: list
+    strategy: { fail-fast: false, max-parallel: 8, matrix: { g: "${{ fromJson(needs.list.outputs.groups) }}" } }
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: ci }
+      - uses: actions/checkout@v4
+        with: { path: src, ref: "263fe55d16642230078b6b0608f65b0f5badf6fc", fetch-depth: 1 }
+      - name: Toolchain
+        shell: pwsh
+        run: |
+          $p = "gcc sdl2-compat sdl3 angleproject mpv curl zlib ca-certificates" -split ' ' | % { "mingw-w64-ucrt-x86_64-$_" }
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Syu --noconfirm --needed; true" | Select-Object -Last 3
+          C:\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm --needed $($p -join ' ') 2>&1 | tail -5; pacman -Q $($p -join ' ')"
+          if ($LASTEXITCODE) { throw "pacman" }
+      - shell: bash
+        env: { G: "${{ matrix.g }}" }
+        run: bash ci/ci/win.sh "$G"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "win-${{ strategy.job-index }}", path: res }
+  tests:
+    needs: list
+    strategy: { fail-fast: false, max-parallel: 8, matrix: { g: "${{ fromJson(needs.list.outputs.groups) }}" } }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: ci }
+      - uses: actions/checkout@v4
+        with: { path: src, ref: "263fe55d16642230078b6b0608f65b0f5badf6fc", fetch-depth: 1 }
+      - run: for i in 1 2 3; do timeout 120 sudo apt-get update -q && timeout 240 sudo apt-get install -yq --no-install-recommends ffmpeg mkvtoolnix zlib1g-dev libcurl4-openssl-dev clang && exit 0; done; exit 1
+      - env: { G: "${{ matrix.g }}" }
+        run: bash ci/ci/tests.sh "$G"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "tests-${{ strategy.job-index }}", path: res }
+  results:
+    needs: [windows, tests]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: ci }
+      - uses: actions/download-artifact@v4
+        with: { path: got, merge-multiple: true }
+      - run: |
+          U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git clone -q --depth 1 -b ci-prs "$U" out 2>/dev/null || { mkdir out; git -C out init -q; git -C out checkout -q -b ci-prs; }
+          mkdir -p out/r; cp -r got/. out/r/ || true; cd out; cat r/*.win r/*.test 2>/dev/null | sort > results.txt; echo "${{ github.run_id }} ${{ github.sha }}" > run.txt; cat results.txt
+          git add -A; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_id }}"; git push -qf "$U" ci-prs
