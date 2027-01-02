@@ -751,7 +751,7 @@ static void ep_hint(float x, float y, int rtl) {
   gfx_clip_push(bx, by, w, h);
   if (m < 0.999f) { gfx_opacity_push(1 - m); float bob = 3.5f * sinf((float)(t * 6.2832 / 1.4)); icon_draw("k_down", bx + 14, by + h / 2 - 11 + bob, 22, WHITE_A(255)); /* the arrow: a soft bob downwards, 1.4 s */
     text_draw(tx[0], bx + 15 + 30, by + 7, 22, 600, WHITE_A(245), 0.2f, 0, ALIGN_LEFT); gfx_opacity_pop(); }
-  if (m > 0.001f) { gfx_opacity_push(m); float pr = 0.92f + 0.08f * (0.5f + 0.5f * cosf((float)(t * 6.2832 / 1.2))); gfx_scale_push(pr, pr, bx + 25, by + h / 2); icon_draw("k_ok", bx + 14, by + h / 2 - 11, 22, WHITE_A(255)); gfx_scale_pop(); /* OK: a slow press */
+  if (m > 0.001f) { gfx_opacity_push(m); float pr = 0.92f + 0.08f * (0.5f + 0.5f * cosf((float)(t * 6.2832 / 1.2))); gfx_scale_push(pr, pr, bx + 25, by + h / 2); icon_draw(IC_OK, bx + 14, by + h / 2 - 11, 22, WHITE_A(255)); gfx_scale_pop(); /* OK: a slow press */
     text_draw(tx[1], bx + 15 + 30, by + 7, 22, 600, WHITE_A(245), 0.2f, 0, ALIGN_LEFT); gfx_opacity_pop(); }
   gfx_clip_pop();
   gfx_opacity_pop();

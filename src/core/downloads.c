@@ -432,10 +432,10 @@ void dl_reveal_file(int i) {
     wchar_t wp[700] = {0};
     MultiByteToWideChar(CP_UTF8, 0, parent, -1, wp, 700);
     ShellExecuteW(NULL, L"explore", wp, NULL, NULL, SW_SHOWNORMAL);
-    toast("File not found \xe2\x80\x94 opened its saved folder", 2800, NULL);
+    toast(T("File not found \xe2\x80\x94 opened its saved folder"), 2800, NULL);
     return;
   }
-  toast("Downloaded file not found on disk", 2800, NULL);
+  toast(T("Downloaded file not found on disk"), 2800, NULL);
 #endif
   dl_open_folder();
 }
@@ -1227,11 +1227,11 @@ int dl_add_stream(const Item *it, const char *vid, const char *ep, const Stream 
   load();
   if (!it || !s) return 0;
   if (is_local_torrent_proxy(s->url)) {
-    toast("Torrent stream \xe2\x80\x94 open Sources and long-press to copy its magnet link", 4000, NULL);
+    toast(T("Torrent stream \xe2\x80\x94 open Sources and long-press to copy its magnet link"), 4000, NULL);
     return 0;
   }
   if (dl_is_hls(s) && !prism_eng()) {
-    toast("This stream doesn't support downloading (HLS) \xe2\x80\x94 please choose another source", 4000, NULL);
+    toast(T("This stream doesn't support downloading (HLS) \xe2\x80\x94 please choose another source"), 4000, NULL);
     return 0;
   }
   if (dl_is_torrent(s)) {
@@ -1243,7 +1243,7 @@ int dl_add_stream(const Item *it, const char *vid, const char *ep, const Stream 
       return 0;
     }
   } else if (strncmp(s->url, "http", 4) != 0) {
-    toast("This stream can't be downloaded", 2600, NULL);
+    toast(T("This stream can't be downloaded"), 2600, NULL);
     return 0;
   }
   const char *v = (vid && *vid) ? vid : it->id;
@@ -1271,7 +1271,7 @@ int dl_add_stream(const Item *it, const char *vid, const char *ep, const Stream 
   }
 
   if (i < 0) {
-    if (nd >= MAXD) { toast("Too many downloads: remove some first", 2200, NULL); return 0; }
+    if (nd >= MAXD) { toast(T("Too many downloads: remove some first"), 2200, NULL); return 0; }
     i = nd++;
   } else if (D[i].gid[0] && prism_eng()) prism_eng()->remove(D[i].gid, 1); /* (waiting, paused or failed: its task and its part of the file go, the one chosen now takes its place) */
   Dl *d = &D[i];
@@ -1371,7 +1371,7 @@ void dl_download_auto(const Item *it, const char *vid, const char *ep) {
     }
   }
   if (i < 0) {
-    if (nd >= MAXD) { toast("Too many downloads: remove some first", 2200, NULL); return; }
+    if (nd >= MAXD) { toast(T("Too many downloads: remove some first"), 2200, NULL); return; }
     i = nd++;
   }
 
@@ -1388,7 +1388,7 @@ void dl_download_auto(const Item *it, const char *vid, const char *ep) {
   d->state = DL_CHOOSING;
   q_push(i);
   save();
-  toast("Finding stream to download…", 2000, NULL);
+  toast(T("Finding stream to download…"), 2000, NULL);
   q_next();
 }
 
@@ -1544,13 +1544,13 @@ void dl_play(int i) {
     snprintf(st.title, sizeof st.title, "%s", d->ep[0] ? d->ep : d->name);
     snprintf(st.addon, sizeof st.addon, "%s", "On this PC");
     fprintf(stderr, "[dl] playing local file: %s\n", resolved);
-    toast("Playing from disk", 1800, NULL);
+    toast(T("Playing from disk"), 1800, NULL);
     app_play(&st, d->type, d->id, d->vid, 0);
     return;
   }
   if (d->state == DL_DONE) {
     /* Never silently stream online when user clicks Play on a finished download */
-    toast("Downloaded file not found \xe2\x80\x94 check its folder", 3000, NULL);
+    toast(T("Downloaded file not found \xe2\x80\x94 check its folder"), 3000, NULL);
     return;
   }
   if (d->url[0]) {
