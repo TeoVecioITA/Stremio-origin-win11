@@ -7,6 +7,7 @@
 #include "core/live.h"
 #include "core/store.h"
 #include "core/homeslots.h"
+#include "core/kids.h"
 #include "ui/livewall.h"
 #include "screens/livepeek.h"
 #include "screens/saver.h"
@@ -65,7 +66,7 @@ typedef struct { char title[96]; ItemList items; int col, wide, lcat, label, hid
   Item *gone; short goneIdx[8]; int ngone, opening; double goneAt, openAt; float goneOff; /* cards just taken out: fading and shrinking where they stood (the row's scroll then) as the rest glide into their places; opening: a row just come, growing in */
   CardPrep *cp; unsigned char *cpSt; int ncp; unsigned cpGen, cpLg; int pf[3][2]; unsigned char pfWait[3];
   /* a catalog that pages: where its next page starts (the items its addon sent so far), one page asked at a time */
-  CatalogDef def; int hasDef, skipAt, skipAlt, more, paging, dry; /* dry: pages in a row with nothing to show (watched) */ double pageAt; int retries; double retryAt;
+  CatalogDef def; int hasDef, skipAt, skipAlt, more, paging, dry; /* dry: pages in a row with nothing to show (watched or a Kids profile) */ double pageAt; int retries; double retryAt;
   unsigned char shape, answered, cpLand, home, ukSet, dim; Tween uk, fc; } Row; /* (dim: hidden by the person, made and shown dimmed only while Arrange rows is open) */ /* shape: a layout's own (SH_*); answered: its catalog has answered; cpLand: its cards prepared with landscape art; home: one of Home's rows (its layout applies); uk: Unfold's opening (0 compact, 1 the stage); fc: the column its unit is at, as drawn (gliding from card to card) */ /* skipAlt: the offset to try instead when the first next page brought nothing new (an addon that pages only by its page size) */
 #define NFEAT 12 /* (For you's picks, or the trending titles when there are none yet) */
 /* what the hero shows: put in while it is invisible, all together */
@@ -377,7 +378,7 @@ static void disc_more(Board *b) { if (b->kind != 1 || !DS.more || DS.paging || a
   if (DS.nm == 1) { DS.paging = 1; sb_catalog_page(&DS.m[0], DS.mSkip[0], on_disc_page1, DUD(0)); return; }
   int asked = 0; for (int i = 0; i < DS.nm; i++) if (DS.mMore[i] && DS.used[i] >= DS.part[i].n - grid_n()) { DS.mWait[i] = 1; asked = 1; sb_catalog_page(&DS.m[i], DS.mSkip[i], on_disc_page, DUD(i)); } /* (the members running low) */
   DS.paging = asked; }
-/* hardly a line to show (what is watched left out): its next pages by themselves */
+/* hardly a line to show (what is watched or not for Kids left out): its next pages by themselves */
 static void disc_fill(void) { Board *b = &boards[1]; int f = 0; while (f < b->n && !b->rows[f].filt) f++; if (f >= b->n || !DS.more || DS.paging || DS.all.n >= 2 * grid_n() || DS.fill >= 6) return; DS.fill++; disc_more(b); }
 /* a title watched, or "Not for me", while Discover stands: out of its listing (it is not asked again for it) */
 void board_rehide(void) {
@@ -555,7 +556,7 @@ static void fy_refresh(Board *b) { /* new picks or another moment: the line's ti
   int n = b->nfeat, at = -1, diff = n != was; for (int i = 0; i < n; i++) { if (was && !strcmp(b->feat[i].id, old[wi])) at = i; if (i < was && strcmp(b->feat[i].id, old[i])) diff = 1; }
   b->featIdx = at >= 0 ? at : wi < n ? wi : n - 1; fy_snap(b); if (diff) fy_in(1); if (cur() == b) hero_soon(b, 0); }
 static void fy_sim_cb(ItemList *l, void *ud) { /* More like this answered: a step on the trail (nothing found: it stays as it is) */
-  Board *b = &boards[1]; (void)ud; FY.pend = 0; if (!l) { app_card_shake(); return; }
+  Board *b = &boards[1]; (void)ud; FY.pend = 0; if (!l) { app_card_shake(); return; } kids_filter_list(l); /* (a Kids profile: only what is for children) */
   int any = 0; for (int i = 0; i < l->n; i++) if (l->items[i].id[0]) { any = 1; break; }
   if (!any || FY.trail >= FY_TRAIL) { itemlist_free(l); if (!any) app_card_shake(); return; }
   int t = FY.trail; memcpy(FY.saved[t], b->feat, sizeof(Item) * (size_t)b->nfeat); FY.nsaved[t] = b->nfeat; FY.idxSaved[t] = b->featIdx; FY.trail++;

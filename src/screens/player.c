@@ -51,6 +51,7 @@
 #include "ui/glass.h"
 #include "core/rating.h"
 #include "core/yearlog.h"
+#include "core/kids.h"
 #include "core/hproxy.h"
 #include "core/crashrep.h"
 #include "core/mp4chap.h"
@@ -207,6 +208,7 @@ static struct {
 static MkvSession *mkv;            /* the subtitle reader of the stream playing (outside P: P starts over per source) */
 static unsigned p2pTok;
 static void close_player(int goNext, int goSim);
+static void kids_check(void);
 static int closeColl; static Item closeCollIt; /* closing for the next film of a collection: its page */
 static int closeWho; static Item closeWhoIt; /* closing for someone of its cast: what else they were in */
 static void show_osd(int keepFocus);
@@ -2675,6 +2677,7 @@ static void prepare(const char *vid, double startAt, int keepSubs) {
   char v[SB_VID]; snprintf(v, sizeof v, "%s", vid && *vid ? vid : id);
   sync_stop(0); memset(&P, 0, sizeof P); sub_reset(); P.subReq = subReq; P.adxReq = adxReq; P.open = 1; P.openedAt = now_(); P.seekT = -1; P.curAud = -1; snprintf(P.curSub, sizeof P.curSub, "off");
   snprintf(P.type, sizeof P.type, "%s", type); snprintf(P.id, sizeof P.id, "%s", id); snprintf(P.vid, sizeof P.vid, "%s", v); if (aud_original_mode()) (void)tmdb_orig_lang(P.id); /* (Original audio: its language on its way while the film loads) */ snprintf(P.name, sizeof P.name, "%s", name); snprintf(P.poster, sizeof P.poster, "%s", poster); snprintf(P.bg, sizeof P.bg, "%s", bg); snprintf(P.logo, sizeof P.logo, "%s", logo);
+  kids_check(); /* (a Kids profile: the title's age asked before it plays) */
   P.meta = meta; P.ext = keep; P.nExt = nkeep; P.adx = keepA; P.nAdx = nkeepA; P.startAt = startAt; if (strcmp(SHF.id, P.id)) { snprintf(SHF.id, sizeof SHF.id, "%s", P.id); SHF.s = 0; } aspect_load(); set_status(""); if (!again) plRate = 1; video_set_rate(again ? plRate : 1); /* (the speed: kept for the next episode, 1x for a new title) */
   if (!strcmp(P.type, "series")) { const char *c = strrchr(P.vid, ':'); if (c && c > P.vid) { const char *q = c - 1; while (q > P.vid && *q != ':') q--; if (*q == ':') { P.season = atoi(q + 1); P.episode = atoi(c + 1); } } } /* known from the id, the metadata or not */
   memset(&P.pg.g, 0, sizeof P.pg.g); P.pg.age = 0; P.pg.certAge = -1; P.pg.guideIn = P.pg.certIn = 0; P.pg.asked = 0; P.pg.sess++; P.pg.at = P.pg.askAt = 0; mo_set(&P.pgA, 0); mo_set(&P.pgY, -10);
@@ -3201,11 +3204,23 @@ static void time_tick(void) {
   double now = now_(), dt = now - WT.last; WT.last = now; if (!P.open || P.closing || P.isTrailer || no_lib()) { time_keep(); return; }
   if (strcmp(WT.id, P.id)) { time_keep(); snprintf(WT.type, sizeof WT.type, "%s", P.type); snprintf(WT.id, sizeof WT.id, "%s", P.id); } if (!WT.name[0] || strcmp(WT.name, P.name)) snprintf(WT.name, sizeof WT.name, "%s", P.name);
   if (P.live && !paused() && video_state() == VID_PLAYING && dt > 0 && dt < 2) { WT.s += dt; if (WT.s >= 30) time_keep(); } }
+/* a Kids profile (core/kids.h): the title's age, from the same two sources as the viewer notice, asked as a stream
+   starts, and one age out of the two once both have answered. Older than KIDS_MAX_AGE stops the film (on the next frame:
+   a known answer comes at once, before the player is up); neither known lets it play (the lists have chosen already). A
+   trailer is never asked */
+static unsigned kidsSess; static int kidsBlock, kidsAge, kidsR, kidsG; /* -2 not answered yet */
+static void kids_answer(void) { if (kidsR == -2 || kidsG == -2) return; int age = kids_age_of(kidsR, kidsG); if (kids_age_ok(age)) return; fprintf(stderr, "[kids] age %d: stopped on a Kids profile\n", age); kidsBlock = 1; kidsAge = age; }
+static void kids_on_pg(const ParGuide *g, void *ud) { if ((unsigned)(uintptr_t)ud != kidsSess) return; kidsG = kids_age_of_guide(g); kids_answer(); }
+static void kids_on_age(const Rating *r, void *ud) { if ((unsigned)(uintptr_t)ud != kidsSess) return; kidsR = r ? rating_age(r) : -1; kids_answer(); }
+static void kids_check(void) { kidsSess++; kidsBlock = 0; kidsR = kidsG = -2; if (!kids_on() || !strcmp(P.type, "other") || strncmp(P.id, "tt", 2)) return;
+  parental_get(P.id, kids_on_pg, (void *)(uintptr_t)kidsSess); rating_get(P.type, P.id, kids_on_age, (void *)(uintptr_t)kidsSess); }
+static void kids_tick(void) { if (!kidsBlock || !P.open || P.closing) return; kidsBlock = 0; kidsSess++; video_pause(); close_player(0, 0);
+  char a[8]; snprintf(a, sizeof a, "%d", kidsAge); toast(T1("Not for a Kids profile: {age}+", "age", a), 3500, NULL); }
 void player_tick(float dt) {
 #ifdef SB_WIN
   if (P.open && !P.closing && mkv) { extern void video_win_dv_compat(int id); video_win_dv_compat(mkv_dovi_compat(mkv)); } /* (Profile 8.4 by its name) */
 #endif
-  speed_tick(); taste_watch_tick(dt); time_tick(); zoom_tick(); tl_tick(); still_run(dt); /* (never away from here while it closes: close_step, below, is what lets the film go, and the hub and the phone need this with no film too) */
+  speed_tick(); taste_watch_tick(dt); time_tick(); kids_tick(); zoom_tick(); tl_tick(); still_run(dt); /* (never away from here while it closes: close_step, below, is what lets the film go, and the hub and the phone need this with no film too) */
   recap_run(dt); slow_cards(dt); findcard_run(dt); linecard_run(dt); cast_run(dt);
   if (P.open && !P.closing && P.live) said_run();
   if (awayHold && (!P.open || P.closing)) awayHold = 0;
