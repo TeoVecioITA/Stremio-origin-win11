@@ -42,7 +42,7 @@ const char *store_data_dir(void) { return dir; }
 /* a person's keys (see core/profiles.h): read and written in the person's own tree while an extra profile is in use */
 static const char *const PERSON[] = { "seekStep", "bingeWatch", "enableNextVideo", "nextCard", "showChapters", "seekPreviews", "seekPreviewsWait", "skipIntro", "stillAsk", "recapAfter", "resumeBack", "sub2Lang", "slowSource", "srcLang", "srcRes", "srcGb", "hideWatched", "randSeen", "skipFiller",
   "aspectMode", "bgTrailer", "bgTrailerVol", "trailerPlace", "trailerLang1", "trailerLang2", "trailerLang3", "subsLang", "subsMode", "subtitleSize", "subsFont", "subsFontAr", "subsColor", "subsOutlineColor", "subsBgStyle",
-  "subsBright", "subsPosPct", "subsPosition", "subsAssStyle", "defaultAudioTrack", "enableDefaultAudioTrack", "uiSound", "accent", "topBar", "clockFormat", "spoilers",
+  "subsBright", "subsPosPct", "subsPosition", "subsAssStyle", "defaultAudioTrack", "enableDefaultAudioTrack", "uiSound", "accent", "topBar", "platTiles", "clockFormat", "spoilers",
   "ssDelay", "uiLang", "tmdbTitles", "tmdbPosters", "libSort", "homeLayout", "homeScale", "homeStyle", "traktScrobble", "traktMarks", "traktCw", "traktRows",
   "lib", "recentSearch", "again", "yearLog", "watchFor", "myLists", "myListsSeq", "tonight", "streams", "notifs", "cwHide", "upHide", "visit", "newHide", "twHide", "twPbDrop", "livePins", "liveRecent", "showPrefs", "wlDay", "prevReadySeen",
   "tasteMarks", "tasteStarts", "tasteQuiet", "tasteLast", "tasteRest", "tasteFall", "tasteCalls", "tasteListed", "tasteMoods", "tasteOffered", NULL }; /* (Taste: core/taste.h) */
