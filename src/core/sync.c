@@ -1,6 +1,7 @@
 #include "core/notify.h"
 #include "core/hidewatched.h"
 #include "core/watchfor.h"
+#include "core/newsince.h"
 #include <time.h>
 #include "core/away.h"
 #include "core/sync.h"
@@ -48,7 +49,7 @@ static void on_notify(void) { board_invalidate(); if (!rebuildWanted) { rebuildW
 static void on_hidden(void) { extern void board_rehide(void); board_rehide(); on_notify(); } /* series seen to the end found out: out of Discover too */
 void sync_tick(void) {
   double now = app_now();
-  notify_tick(on_notify); player_limit_tick(); if (libBoot && !player_open()) hide_tick(now, on_hidden);
+  notify_tick(on_notify); player_limit_tick(); if (libBoot && !player_open()) { hide_tick(now, on_hidden); since_tick(on_notify); }
   if (libBoot && addonBoot) watchfor_tick((double)time(NULL), now - bootAt > 20 && app_idle() > 15 && !player_open() && !waitcard_busy(), on_notify, waitcard_ask);
   waitcard_tick();
   if (!libBoot && now - bootAt >= 0.7) { libBoot = 1; sb_pull_library(on_lib, NULL); }

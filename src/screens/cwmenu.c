@@ -4,6 +4,7 @@
 #include "core/traktwatch.h"
 #include "screens/livehub.h"
 #include "core/notify.h"
+#include "core/newsince.h"
 #include "screens/board.h"
 #include "screens/homeedit.h"
 #include "ui/sound.h"
@@ -157,7 +158,7 @@ static void act(int a) {
     case A_WAIT: { int r = watchfor_toggle(&it); sound_play(SND_TOGGLE); cw_close(); toast(r > 0 ? T("You will find it on Home when there is a good source. The app looks now and then, while it is open") : r ? T("Too many films waited for") : T("No longer waited for"), r > 0 ? 6000 : 2600, NULL); app_refresh_boards(); break; }
     case A_LIST: cw_close(); listcard_open(&it); break;
     case A_NIGHT: cw_close(); nightcard_open(&it); break;
-    case A_DISMISS: sound_play(SND_TOGGLE); cw_close(); if (it.cw) { notify_cw_dismiss(&it); tw_play_drop(it.id); } else notify_up_dismiss(&it); /* (Trakt's pause of it: deleted there too) */ app_refresh_boards(); break; /* (the card fades where it stood, the rest glide over) */
+    case A_DISMISS: sound_play(SND_TOGGLE); cw_close(); if (it.cw) { notify_cw_dismiss(&it); tw_play_drop(it.id); } else if (it.newEp) since_dismiss(&it); else notify_up_dismiss(&it); /* (Trakt's pause of it: deleted there too) */ app_refresh_boards(); break; /* (the card fades where it stood, the rest glide over) */
     case A_PIN: { int on = !live_pinned(it.id); sound_play(SND_TOGGLE); live_pin(&it, on); fx_start(on ? 1 : 2, on ? "star" : "minus", T(on ? "Added to favorites" : "Removed from favorites")); cw_close(); board_invalidate(); board_rebuild(); break; }
     case A_FORGET: sound_play(SND_TOGGLE); live_forget(it.id); fx_start(2, "minus", T("Removed from Live now")); cw_close(); board_invalidate(); board_rebuild(); break;
     case A_CHSTREAMS: { cw_close(); DetailParams p; memset(&p, 0, sizeof p); p.it = it; snprintf(p.it.videoId, sizeof p.it.videoId, "%s", it.id); p.openStreams = 1; app_go(SCR_DETAIL, &p, 0); break; } /* every stream, to pick one */
