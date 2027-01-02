@@ -14,7 +14,7 @@ def sources(path):
     ep = re.search(r"tt\d+(?:%3A|:)(\d+)(?:%3A|:)(\d+)", path); n = f"Example.Show.S{int(ep[1]):02}E{int(ep[2]):02}" if ep else "Big.Buck.Bunny.2008"
     L = [("2160p", f"{n}.2160p.UHD.BluRay.x265.HDR.ENG.ITA-AAA", 38), ("2160p", f"{n}.2160p.WEB-DL.H265.DV.ENG-BBB", 21), ("1080p", f"{n}.1080p.BluRay.x264.ENG.ITA-CCC", 11), ("1080p", f"{n}.1080p.WEB-DL.x264.ENG-DDD", 5),
          ("720p", f"{n}.720p.WEB.x264.ENG-EEE", 2), ("1080p", f"{n}.1080p.HDCAM.x264-FFF", 3)]
-    return {"streams": [{"name": "Example\n" + q, "title": f"{t}\n\U0001F4BE {g} GB", "url": f"{B}/film.mkv?{i}", "behaviorHints": {"filename": t + ".mkv", "videoSize": g * gb, "bingeGroup": "example-" + q}} for i, (q, t, g) in enumerate(L)]}
+    return {"streams": [{"name": "Example\n" + q, "title": f"{t}\n\U0001F4BE {g} GB", "url": f"{B}/{'film' if ep or 'tt1254207' not in path else 'styled'}.mkv?{i}", "behaviorHints": {"filename": t + ".mkv", "videoSize": g * gb, "bingeGroup": "example-" + q}} for i, (q, t, g) in enumerate(L)]}
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def log_message(self, *a): pass

@@ -1,7 +1,7 @@
 name: Screenshots
-on: { push: { branches: [shots] } }
+on: { push: { branches: [shots-prs] } }
 permissions: { contents: write, actions: read }
-concurrency: { group: shots, cancel-in-progress: true }
+concurrency: { group: shots-prs, cancel-in-progress: true }
 jobs:
   films:
     runs-on: ubuntu-24.04
@@ -14,14 +14,14 @@ jobs:
       - { uses: actions/upload-artifact@v4, with: { name: films, path: f, retention-days: 1, compression-level: 0 } }
   shots:
     needs: films
-    strategy: { fail-fast: false, matrix: { group: [limit] } }
+    strategy: { fail-fast: false, matrix: { group: [film, pages, window, hdr] } }
     runs-on: windows-latest
     timeout-minutes: 30
-    env: { GH_TOKEN: "${{ github.token }}" }
+    env: { GH_TOKEN: "${{ github.token }}", PUSH: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
     steps:
       - uses: actions/checkout@v4
       - { uses: actions/download-artifact@v4, with: { name: films, path: f } }
-      - { shell: pwsh, run: "gh release download v2.2.2-fork.1 -p '*.zip' -O app.zip; Expand-Archive app.zip app; if ('${{ matrix.group }}' -eq 'limit') { Remove-Item app -Recurse -Force; gh run download 53207143846 -n StremioOrigin-Windows-x64 -D app }; Get-ChildItem app | Select-Object -First 8 Name; if (!(Test-Path app/stremioorigin.exe)) { Move-Item app old; Move-Item (Get-ChildItem old -Recurse -Filter stremioorigin.exe)[0].DirectoryName app }; pwsh kit/run.ps1 ${{ matrix.group }}" }
+      - { shell: pwsh, run: "gh run download 53207143846 -n StremioOrigin-Windows-x64 -D app; Get-ChildItem app | Select-Object -First 8 Name; if (!(Test-Path app/stremioorigin.exe)) { Move-Item app old; Move-Item (Get-ChildItem old -Recurse -Filter stremioorigin.exe)[0].DirectoryName app }; pwsh kit/run.ps1 ${{ matrix.group }}" }
       - { if: always(), uses: actions/upload-artifact@v4, with: { name: "out-${{ matrix.group }}", path: out, retention-days: 3 } }
   together:
     needs: shots
@@ -30,6 +30,6 @@ jobs:
     steps:
       - { uses: actions/download-artifact@v4, with: { pattern: "out-*", merge-multiple: true, path: out } }
       - run: |
-          cd out; cat list-*.txt; git init -q; git checkout -q -b shots-out; git add -A
+          cd out; cat list-*.txt; git init -q; git checkout -q -b shots-prs-out; git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "shots of ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots-out
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots-prs-out
