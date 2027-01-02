@@ -65,6 +65,9 @@ static int wnBtn; /* About: What's new, beside the update pill, has the focus (U
 static Tween supK; static int supWant; /* the support row: which code shows (0 the coffee, 1 GitHub); OK turns it over */
 #include "ui/img.h"
 #include "core/usb.h"
+#ifdef SB_WIN
+#include "platform/win/discord_win.h"
+#endif
 
 typedef struct { const char *v, *lb; } Opt;
 typedef struct { char k[160]; char lb[96], ds[200]; const Opt *opts; int nopts; const char *d; int action, info, raw, off, sub, danger; Opt dyn[40]; char dynS[40][64]; } Setting; /* off: greyed, not selectable; danger: an ending (Disconnect), as Log out: under a line, in its red, with its mark */
@@ -125,7 +128,11 @@ int settings_player_choices(const char *k, const char **v, const char **lb, int 
   for (size_t i = 0; i < sizeof PL / sizeof PL[0]; i++) if (!strcmp(PL[i].k, k)) { int n = PL[i].n < max ? PL[i].n : max; for (int j = 0; j < n; j++) { if (v) v[j] = PL[i].o[j].v; if (lb) lb[j] = PL[i].o[j].lb; } if (def) *def = PL[i].d; return n; }
   if (def) *def = ""; return 0; }
 static int lookList, openLookList; /* Appearance as the plain list (else two rows: Home Studio, All options as a list) */
+#ifdef SB_WIN
+#define NCAT 15 /* (Discord's) */
+#else
 #define NCAT 14
+#endif
 #define MAXROWS 48
 static Setting profS[PROF_MAX + 5]; /* Profiles: each one (its editor), Add, Ask at start, on the account, its year, its copy (screens/whos.c) */
 static Setting lookAcc, lookB[7], playBase[34], playS[40], dlS[6], audBase[9], audS[9], lookS[14], langS[44], langOpt, keyS[5 + PROF_MAX], traktS[6], addonS[40], acctS[1], supS[10], trLang[3], trS[6];
@@ -224,6 +231,23 @@ static int trakt_opts(void) {
   /* (not connected, or signed out by Trakt: no rows; OK on Trakt pops the code) */
   return n;
 }
+#ifdef SB_WIN
+/* Discord: what friends see of what this profile watches (core/presence.h). One switch, off until it is turned on; the rest
+   under it while it is on. A Kids profile has none: it never shares */
+static Setting dcS[7];
+static int dc_opts(void) { int n = 0;
+  if (!discord_built()) return -1; /* (a build without an application id: no page) */
+  if (profiles_kids(profiles_active())) { set_s(&dcS[n], "discordKids", "Not on a Kids profile", "What a child watches is never shown on Discord", NULL, 0, ""); dcS[n++].info = 1; return n; }
+  set_s(&dcS[n++], "discordOn", "Show on Discord what you watch", "Your friends see it on your profile while it plays. Only for this profile", OO, 2, "false");
+  if (strcmp(store_get("discordOn", "false"), "true")) return n;
+  int t = !strcmp(store_get("discordTitle", "true"), "true");
+  set_s(&dcS[n], "discordTitle", "Show the title", "Off: friends only read “Watching something”", OO, 2, "true"); dcS[n++].sub = 1;
+  if (t) { set_s(&dcS[n], "discordPoster", "Show the poster", "", OO, 2, "true"); dcS[n++].sub = 1;
+    set_s(&dcS[n], "discordLink", "Button to its IMDb page", "", OO, 2, "true"); dcS[n++].sub = 1; }
+  set_s(&dcS[n], "discordPaused", "Also while paused", "", OO, 2, "true"); dcS[n++].sub = 1;
+  set_s(&dcS[n], "discordBrowse", "Also when nothing plays", "Friends read “Choosing something to watch”, never which titles you look at", OO, 2, "false"); dcS[n++].sub = 1;
+  return n; }
+#endif
 static void play_layout(void);
 static void trakt_relayout(void) { play_layout(); S.dirty = 1; }
 static void trakt_go(void); /* (Trakt's card: further down) */
@@ -430,6 +454,9 @@ static void build(void) {
     { "Account and system", "Profiles", "wn_people", "", NULL, profS, prof_opts(), 0 },
     { "Account and system", "Addons", "set_addon", "", NULL, addonS, na, 0 },
     { "Account and system", "Trakt", "set_trakt", "Track what you watch", "trakt", traktS, 1, 0 },
+#ifdef SB_WIN
+    { "Account and system", "Discord", "discord", "What your friends see", NULL, dcS, dc_opts(), 0 },
+#endif
     { "Account and system", "Keys", "set_keys", "Titles in your language, ratings and reviews", "keys", keyS, nk, 0 },
     { "Account and system", "About", "info", "Version, updates, logs and support", "about", supS, nab, 0 },
     { "", "Log out", "set_out", "", "acct", acctS, 0, 1 } }; /* (no row of its own: the category itself is the button, the page shows who is signed in) */
@@ -438,7 +465,7 @@ static void build(void) {
 #else
   int fullHome = home_edit_available() && !home_rows_only(); /* (Home Studio holds every Appearance setting: no Appearance page) */
 #endif
-  ncat = 0; for (int i = 0; i < NCAT; i++) if ((c[i].opts != keyS || nk) && (c[i].go != 2 || home_edit_available()) && (c[i].opts != lookS || !fullHome)) cats[ncat++] = c[i];
+  ncat = 0; for (int i = 0; i < NCAT; i++) if (c[i].n >= 0 && (c[i].opts != keyS || nk) && (c[i].go != 2 || home_edit_available()) && (c[i].opts != lookS || !fullHome)) cats[ncat++] = c[i];
   play_layout(); S.dirty = 1;
   best_caps_probe(caps_known, NULL); /* (the Dolby Vision row, once the TV has said) */
 }
@@ -494,6 +521,7 @@ int settings_apply_pref(const char *k, const char *v) {
     if (SCR == SCR_SET) { int c = S.cat, i = S.idx, z = S.zone; enter(NULL); S.cat = c; S.idx = lang_row(c, i); S.zone = z == 2 ? 1 : z; show_cat(c, 0); S.enterAt = app_now() - 10; } return 1; }
   store_set(k, v); S.dirty = 1;
 #ifdef SB_WIN
+  if (!strncmp(k, "discord", 7)) set_count(dcS, dc_opts());
   if (!strcmp(k, "winHwdec") || !strcmp(k, "winDvMode") || !strcmp(k, "winRenderMode") ||
       !strcmp(k, "winGpuApi") || !strcmp(k, "winDvElMit")) {
     extern void video_win_apply_pipeline(void);
@@ -532,6 +560,7 @@ static void set_val(Setting *o, const char *v, int dir) {
       int c = S.cat, i = S.idx, z = S.zone; enter(NULL); S.cat = c; S.idx = lang_row(c, i); S.zone = z == 2 ? 1 : z; show_cat(c, 0); S.enterAt = app_now() - 10; } return; } /* the same place, in the new language */
   store_set(o->k, v); S.dirty = 1;
 #ifdef SB_WIN
+  if (!strncmp(o->k, "discord", 7)) { set_count(dcS, dc_opts()); return; } /* (its rows come and go with the switch) */
   if (!strcmp(o->k, "winHwdec") || !strcmp(o->k, "winDvMode") || !strcmp(o->k, "winRenderMode") ||
       !strcmp(o->k, "winGpuApi") || !strcmp(o->k, "winDvElMit")) {
     extern void video_win_apply_pipeline(void);
@@ -578,7 +607,7 @@ static float right_w(const Setting *o, int focused) { /* what sits right of the 
 #define DS_PX 26     /* a setting's description: 26 px on 34 px lines, at most 3 lines */
 #define DS_LH 34.0f
 /* the words under a row: only About's rows and the best stream's (its connection measured) keep them */
-static int keep_ds(const Setting *o) { return (o >= supS && o < supS + sizeof supS / sizeof *supS) || !strcmp(o->k, "autoBest") || !strcmp(o->k, "imageQuality") || !strcmp(o->k, "__tserver") || !strcmp(o->k, "__homeEdit") || !strcmp(o->k, "__pstudio") || (!strncmp(o->k, "adOn_", 5) && !strcmp(store_get(o->k, "true"), "false")); } /* (Home Studio: its one line under it; an addon switched off: whose it is off for) */
+static int keep_ds(const Setting *o) { return (o >= supS && o < supS + sizeof supS / sizeof *supS) || !strcmp(o->k, "autoBest") || !strcmp(o->k, "imageQuality") || !strcmp(o->k, "__tserver") || !strcmp(o->k, "__homeEdit") || !strcmp(o->k, "__pstudio") || !strncmp(o->k, "discord", 7) || (!strncmp(o->k, "adOn_", 5) && !strcmp(store_get(o->k, "true"), "false")); } /* (Home Studio: its one line under it; an addon switched off: whose it is off for) */
 static int ds_lines(const Setting *o) { if (!o->ds[0] || !keep_ds(o)) return 0; int n = text_wrap_count(o->raw ? o->ds : T(o->ds), CLW - 48 - right_w(o, 0), 3, DS_PX, 400, 0); return n < 1 ? 1 : n; }
 static unsigned hash_s(const char *s, unsigned h) { while (*s) h = h * 31 + (unsigned char)*s++; return h; }
 /* what a row draws beside its words, measured once: again when the layout is redone, its value or the language
@@ -752,6 +781,9 @@ static void tick(float dt) {
   { extern int welcome_covers(void); int g = ncat ? cats[S.shown].go : 0; if (!welcome_covers()) { if (g != 1) pstudio_demo_free(); if (g != 2) homeedit_demo_free(); } } /* (a big picture only while its page shows; the guide over Settings may be drawing them) */
   ab_tick();
   { static unsigned ph; static char pa[12]; if (profiles_list_hash() != ph || strcmp(pa, profiles_active())) { ph = profiles_list_hash(); snprintf(pa, sizeof pa, "%s", profiles_active()); set_count(profS, prof_opts()); relang(); } } /* a profile made, renamed or gone */
+#ifdef SB_WIN
+  { static char da[12]; static int dk = -1; int k = profiles_kids(profiles_active()); if (k != dk || strcmp(da, profiles_active())) { dk = k; snprintf(da, sizeof da, "%s", profiles_active()); set_count(dcS, dc_opts()); S.dirty = 1; } } /* (another person's choice, or a Kids profile now) */
+#endif
   if (usb_serial() != usbSeen) { usb_row(); play_layout(); S.dirty = 1; } /* a drive came or went, or its switch moved */
   if (update_serial() != aboutSeen) { for (int i = 0; i < ncat; i++) if (cats[i].opts == supS) { cats[i].n = about_opts(); if (S.cat == i && S.idx >= cats[i].n) S.idx = cats[i].n - 1; } S.dirty = 1; } /* the update moved on: its rows follow */
   { int fr = (S.zone == 1 || S.zone == 2) && S.cat == S.shown && S.idx < cats[S.shown].n && S.idx < MAXROWS && pv_kind(&cats[S.shown].opts[S.idx]) ? S.idx : -1; if (fr != pvFocusRow) { pvFocusRow = fr; pvFocusAt = app_now(); if (fr >= 0) pvKindFocusAt[pv_kind(&cats[S.shown].opts[fr])] = pvFocusAt; } } /* (a preview row focused: its scene plays from here) */

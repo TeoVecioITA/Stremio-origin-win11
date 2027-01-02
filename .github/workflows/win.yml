@@ -46,7 +46,9 @@ jobs:
           echo "::notice title=account key::$f, ${#k} characters"
       - name: Build
         shell: bash
-        env: { SBX_G1: "${{ secrets.SBX_G1 }}" } # the key of the profiles kept on the account; without it they are not
+        env: # the key of the profiles kept on the account; the application Discord shows (a variable, not a secret). Without one, that function is off
+          SBX_G1: "${{ secrets.SBX_G1 }}"
+          DISCORD_APP_ID: "${{ vars.DISCORD_APP_ID }}"
         run: set -o pipefail; python win32/build.py 2>&1 | tee out/build.log
       - name: The program alone, at once, to the branch ci-exe
         if: matrix.part == 'pages'
@@ -92,7 +94,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist; rm -f build/win/installer_stub.exe
-          powershell -NoProfile -Command "robocopy build\win dist\StremioOrigin /E /XD obj tp downloads /XF objs.rsp sbkeys.h sbxk.h /NFL /NDL /NJH; if (\$LASTEXITCODE -lt 8) { exit 0 }"
+          powershell -NoProfile -Command "robocopy build\win dist\StremioOrigin /E /XD obj tp downloads /XF objs.rsp sbkeys.h sbxk.h discordid.h /NFL /NDL /NJH; if (\$LASTEXITCODE -lt 8) { exit 0 }"
           cp LICENSE CHANGELOG.md dist/StremioOrigin/
       - uses: actions/upload-artifact@v4
         if: matrix.part == 'pages'

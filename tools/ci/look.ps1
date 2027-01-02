@@ -35,6 +35,9 @@ Look 'limitcard' @(400, 430, 460, 490) @{ SB_SCRIPT = '300:dev limitcard,475:lef
 foreach ($ev in 'support', 'crash', 'waitmsg', 'limitcard', 'saver', 'news', 'stats') { Look "devhome-$ev" @(360, 560) @{ SB_SCRIPT = "300:dev $ev" } } # each of the panel's events, on Home
 Look 'search' @(700) @{ SB_OPEN = 'search:dune' }
 Look 'settings' @(500, 800) @{ SB_OPEN = 'settings:'; SB_SCRIPT = '520:down,540:down,560:down,580:right' }
+# Discord's page, its switch on (the rows under it) and off; the id is made up, and no Discord is here to hear it
+Look 'discord-on' @(500) @{ SB_OPEN = 'settings:Discord:discordOn=true'; SB_DISCORD_ID = '100000000000000000' }
+Look 'discord-off' @(500) @{ SB_OPEN = 'settings:Discord:discordOn=false'; SB_DISCORD_ID = '100000000000000000' }
 # long names, whole everywhere: the page, the clock's glass with the quick switch under it, Settings' cards, the editor
 $names = 'import json,os,sys; p,on=sys.argv[1:]; os.makedirs(os.path.dirname(p),exist_ok=True); d=json.load(open(p,encoding=~utf-8~)) if os.path.exists(p) else {}; was=d.pop(~profilesWas~,None); N=[(~main~,~Maria Grazia~),(~aaaaaaa1~,~Massimiliano~),(~aaaaaaa2~,~Leo~),(~aaaaaaa3~,~Mohammed Wilhelm~)]; new={~acct~:~~,~active~:~main~,~ctr~:9,~ask~:~false~,~list~:[{~id~:i,~name~:n,~face~:{~s~:k+4,~p~:k+12},~ord~:k,~r~:k+1,~by~:~look0000~} for k,(i,n) in enumerate(N)]}; d.update({~profilesWas~:d.get(~profiles~),~profiles~:new} if on==~1~ else ({~profiles~:was} if was else {})); on==~1~ or was or d.pop(~profiles~,None); json.dump(d,open(p,~w~,encoding=~utf-8~),ensure_ascii=False)'.Replace('~', "'")
 if (!$env:LOOK_ONLY -or $env:LOOK_ONLY -notmatch 'look: ' -or $env:LOOK_ONLY -match 'look: [a-z0-9 ]*names') {
