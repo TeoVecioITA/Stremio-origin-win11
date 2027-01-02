@@ -52,7 +52,7 @@ static void json(void) {
   const cJSON *b = at(j, "args.activity.buttons"); CHECK(cJSON_GetArraySize(b) == 1); IS(str(cJSON_GetArrayItem(b, 0), "url"), "https://www.imdb.com/title/tt1160419/"); IS(str(cJSON_GetArrayItem(b, 0), "label"), "View on IMDb"); cJSON_Delete(j); cJSON_free(s);
   s = presence_json(&a, 1, 8, 1); CHECK(!strstr(s, "status_display_type") && !strstr(s, "large_url") && strstr(s, "buttons")); cJSON_free(s);
   s = presence_json(NULL, 1, 9, 0); j = cJSON_Parse(s); CHECK(cJSON_IsNull(at(j, "args.activity"))); cJSON_Delete(j); cJSON_free(s);
-  PresWords w = W; w.page = "A button whose words go on for much too long"; static PresView v; memset(&v, 0, sizeof v); presence_next(&v, &n, &ON, &w, T0); CHECK(units(v.act.pageLb) == PRES_LABEL);
+  PresWords w = W; w.page = "The button whose words go on for much too long"; static PresView v; memset(&v, 0, sizeof v); presence_next(&v, &n, &ON, &w, T0); CHECK(units(v.act.pageLb) == PRES_LABEL);
   CHECK(presence_id_ok("12345678901234567") && presence_id_ok("12345678901234567890")); CHECK(!presence_id_ok("") && !presence_id_ok(NULL) && !presence_id_ok("1234567890123456") && !presence_id_ok("123456789012345678901") && !presence_id_ok("1234567890123456x")); }
 
 /* ---- the bar ---- */
