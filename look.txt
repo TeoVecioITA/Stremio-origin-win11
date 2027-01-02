@@ -1,0 +1,5 @@
+welcome: running after 11 s, pictures: 2
+home: running after 48 s, pictures: 2
+discord-on: running after 10 s, pictures: 1
+discord-off: running after 10 s, pictures: 1
+D:\a\Stremio-origin-win11\Stremio-origin-win11\look-data\StremioOrigin\state.json addons: Cinemeta, Prova

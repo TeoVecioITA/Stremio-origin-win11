@@ -1,0 +1,19 @@
+full: window 0,0 1024x768  page 1024x768 at 0,0  title bar False  resizable False  maximized False  minimized False
+framed: window 69,96 886x528  page 870x489 at 77,127  title bar True  resizable True  maximized False  minimized False
+what is at the top right, by 10 from the edge: 20 20 20 20 9 9 9 8 8 8 8 2 2 2 2 2 2 2
+a click where a button was (1829): window 69,96 886x528  page 870x489 at 77,127  title bar True  resizable True  maximized False  minimized False
+a click where a button was (1859): window 69,96 886x528  page 870x489 at 77,127  title bar True  resizable True  maximized False  minimized False
+a click where a button was (1889): window 69,96 886x528  page 870x489 at 77,127  title bar True  resizable True  maximized False  minimized False
+clicked: window 69,96 886x528  page 870x489 at 77,127  title bar True  resizable True  maximized False  minimized False
+maximized: window -8,-8 1040x736  page 1024x697 at 0,23  title bar True  resizable True  maximized True  minimized False
+full-again: window 0,0 1024x768  page 1024x768 at 0,0  title bar False  resizable False  maximized False  minimized False
+maximized-again: window -8,-8 1040x736  page 1024x697 at 0,23  title bar True  resizable True  maximized True  minimized False
+restored: window 69,96 886x528  page 870x489 at 77,127  title bar True  resizable True  maximized False  minimized False
+square: window 40,30 700x700  page 684x661 at 48,61  title bar True  resizable True  maximized False  minimized False
+the corner held: 17 (17 the corner)
+dragging: window 40,30 926x600  page 910x561 at 48,61  title bar True  resizable True  maximized False  minimized False
+dragging-back: window 40,30 746x520  page 730x481 at 48,61  title bar True  resizable True  maximized False  minimized False
+let-go: window 40,30 746x520  page 730x481 at 48,61  title bar True  resizable True  maximized False  minimized False
+minimized: window -32000,-32000 160x28  page 0x0 at -32000,-32000  title bar True  resizable True  maximized False  minimized True
+back: window 40,30 746x520  page 730x481 at 48,61  title bar True  resizable True  maximized False  minimized False
+the title bar's close: the app ended, code 0

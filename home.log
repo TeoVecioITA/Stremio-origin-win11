@@ -1,0 +1,99 @@
+[ctx] audio out ?, digital ?, passthrough ?
+[ctx] tv maxRes=? hdr=? dv=? dts=untested truehd=? av1=? | dv lessons: 8.1 in HLS ?, 5 in HLS ?, HEVC in HLS ? | dtsMode=auto dv7Convert=true
+[ctx] sink the TV's own configs: ?
+[ctx] picture the TV's own configs: ? · no film yet
+[start] 16378 MB of RAM, drawing size full
+[gpu] GL_VENDOR=Google Inc. (Microsoft) | GL_RENDERER=ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.33648) | GL_VERSION=OpenGL ES 3.0.0 (ANGLE 2.1.25748 git hash: 890b5d8fa298)
+[pace] panel 64 Hz, the app at 60
+[pace] display 60 Hz: steps 16.7 / 33.3 / 50.0 ms
+[start] Windows Desktop window 1280x720 drawable 1280x720
+[gfx] Google Inc. (Microsoft) | ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.33648) | OpenGL ES 3.0.0 (ANGLE 2.1.25748 git hash: 890b5d8fa298)
+[hdrpipe] loaded v0.1.0-rs (api 1)
+[hdrpipe] display 'HyperVMonitor': hdr_sup=0 hdr_on=0 wcg=0 bpc=8 sdr_white=80 nits
+[smtc] Windows Control Center / SMTC active
+[net] libcurl 8.24.0 (OpenSSL/4.1.1): one cache of TLS sessions and DNS for every thread
+[cache] 149782 MB free: the cache kept under 1000 MB
+[text] 258 flag pictures
+[cast] receiver: discovery on, control on, mac unknown
+[prev] the library can make previews
+[video] mpv_render_context_create ok
+[video] libmpv initialized (vo=libmpv api=angle hwdec=d3d11va-copy,dxva2-copy,auto-copy hdr_display=0)
+[board] Home made: 4 catalog rows (addons 811c9dc5)
+[loop] start, signed in: 0
+[ev] type=512 sc=0 sym=0 win=1
+[ev] type=512 sc=0 sym=0 win=12
+[ev] type=512 sc=0 sym=0 win=10
+[ev] type=512 sc=0 sym=0 win=3
+[winux] loaded Rust winux v1
+[dpi] monitor/DPI sync: win=984x641 draw=984x641 scale=0.51 dpi=96
+[dl] loaded Prism engine: prism-engine+torrent 1.4.4 (8 connections/file)
+[frame] pictures: 19 queued, 13 to upload
+[frame] 1 drawn, 0 fps, 0 MB of pictures, cpu 64.0 ms (pumps 75.0 tick 30.0 draw 34.0 flush 0.0 evict 0.0), swap 7.0 ms, 39 calls 303 quads
+[frame] pace 16.7 ms (fixed) | period avg 0.0 p50 0.0 p95 0.0 worst 0.0 | late 0 (longest run 0) | steps down 0 up 0 | 0 frames
+[frame] gl flushes 8.0 ms per frame; text: lines 5.0 ms, widths 2.0 ms, 2 rasterised, 9 shaped, 10 lookups (per frame over 1)
+[mem] app 129 MB (swap 115) · TV free 13230 MB · pictures 0 of 384 MB · textures 4 MB in 7 (kept for reuse 0 MB) · home
+[img] fetches 0 (new connections 0) · decoded from net 0, kept original 0, kept thumbnail 38 · failures skipped 0 · let go 0, asked again within 10 s 0 · on-screen wait p50 0 ms p95 0 ms (0)
+[ev] type=512 sc=0 sym=0 win=4
+[ev] type=512 sc=0 sym=0 win=5
+[ev] type=512 sc=0 sym=0 win=6
+[ev] type=512 sc=0 sym=0 win=3
+[meta] movie tt36408401: cinemeta answered its page in 97 ms
+[meta] movie tt1160419: cinemeta answered its page in 84 ms
+[meta] movie tt18270542: cinemeta answered its page in 98 ms
+[meta] movie tt38973703: cinemeta answered its page in 125 ms
+[frame] pictures: 0 queued, 0 to upload
+[frame] 10 drawn, 0 fps, 29 MB of pictures, cpu 15.3 ms (pumps 15.2 tick 1.4 draw 13.9 flush 0.0 evict 0.0), swap 0.3 ms, 38 calls 285 quads
+[frame] pace 16.7 ms (fixed) | period avg 55.3 p50 28.4 p95 266.3 worst 266.3 | late 5 (longest run 2) | steps down 0 up 0 | 9 frames
+[frame] gl flushes 1.7 ms per frame; text: lines 12.3 ms, widths 0.2 ms, 24 rasterised, 37 shaped, 162 lookups (per frame over 9)
+[start] ready in 901 ms
+[support] the card shows (start 2)
+[disc] * Popular (2 catalogs)
+[meta] series tt8962124: cinemeta answered its page in 82 ms
+[warm] Discover ready in 0.5 s
+[warm] Home ready in 0.0 s
+[warm] Library ready in 0.3 s
+[frame] pictures: 0 queued, 0 to upload
+[frame] 300 drawn, 64 fps, 36 MB of pictures, cpu 3.1 ms (pumps 0.1 tick 0.4 draw 2.6 flush 0.1 evict 0.0), swap 13.3 ms, 10 calls 253 quads
+[frame] pace 16.7 ms (fixed) | period avg 16.9 p50 15.9 p95 30.5 worst 111.2 | late 28 (longest run 2) | steps down 0 up 0 | 290 frames
+[frame] gl flushes 1.6 ms per frame; text: lines 0.5 ms, widths 0.0 ms, 27 rasterised, 60 shaped, 5267 lookups (per frame over 290)
+[sound] no device: No default audio device available
+[support] closed: not again
+[frame] pictures: 0 queued, 0 to upload
+[frame] 600 drawn, 61 fps, 36 MB of pictures, cpu 3.0 ms (pumps 0.0 tick 0.1 draw 2.8 flush 0.1 evict 0.0), swap 13.1 ms, 33 calls 214 quads
+[frame] pace 16.7 ms (fixed) | period avg 16.5 p50 15.9 p95 27.9 worst 103.7 | late 22 (longest run 1) | steps down 0 up 0 | 300 frames
+[frame] gl flushes 2.0 ms per frame; text: lines 0.1 ms, widths 0.0 ms, 1 rasterised, 2 shaped, 5430 lookups (per frame over 300)
+[shot] D:/a/Stremio-origin-win11/Stremio-origin-win11/out/home-700.png
+[trailer] imdb tt36408401 -> 8 video(s) best=Trailer 2
+[trailer] tt36408401 in "it": none on its page
+[trailer] tt36408401 -> imdb Trailer 2
+[btr] load tt36408401 (video/mp4, 2 lower to fall back to), 13217 MB free
+[trailer] background https://imdb-video.media-imdb.com/mc/vi4176136729/vi4176136729_1080p.mp4?Expires=1798941310&Signature=RxpeQ~YFHw9m9WO469AYuszqHK557hi83R7eSEf9a-qx9a8dQeRaqpS78a64JkyYlLZRZYcJDW25Vnueo~wsnptLuajpKVqa8oO9-6RJdB35fkb83eUhQQhqSWgmESn4OmRY7aquq9AIEdBMuljnV-YEYWio8P~OoJ57nr7ZaIM~MHrsI5gwXV0uVnIpiCGJyLhKibCGakwztxqWeQX9FLJDE2XH7pHWmeF~S4XlysIc21xoWP4lJKz5r1KZS~kBZbFlJ9xf-vWL~kKRZEOs1VixQh55vBGlHZ7yytiTN0tcHhhi8-iACgZnmCttl~LlJXO26lxf78m2Ow0Ya~mUTA__&Key-Pair-Id=APKAIFLZBVQZ24NQH3KA
+[mpv/vd] Failed to allocate AVHWDeviceContext.
+[video] loaded: vo=libmpv codec=H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 hwdec=no pixfmt=yuv420p hwpix=none
+[mpv/ffmpeg] AVHWFramesContext: Could not create the surfaces
+[mpv/ffmpeg] AVHWFramesContext: Error creating an internal frame pool
+[mpv/ffmpeg/video] h264: Failed setup for format dxva2_vld: hwaccel initialisation returned error.
+[mpv/ffmpeg/video] h264: no frame!
+[mpv/ffmpeg] AVHWFramesContext: Could not create the surfaces
+[mpv/ffmpeg] AVHWFramesContext: Error creating an internal frame pool
+[mpv/ffmpeg/video] h264: Failed setup for format dxva2_vld: hwaccel initialisation returned error.
+[mpv/ffmpeg/video] h264: no frame!
+[mpv/ffmpeg] CUDA: Cannot load nvcuda.dll
+[mpv/ffmpeg] CUDA: Could not dynamically load CUDA
+[mpv/ao/wasapi] There are no playback devices available
+[mpv/ao] Failed to initialize audio driver 'wasapi'
+[mpv/cplayer] Could not open/initialize audio device -> no sound.
+[hdrpipe] SDR -> SDR (HW) | T1 libmpv/angle · hw=d3d11va-copy,dxva2-copy,auto-copy · peak=no · tm=bt.2446a (reason=1)
+[btr] place: 1920x1080, crop 125,141 1670x939 -> 0,0 1920x1080
+[mpv/libmpv_render] Tone mapping curve unsupported by vo_gpu, falling back.
+[btr] place: 1920x1080, crop 125,141 1670x939 -> 0,0 1920x1080
+[btr] showing 1920x1080
+[hdrpipe] SDR -> SDR (SW) | T2 libmpv/angle · hw=sw · peak=no · tm=bt.2446a (reason=2)
+[frame] pictures: 0 queued, 0 to upload
+[frame] 900 drawn, 8 fps, 36 MB of pictures, cpu 19.7 ms (pumps 0.1 tick 2.6 draw 17.1 flush 0.0 evict 0.0), swap 13.2 ms, 19 calls 167 quads
+[frame] pace 16.7 ms (fixed) | period avg 33.9 p50 15.9 p95 135.1 worst 657.0 | late 75 (longest run 45) | steps down 0 up 0 | 300 frames
+[frame] gl flushes 1.5 ms per frame; text: lines 0.8 ms, widths 0.0 ms, 2 rasterised, 4 shaped, 5193 lookups (per frame over 300)
+[mem] app 386 MB (swap 385) · TV free 12997 MB · pictures 36 of 384 MB · textures 50 MB in 60 (kept for reuse 0 MB) · home
+[img] fetches 0 (new connections 0) · decoded from net 0, kept original 0, kept thumbnail 46 · failures skipped 0 · let go 0, asked again within 10 s 0 · on-screen wait p50 365 ms p95 525 ms (37)
+[perf] low frame rate on home: 8 fps against 60 for 10 s
+[shot] D:/a/Stremio-origin-win11/Stremio-origin-win11/out/home-1100.png
