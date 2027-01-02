@@ -201,44 +201,23 @@ static void win_smtc_shutdown(void) {
   g_smtc = NULL;
 }
 
-/* ---- Smooth window chrome: Minimize (yellow), Maximize/Restore (green), Close (red) ---- */
-static int winBtnHover = 0; /* 0=none, 1=minimize, 2=resize/max-restore, 3=close */
-static int winBtnDown = 0;
-static Uint32 winBtnInputAt = 0;
-static int winSavedX = 100, winSavedY = 100, winSavedW = 1280, winSavedH = 720;
-static int winHasSaved = 0;
+/* ---- the window: Windows' own frame and buttons (nothing of the app's drawn over the pages); F11: full screen and back ---- */
 static int winIsFull = -1; /* -1 = uninitialized, 0 = windowed, 1 = fullscreen */
 static HMONITOR winLastMon = NULL;
 static UINT winLastDpi = 0;
-static WNDPROC winOrigProc = NULL;
-static HWND winSubHwnd = NULL;
+static WINDOWPLACEMENT winPlace; static int winHasPlace; /* where the window was, maximized or not, before full screen */
+static Uint32 winHintAt; /* when to say how to leave full screen */
 
-static LRESULT CALLBACK win_borderless_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-  /* Remove the phantom ~31px non-client top frame Windows adds to WS_THICKFRAME
-     while keeping smooth native resize borders and rounded DWM corners. */
-  if (msg == WM_NCCALCSIZE && wp && !winIsFull) {
-    return 0;
-  }
-  return CallWindowProcW(winOrigProc, hwnd, msg, wp, lp);
-}
-
-static void win_ensure_subclass(HWND hwnd) {
-  if (!hwnd || winSubHwnd == hwnd) return;
-  winSubHwnd = hwnd;
-  winOrigProc = (WNDPROC)SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)win_borderless_proc);
-}
-
-static void win_set_corners(HWND hwnd, int rounded) {
+static void win_attr(HWND hwnd, DWORD attr, DWORD v) {
   HMODULE dwm = GetModuleHandleA("dwmapi.dll");
   if (!dwm) dwm = LoadLibraryA("dwmapi.dll");
   if (!dwm) return;
   typedef HRESULT (WINAPI *DwmSetAttrFn)(HWND, DWORD, LPCVOID, DWORD);
   DwmSetAttrFn fn = (DwmSetAttrFn)GetProcAddress(dwm, "DwmSetWindowAttribute");
-  if (!fn) return;
-  /* DWMWA_WINDOW_CORNER_PREFERENCE = 33; DWMWCP_DONOTROUND = 1, DWMWCP_ROUND = 2 */
-  DWORD pref = rounded ? 2u : 1u;
-  fn(hwnd, 33u, &pref, sizeof pref);
+  if (fn) fn(hwnd, attr, &v, sizeof v);
 }
+/* DWMWA_WINDOW_CORNER_PREFERENCE = 33: 0 as Windows likes, 1 square (full screen) */
+static void win_set_corners(HWND hwnd, int windowed) { win_attr(hwnd, 33u, windowed ? 0u : 1u); }
 
 static void win_get_hwnd(SDL_Window *win, HWND *out) {
   *out = NULL;
@@ -251,11 +230,28 @@ static void win_sync_is_full(SDL_Window *win) {
   if (winIsFull < 0) winIsFull = (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP) ? 1 : 0;
 }
 
+/* the window the first time it is left full screen: a page of 16:9 inside the frame, in the middle of the screen */
+static void win_first_rect(HWND hwnd, const MONITORINFO *mi, LONG_PTR style, RECT *o) {
+  const winux_api *wx = wx_load();
+  winux_rect work = { mi->rcWork.left, mi->rcWork.top, mi->rcWork.right - mi->rcWork.left, mi->rcWork.bottom - mi->rcWork.top };
+  winux_rect rr = { work.x + 80, work.y + 60, 1280, 720 };
+  if (wx && wx->compute_restore_rect) wx->compute_restore_rect(&work, &rr);
+  RECT f = { 0, 0, rr.w, rr.h };
+  typedef BOOL (WINAPI *AdjFn)(LPRECT, DWORD, BOOL, DWORD, UINT); typedef UINT (WINAPI *DpiFn)(HWND);
+  HMODULE u32 = GetModuleHandleA("user32.dll");
+  AdjFn adj = u32 ? (AdjFn)GetProcAddress(u32, "AdjustWindowRectExForDpi") : NULL; DpiFn dpi = u32 ? (DpiFn)GetProcAddress(u32, "GetDpiForWindow") : NULL;
+  if (!adj || !dpi || !adj(&f, (DWORD)style, FALSE, 0, dpi(hwnd))) AdjustWindowRectEx(&f, (DWORD)style, FALSE, 0);
+  int fw = f.right - f.left, fh = f.bottom - f.top;
+  if (fw > work.w) fw = work.w;
+  if (fh > work.h) fh = work.h;
+  o->left = work.x + (work.w - fw) / 2; o->top = work.y + (work.h - fh) / 2; o->right = o->left + fw; o->bottom = o->top + fh;
+}
+
+#define WIN_HINT "F11: back to a window  \xc2\xb7  Alt+F4: close"
 static void win_toggle_fullscreen_resize(SDL_Window *win) {
   HWND hwnd = NULL;
   win_get_hwnd(win, &hwnd);
   if (!hwnd) return;
-  win_ensure_subclass(hwnd);
   win_sync_is_full(win);
   MONITORINFO mi;
   mi.cbSize = sizeof mi;
@@ -263,52 +259,105 @@ static void win_toggle_fullscreen_resize(SDL_Window *win) {
   int hasMon = GetMonitorInfoW(hm, &mi);
 
   if (winIsFull) {
-    if (!winHasSaved && hasMon) {
-      const winux_api *wx = wx_load();
-      winux_rect work = { mi.rcWork.left, mi.rcWork.top, mi.rcWork.right - mi.rcWork.left, mi.rcWork.bottom - mi.rcWork.top };
-      winux_rect rr = { work.x + 80, work.y + 60, 1280, 720 };
-      if (wx && wx->compute_restore_rect) wx->compute_restore_rect(&work, &rr);
-      winSavedX = rr.x; winSavedY = rr.y; winSavedW = rr.w; winSavedH = rr.h;
-      winHasSaved = 1;
-    }
-    winIsFull = 0; /* Set BEFORE SetWindowPos so WM_NCCALCSIZE strips the phantom top bar */
-    if (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP) {
-      SDL_SetWindowFullscreen(win, 0);
-    }
-    LONG_PTR style = WS_VISIBLE | WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX |
-                     WS_SYSMENU | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
+    winIsFull = 0;
+    if (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP) SDL_SetWindowFullscreen(win, 0);
+    LONG_PTR style = WS_VISIBLE | WS_OVERLAPPEDWINDOW | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
     SetWindowLongPtrW(hwnd, GWL_STYLE, style);
-    ShowWindow(hwnd, SW_SHOWNORMAL);
-    SDL_SetWindowSize(win, winSavedW, winSavedH);
-    SDL_SetWindowPosition(win, winSavedX, winSavedY);
-    SetWindowPos(hwnd, NULL, winSavedX, winSavedY, winSavedW, winSavedH,
-                 SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
     win_set_corners(hwnd, 1);
-    fprintf(stderr, "[winbtn] restored windowed %dx%d at (%d,%d)\n", winSavedW, winSavedH, winSavedX, winSavedY);
+    if (winHasPlace) { /* as it was: its place, its size, maximized again */
+      winPlace.showCmd = winPlace.showCmd == SW_SHOWMAXIMIZED ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
+      SetWindowPlacement(hwnd, &winPlace);
+      SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+    } else if (hasMon) {
+      RECT r;
+      win_first_rect(hwnd, &mi, style, &r);
+      SetWindowPos(hwnd, NULL, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+    }
+    winHintAt = 0; toast_end(T(WIN_HINT));
+    fprintf(stderr, "[window] in a window%s\n", IsZoomed(hwnd) ? ", maximized" : "");
   } else {
-    RECT cur;
-    if (GetWindowRect(hwnd, &cur)) {
-      int cw_ = cur.right - cur.left, ch_ = cur.bottom - cur.top;
-      if (cw_ >= 400 && ch_ >= 240 && cur.left > -10000) {
-        winSavedX = cur.left; winSavedY = cur.top; winSavedW = cw_; winSavedH = ch_;
-        winHasSaved = 1;
-      }
-    }
+    winPlace.length = sizeof winPlace;
+    winHasPlace = GetWindowPlacement(hwnd, &winPlace) != 0;
     winIsFull = 1;
-    LONG_PTR style = WS_VISIBLE | WS_POPUP | WS_MINIMIZEBOX | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
-    SetWindowLongPtrW(hwnd, GWL_STYLE, style);
-    if (hasMon) {
-      int mw = mi.rcMonitor.right - mi.rcMonitor.left;
-      int mh = mi.rcMonitor.bottom - mi.rcMonitor.top;
-      SetWindowPos(hwnd, NULL, mi.rcMonitor.left, mi.rcMonitor.top, mw, mh,
-                   SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
-      fprintf(stderr, "[winbtn] fullscreen %dx%d at (%ld,%ld)\n", mw, mh, (long)mi.rcMonitor.left, (long)mi.rcMonitor.top);
-    } else {
-      SDL_SetWindowFullscreen(win, SDL_WINDOW_FULLSCREEN_DESKTOP);
-    }
     win_set_corners(hwnd, 0);
+    SDL_SetWindowFullscreen(win, SDL_WINDOW_FULLSCREEN_DESKTOP); /* (SDL's own way in, as at the start: a style set here by hand it put back at the next change, a title bar over the full screen) */
+    LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    RECT r = { 0, 0, 0, 0 };
+    GetWindowRect(hwnd, &r);
+    fprintf(stderr, "[window] full screen %ldx%ld at (%ld,%ld)%s\n", (long)(r.right - r.left), (long)(r.bottom - r.top), (long)r.left, (long)r.top, (style & WS_CAPTION) == WS_CAPTION ? ", with a title bar" : "");
+    winHintAt = SDL_GetTicks() + 300;
   }
 }
+
+/* full screen has no frame: how to leave it is said each time it is asked for, and at the first starts */
+static void win_start(SDL_Window *win) {
+  HWND hwnd = NULL;
+  win_get_hwnd(win, &hwnd);
+  if (hwnd) win_attr(hwnd, 20u, 1u); /* DWMWA_USE_IMMERSIVE_DARK_MODE: a dark title bar, as the pages under it */
+  SDL_SetWindowMinimumSize(win, 640, 360);
+  win_sync_is_full(win);
+  int said = atoi(store_get("fullHint", "0"));
+  if (winIsFull && said < 5) { char b[8]; snprintf(b, sizeof b, "%d", said + 1); store_set("fullHint", b); winHintAt = SDL_GetTicks() + 6000; }
+}
+static void win_hint_tick(void) {
+  if (!winHintAt || (Sint32)(SDL_GetTicks() - winHintAt) < 0) return;
+  winHintAt = 0; if (winIsFull > 0) toast(T(WIN_HINT), 4000, NULL);
+}
+
+/* the page at the window's size now */
+static void win_apply_size(SDL_Window *win, int *w, int *h, int *dw, int *dh) {
+  SDL_GetWindowSize(win, w, h);
+  SDL_GL_GetDrawableSize(win, dw, dh);
+  if (*dw <= 0 || *dh <= 0) return;
+  const winux_api *wx = wx_load();
+  gfx_resize(*dw, *dh);
+  int vw, vh; gfx_view(NULL, NULL, &vw, &vh); /* (the page keeps its shape: what is left of the window is a band) */
+  video_set_surface(vw, vh);
+  { extern void video_win_sync_bounds(void); video_win_sync_bounds(); }
+  img_set_draw_scale(gfx_scale());
+  float ts = (wx && wx->text_scale) ? wx->text_scale(vw, SB_W) : (gfx_scale() < 1.0f ? 1.0f : gfx_scale());
+  text_set_scale(ts);
+}
+
+/* the frame or the title bar dragged: Windows keeps the loop for itself until the button is let go, and the last picture
+   was smeared over the new size. The page is drawn from here meanwhile, at every new size and on a timer */
+static struct { SDL_Window *win; int *w, *h, *dw, *dh, busy, vsync, n; Uint32 last, at; UINT_PTR timer; } winLive;
+static int win_dragged(void) { GUITHREADINFO g; memset(&g, 0, sizeof g); g.cbSize = sizeof g; return GetGUIThreadInfo(GetCurrentThreadId(), &g) && (g.flags & GUI_INMOVESIZE); }
+static void win_live_frame(float dt) {
+  text_frame_begin(); app_tick(dt); splash_tick(dt);
+  { extern uint32_t hub_frame_clear(uint32_t page, int live); int lv = player_live(); gfx_begin(hub_frame_clear(lv ? RGBA(0, 0, 0, 0) : PAGE, lv)); }
+  { extern void video_win_underlay(void); video_win_underlay(); }
+  app_draw(); splash_draw(); app_clock_top(); castlink_draw(); nerds_draw();
+  { extern void format_hud_draw(void); format_hud_draw(); }
+  gfx_end(); img_release_unused(0);
+  SDL_GL_SwapWindow(winLive.win);
+}
+static void win_live(void) {
+  if (winLive.busy || !winLive.win || app_behind() || (SDL_GetWindowFlags(winLive.win) & SDL_WINDOW_MINIMIZED)) return;
+  winLive.busy = 1;
+  Uint32 now = SDL_GetTicks(); float dt = (now - winLive.last) / 1000.0f; if (dt > 0.05f) dt = 0.05f;
+  if (now - winLive.last > 1000) { winLive.n = 0; winLive.at = now; }
+  winLive.last = now; winLive.n++;
+  int cw = 0, ch = 0; SDL_GL_GetDrawableSize(winLive.win, &cw, &ch);
+  if (cw > 0 && ch > 0) {
+    if (cw != *winLive.dw || ch != *winLive.dh) win_apply_size(winLive.win, winLive.w, winLive.h, winLive.dw, winLive.dh);
+    applog_heartbeat(app_focused() && !app_behind() && crashrep_power_on()); /* (a long drag is no freeze) */
+    net_pump(); sb_meta_tick(); store_pump(); img_frame(); img_pump();
+    extern int video_win_page_stale(int w, int h); int twice = video_win_page_stale(cw, ch);
+    SDL_GL_SetSwapInterval(0); /* (the drag never waits for the screen) */
+    win_live_frame(dt); if (twice) win_live_frame(0);
+    SDL_GL_SetSwapInterval(winLive.vsync);
+  }
+  winLive.busy = 0;
+}
+static void CALLBACK win_live_timer(HWND h, UINT m, UINT_PTR id, DWORD t) { (void)h; (void)m; (void)t;
+  if (!win_dragged()) { KillTimer(NULL, id); winLive.timer = 0; fprintf(stderr, "[window] let go: %d frames drawn in %.1f s of dragging, page %dx%d\n", winLive.n, (SDL_GetTicks() - winLive.at) / 1000.0, *winLive.dw, *winLive.dh); return; }
+  if (SDL_GetTicks() - winLive.last >= 12) win_live(); }
+static int SDLCALL win_live_watch(void *ud, SDL_Event *e) { (void)ud;
+  if (e->type != SDL_WINDOWEVENT || winLive.busy || !win_dragged()) return 1;
+  if (!winLive.timer) winLive.timer = SetTimer(NULL, 0, 15, win_live_timer);
+  if (e->window.event == SDL_WINDOWEVENT_SIZE_CHANGED || e->window.event == SDL_WINDOWEVENT_RESIZED || e->window.event == SDL_WINDOWEVENT_EXPOSED) win_live();
+  return 1; }
 
 /* Fix 4K TV connect -> disconnect DPI/scale drift by checking live monitor rect & DPI */
 static void win_rescale_sync(SDL_Window *win, int *w, int *h, int *dw, int *dh, int force) {
@@ -354,122 +403,12 @@ static void win_rescale_sync(SDL_Window *win, int *w, int *h, int *dw, int *dh, 
   winLastMon = hm;
   winLastDpi = dpi;
 
-  SDL_GetWindowSize(win, w, h);
-  SDL_GL_GetDrawableSize(win, dw, dh);
-  if (*dw > 0 && *dh > 0) {
-    gfx_resize(*dw, *dh);
-    video_set_surface(*dw, *dh);
-    { extern void video_win_sync_bounds(void); video_win_sync_bounds(); }
-    img_set_draw_scale(gfx_scale());
-    float ts = (wx && wx->text_scale) ? wx->text_scale(*dw, SB_W) : (gfx_scale() < 1.0f ? 1.0f : gfx_scale());
-    text_set_scale(ts);
-    if (monChanged) {
-      fprintf(stderr, "[dpi] monitor/DPI sync: win=%dx%d draw=%dx%d scale=%.2f dpi=%u\n",
-              *w, *h, *dw, *dh, gfx_scale(), (unsigned)dpi);
-    }
-  }
+  win_apply_size(win, w, h, dw, dh);
+  if (monChanged && *dw > 0 && *dh > 0)
+    fprintf(stderr, "[dpi] monitor/DPI sync: win=%dx%d draw=%dx%d scale=%.2f dpi=%u\n",
+            *w, *h, *dw, *dh, gfx_scale(), (unsigned)dpi);
 }
 
-static int winBtnHit(SDL_Window *win, int px, int py) {
-  int ww = 0, wh = 0;
-  SDL_GetWindowSize(win, &ww, &wh);
-  win_sync_is_full(win);
-  const winux_api *wx = wx_load();
-  if (wx && wx->hit_test) {
-    int id = wx->hit_test(px, py, ww, wh, winIsFull, player_open());
-    return (id >= WINUX_BTN_MIN && id <= WINUX_BTN_CLS) ? id : 0;
-  }
-  if (ww <= 0 || wh <= 0) return 0;
-  float lx = (float)px * (SB_W / (float)ww);
-  float ly = (float)py * (SB_H / (float)wh);
-  if (ly >= 10.0f && ly <= 44.0f) {
-    if (lx >= 1812.0f && lx <= 1844.0f) return 1;
-    if (lx >= 1844.0f && lx <= 1874.0f) return 2;
-    if (lx >= 1874.0f && lx <= 1908.0f) return 3;
-  }
-  return 0;
-}
-
-static int winControlsEvent(SDL_Window *win, const SDL_Event *e) {
-  if (e->type == SDL_MOUSEMOTION || e->type == SDL_MOUSEBUTTONDOWN ||
-      e->type == SDL_MOUSEBUTTONUP || e->type == SDL_MOUSEWHEEL ||
-      e->type == SDL_KEYDOWN) {
-    winBtnInputAt = SDL_GetTicks();
-  }
-  if (e->type == SDL_MOUSEMOTION) {
-    winBtnHover = winBtnHit(win, e->motion.x, e->motion.y);
-    return 0;
-  }
-  if (e->type == SDL_MOUSEBUTTONDOWN && e->button.button == SDL_BUTTON_LEFT) {
-    int h = winBtnHit(win, e->button.x, e->button.y);
-    if (h) { winBtnDown = h; return 1; }
-    /* Smooth native Win32 drag from empty top strip when in windowed mode */
-    win_sync_is_full(win);
-    if (!winIsFull && !player_open()) {
-      int ww = 0, wh = 0;
-      SDL_GetWindowSize(win, &ww, &wh);
-      float lx = ww > 0 ? (float)e->button.x * (SB_W / (float)ww) : 999.0f;
-      float ly = wh > 0 ? (float)e->button.y * (SB_H / (float)wh) : 999.0f;
-      if (ly <= 34.0f && lx < 1800.0f) {
-        HWND hwnd = NULL;
-        win_get_hwnd(win, &hwnd);
-        if (hwnd) {
-          ReleaseCapture();
-          SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
-          return 1;
-        }
-      }
-    }
-  }
-  if (e->type == SDL_MOUSEBUTTONUP && e->button.button == SDL_BUTTON_LEFT) {
-    int h = winBtnHit(win, e->button.x, e->button.y);
-    int down = winBtnDown;
-    winBtnDown = 0;
-    if (down && h == down) {
-      int ww_ = 0, wh_ = 0;
-      SDL_GetWindowSize(win, &ww_, &wh_);
-      fprintf(stderr, "[winbtn] click h=%d (winIsFull=%d, px=%d, py=%d, ww=%d, wh=%d)\n",
-              h, winIsFull, e->button.x, e->button.y, ww_, wh_);
-      if (h == 1) {
-        HWND hwnd = NULL;
-        win_get_hwnd(win, &hwnd);
-        if (hwnd) ShowWindow(hwnd, SW_MINIMIZE);
-        else SDL_MinimizeWindow(win);
-      } else if (h == 2) win_toggle_fullscreen_resize(win);
-      else if (h == 3) {
-        SDL_Event q;
-        memset(&q, 0, sizeof q);
-        q.type = SDL_QUIT;
-        SDL_PushEvent(&q);
-      }
-      return 1;
-    }
-    if (h) return 1;
-  }
-  return 0;
-}
-
-static void winControlsDraw(void) {
-  if (player_open() && !player_page_under() && video_state() != VID_PAUSED &&
-      !winBtnHover && (SDL_GetTicks() - winBtnInputAt >= 2500u)) {
-    return;
-  }
-  uint8_t aMin = (uint8_t)(winBtnHover ? 245 : 145);
-  uint8_t aMax = (uint8_t)(winBtnHover ? 245 : 145);
-  uint8_t aCls = (uint8_t)(winBtnHover ? 245 : 145);
-  /* Traffic-light dots: Yellow Minimize | Green Maximize/Restore | Red Close */
-  gfx_rrect(1820.0f, 18.0f, 18.0f, 18.0f, 9.0f, RGBA(255, 189, 46, aMin));
-  gfx_rrect(1850.0f, 18.0f, 18.0f, 18.0f, 9.0f, RGBA(40, 200, 64, aMax));
-  gfx_rrect(1880.0f, 18.0f, 18.0f, 18.0f, 9.0f, RGBA(255, 95, 87, aCls));
-  if (winBtnHover == 1) {
-    gfx_rect(1824.0f, 26.0f, 10.0f, 2.0f, RGBA(46, 31, 5, 242));
-  } else if (winBtnHover == 2) {
-    gfx_rect(1854.0f, 26.0f, 10.0f, 2.0f, RGBA(10, 56, 18, 238));
-    gfx_rect(1858.0f, 22.0f, 2.0f, 10.0f, RGBA(10, 56, 18, 238));
-  } else if (winBtnHover == 3) {
-    gfx_rrect(1886.0f, 24.0f, 6.0f, 6.0f, 3.0f, RGBA(64, 10, 10, 230));
-  }
-}
 #endif
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
@@ -689,7 +628,11 @@ int main(int argc, char **argv) {
   { extern void video_win_set_window_handle(void *sdlWindow); video_win_set_window_handle(win); }
   win_smtc_init(win);
 #endif
+#ifdef SB_WIN
+  { int vw, vh; gfx_view(NULL, NULL, &vw, &vh); video_set_surface(vw, vh); }
+#else
   video_set_surface(dw, dh); /* the TV reads the video plane's rectangle in the drawable's pixels (720p light: 1280x720) */
+#endif
 #ifdef SB_MAC
   if (SDL_GetWindowFlags(win) & SDL_WINDOW_HIDDEN) { /* a hidden window has no screen to draw to: draw into a picture the size the window would have */
     if (getenv("SB_SHOW") == NULL) { float k = (flags & SDL_WINDOW_ALLOW_HIGHDPI) ? 2.0f : 1.0f; dw = (int)(w * k); dh = (int)(h * k); gfx_resize(dw, dh); }
@@ -734,15 +677,23 @@ int main(int argc, char **argv) {
 #ifdef SB_MAC
   if (stress_on()) pace_init();
 #endif
+#ifdef SB_WIN
+  win_start(win);
+  #define PTR_X(x) gfx_page_x((float)(x) * dw / w)
+  #define PTR_Y(y) gfx_page_y((float)(y) * dh / h)
+#else
+  #define PTR_X(x) ((x) * SB_W / w)
+  #define PTR_Y(y) ((y) * SB_H / h)
+#endif
+#ifdef SB_WIN
+  winLive.win = win; winLive.w = &w; winLive.h = &h; winLive.dw = &dw; winLive.dh = &dh; winLive.vsync = vsyncOn; SDL_AddEventWatch(win_live_watch, NULL);
+#endif
   SDL_AddEventWatch(bg_watch, NULL); /* (going behind: the watchdog told at once, before a system that stops the loop does) */
   while (!app_quitting()) {
     SDL_Event e; Uint32 tEv0 = SDL_GetTicks();
     while (SDL_PollEvent(&e)) {
       if (getenv("SB_EVLOG") || frame < 120) if (e.type == SDL_QUIT || e.type == SDL_KEYDOWN || e.type == SDL_KEYUP || e.type == SDL_WINDOWEVENT) fprintf(stderr, "[ev] type=%d%s sc=%d sym=%d win=%d\n", e.type, e.type == SDL_QUIT ? " QUIT" : "", e.type == SDL_KEYDOWN || e.type == SDL_KEYUP ? e.key.keysym.scancode : 0, e.type == SDL_KEYDOWN || e.type == SDL_KEYUP ? e.key.keysym.sym : 0, e.type == SDL_WINDOWEVENT ? e.window.event : 0);
       if (e.type == SDL_QUIT) { fprintf(stderr, "[exit] SDL_QUIT\n"); app_quit(); }
-#ifdef SB_WIN
-      else if (winControlsEvent(win, &e)) { continue; }
-#endif
       else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
 #ifdef SB_WIN
         if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_F11 && !e.key.repeat) {
@@ -771,8 +722,11 @@ int main(int argc, char **argv) {
           if (d >= 0) { char t[2] = { (char)('0' + d), 0 }; app_text(t); } } }
       else if (e.type == SDL_TEXTINPUT) app_text(e.text.text);
       else if (script && (e.type == SDL_MOUSEMOTION || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP || e.type == SDL_MOUSEWHEEL)) {} /* a scripted run: the real mouse stays out */
-      else if (e.type == SDL_MOUSEMOTION) { if (e.motion.x || e.motion.y) app_pointer_move(e.motion.x * SB_W / w, e.motion.y * SB_H / h); }
-      else if (e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP) { if (e.button.button == SDL_BUTTON_LEFT) app_pointer_button(e.type == SDL_MOUSEBUTTONDOWN, e.button.x * SB_W / w, e.button.y * SB_H / h); }
+      else if (e.type == SDL_MOUSEMOTION) { if (e.motion.x || e.motion.y) app_pointer_move(PTR_X(e.motion.x), PTR_Y(e.motion.y)); }
+      else if (e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP) { if (e.button.button == SDL_BUTTON_LEFT) app_pointer_button(e.type == SDL_MOUSEBUTTONDOWN, PTR_X(e.button.x), PTR_Y(e.button.y)); }
+#ifdef SB_WIN
+      else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_LEAVE) app_pointer_system(0); /* (on the title bar or out: Windows' own pointer alone) */
+#endif
       else if (e.type == SDL_MOUSEWHEEL) app_pointer_wheel((float)e.wheel.x, (float)e.wheel.y);
       else if (e.type == SDL_WINDOWEVENT && (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED || e.window.event == SDL_WINDOWEVENT_RESIZED || e.window.event == SDL_WINDOWEVENT_DISPLAY_CHANGED || e.window.event == SDL_WINDOWEVENT_RESTORED || e.window.event == SDL_WINDOWEVENT_MAXIMIZED || e.window.event == SDL_WINDOWEVENT_MOVED)) {
 #ifdef SB_WIN
@@ -792,7 +746,7 @@ int main(int argc, char **argv) {
         lastMonPoll = n_;
         win_rescale_sync(win, &w, &h, &dw, &dh, 0);
       }
-      win_smtc_tick();
+      win_smtc_tick(); win_hint_tick();
     }
 #endif
     Uint32 now = SDL_GetTicks(); float dt = (now - last) / 1000.0f, dtReal = dt; last = now; /* (dtReal: behind another app, the time as it went: #69) */
@@ -860,12 +814,11 @@ int main(int argc, char **argv) {
     if (getenv("SB_STATS")) { char fs[96]; snprintf(fs, sizeof fs, "%d fps  %d calls  %d quads  %d MB", fps, gfx_draw_calls(), gfx_quads(), img_used_mb()); text_draw(fs, 1870, 1030, 22, 500, WHITE_A(120), 0, 0, ALIGN_RIGHT); }
 #ifdef SB_WIN
     { extern void format_hud_draw(void); format_hud_draw(); }
-    winControlsDraw();
     app_pointer_draw();
 #endif
     gfx_end();
 #ifdef SB_WIN
-    { extern void video_win_overlay_tick(int active_player, int btn_hover); video_win_overlay_tick(player_open(), winBtnHover); }
+    { extern void video_win_overlay_tick(int active_player); video_win_overlay_tick(player_open()); }
 #endif
     Uint32 tC = SDL_GetTicks(); accEnd += tC - tB;
     img_release_unused(0);

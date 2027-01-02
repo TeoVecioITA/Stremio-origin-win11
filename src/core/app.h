@@ -152,7 +152,7 @@ void app_pointer_draw(void);
 void app_player_input_reset(void);
 
 /* ---- toast / notices ---- */
-void toast(const char *msg, int ms, const char *key);
+void toast(const char *msg, int ms, const char *key); void toast_end(const char *msg); /* that one away now, if it is still the one shown */
 void exit_ask(void);
 void app_quit(void);
 int  app_quitting(void);
