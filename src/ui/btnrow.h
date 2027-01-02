@@ -5,6 +5,7 @@
 #include "core/anim.h"
 #define BTNROW_MAX 4
 typedef struct { int n, sel; char lb[BTNROW_MAX][80]; const char *ic[BTNROW_MAX]; Tween r; float x[BTNROW_MAX], w[BTNROW_MAX], y, h; } BtnRow;
+void  btnrow_clear(BtnRow *b);
 void  btnrow_add(BtnRow *b, const char *label, const char *icon);
 int   btnrow_key(BtnRow *b, int k);              /* K_LEFT / K_RIGHT (already mirrored); 0 at the row's end */
 int   btnrow_ptr(BtnRow *b, float x, float y);   /* the one under the pointer (in focus from now), -1 */

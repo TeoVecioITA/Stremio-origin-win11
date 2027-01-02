@@ -8,7 +8,9 @@
 #include "ui/text.h"
 #include "ui/widgets.h"
 #include <stdio.h>
+#include <string.h>
 #define GAP 18.0f
+void btnrow_clear(BtnRow *b) { memset(b, 0, sizeof *b); }
 void btnrow_add(BtnRow *b, const char *label, const char *icon) { if (b->n >= BTNROW_MAX) return; int i = b->n++; snprintf(b->lb[i], sizeof b->lb[i], "%s", label); b->ic[i] = icon; b->w[i] = text_width(b->lb[i], 28, 700, 0) + (icon ? 114 : 72); }
 static void pick(BtnRow *b, int i) { if (i == b->sel) return; b->sel = i; sound_focus(); tween_to(&b->r, (float)i, 0.2f, EASE_OUT); }
 int btnrow_key(BtnRow *b, int k) { int to = b->sel + (k == K_RIGHT ? 1 : k == K_LEFT ? -1 : 0); if (to == b->sel || to < 0 || to >= b->n) return 0; pick(b, to); return 1; }
