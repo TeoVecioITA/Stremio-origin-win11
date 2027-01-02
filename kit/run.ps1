@@ -15,7 +15,7 @@ public static class K { [DllImport("user32")] public static extern bool PostMess
 function Screen($f) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $i.Save($f); $g.Dispose(); $i.Dispose() }
 function Shot($name, $frames, $vars, $set) {
   $py = 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); d.update(json.loads(sys.stdin.read() or "{}")); d=json.dumps({k:v for k,v in d.items() if v is not None},ensure_ascii=False); open(sys.argv[2],"w",encoding="utf-8").write(d)'
-  $(if ($set) { $set | ConvertTo-Json -Compress -Depth 9 } else { '{}' }) | python -c $py "$root\seed.json" $st
+  $(if ($set) { $set | ConvertTo-Json -Compress -Depth 9 -EscapeHandling EscapeNonAscii } else { '{}' }) | python -c $py "$root\seed.json" $st
   $e = @{ LOCALAPPDATA = $data; SB_SKIP_LOGIN = '1'; SB_WINDOW = '1600x900'; SB_LANG = 'en'; SB_SHOTS = (($frames | % { "${_}:$sl/out/$name-$_.png" }) -join ',') }
   foreach ($k in $vars.Keys) { $e[$k] = $vars[$k] }; $e.GetEnumerator() | % { Set-Item "env:$($_.Key)" $_.Value }
   $p = Start-Process "$app\stremioorigin.exe" -PassThru -WorkingDirectory $app -RedirectStandardError "$root\out\$name.log" -RedirectStandardOutput "$root\out\$name.txt"
