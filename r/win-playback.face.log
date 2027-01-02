@@ -1,0 +1,12 @@
+In file included from /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/face/test_face.c:4:
+In file included from /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/gfx.h:9:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/gl.h:7:12: fatal error: 'OpenGL/gl.h' file not found
+    7 | #  include <OpenGL/gl.h>
+      |            ^~~~~~~~~~~~~
+1 error generated.
+In file included from /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/face.c:5:
+In file included from /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/gfx.h:9:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/gl.h:7:12: fatal error: 'OpenGL/gl.h' file not found
+    7 | #  include <OpenGL/gl.h>
+      |            ^~~~~~~~~~~~~
+1 error generated.

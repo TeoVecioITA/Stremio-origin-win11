@@ -1,0 +1,6 @@
+70 PC words, 610 phrases looked at, 0 wrong
+In file included from /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/i18n.c:3:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/platform/plat.h:5:10: fatal error: SDL2/SDL.h: No such file or directory
+    5 | #include <SDL2/SDL.h>
+      |          ^~~~~~~~~~~~
+compilation terminated.
