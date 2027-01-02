@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: ci }
       - uses: actions/checkout@v4
-        with: { path: src, ref: "263fe55d16642230078b6b0608f65b0f5badf6fc", fetch-depth: 1 }
+        with: { path: src, ref: "0b9b745f08329b81a5df989c1cc7d3c619e00d31", fetch-depth: 1 }
       - name: Toolchain
         shell: pwsh
         run: |
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: ci }
       - uses: actions/checkout@v4
-        with: { path: src, ref: "263fe55d16642230078b6b0608f65b0f5badf6fc", fetch-depth: 1 }
+        with: { path: src, ref: "0b9b745f08329b81a5df989c1cc7d3c619e00d31", fetch-depth: 1 }
       - run: for i in 1 2 3; do timeout 120 sudo apt-get update -q && timeout 240 sudo apt-get install -yq --no-install-recommends ffmpeg mkvtoolnix zlib1g-dev libcurl4-openssl-dev clang && exit 0; done; exit 1
       - env: { G: "${{ matrix.g }}" }
         run: bash ci/ci/tests.sh "$G"

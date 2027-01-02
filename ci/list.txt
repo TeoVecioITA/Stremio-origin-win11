@@ -1,2 +1,6 @@
-pr/source-filters
-pr/hide-watched
+pr/win-longer-names
+pr/win-tmdb-by-profile
+pr/win-profiles-sync
+pr/win-object-faces
+pr/win-discord
+pr/win-settings-log-out

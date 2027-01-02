@@ -3,8 +3,9 @@
 mkdir -p res; W=$PWD; cd src
 for b in $1; do n=${b#pr/}; git fetch -q --depth 1 origin "$b" || { echo "$n win NOFETCH" > "$W/res/$n.win"; continue; }; git checkout -qf FETCH_HEAD; git clean -qfd -e build
   rm -f build/win/stremioorigin.exe; [ -f build/win/libwinux.dll ] || python "$W/ci/ci/release-dlls.py" release/installer.exe build/win > /dev/null
-  python win32/build.py > "$W/res/$n.winlog" 2>&1; r=$?; tail -60 "$W/res/$n.winlog" | cut -c1-600
-  if [ $r = 0 ] && [ -f build/win/stremioorigin.exe ]; then echo "$n win ok $(git rev-parse --short HEAD) $(stat -c %s build/win/stremioorigin.exe)" > "$W/res/$n.win"; rm "$W/res/$n.winlog"
+  # a made-up key and a made-up application, so that what needs them is built too
+  SBX_G1=$(printf "0123456789abcdef%.0s" 1 2 3 4) DISCORD_APP_ID=100000000000000000 python win32/build.py > "$W/res/$n.winlog" 2>&1; r=$?; tail -60 "$W/res/$n.winlog" | cut -c1-600
+  if [ $r = 0 ] && [ -f build/win/stremioorigin.exe ]; then echo "$n win ok $(git rev-parse --short HEAD) $(stat -c %s build/win/stremioorigin.exe)" > "$W/res/$n.win"; grep -iE 'warning' "$W/res/$n.winlog" | sort -u | head -40 > "$W/res/$n.warnings"; rm "$W/res/$n.winlog"
     gcc -std=gnu11 -Wall -Wextra -DSB_FORMAT_HUD_TEST_ONLY -Isrc -Ithird_party/cjson tests/test_format_hud.c src/ui/format_hud.c -lm -o build/hud.exe > "$W/res/$n.hud.log" 2>&1 && build/hud.exe >> "$W/res/$n.hud.log" 2>&1 && sed -i "s/$/ hud ok/" "$W/res/$n.win" || sed -i "s/$/ hud FAIL/" "$W/res/$n.win"
     # it starts: Home with nobody signed in, its page drawn to a picture
     D="$W/data-$n"; mkdir -p "$D/StremioOrigin" "$W/res/start"; echo '{"guideSeen":"1","guideVer":"1.2","whatsNewSeen":"1.2.0","cleanSuperSeen":"1","supCloses":"9","supNext":"9999","supDue":"0","supStarts":"1","uiLang":"en"}' > "$D/StremioOrigin/state.json"; P="$(cygpath -m "$W")/res/start/$n.png"
