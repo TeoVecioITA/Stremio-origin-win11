@@ -3,7 +3,7 @@ $root = (Get-Location).Path; $data = "$root\data"; $st = "$data\StremioOrigin\st
 New-Item -ItemType Directory -Force "$root\out", "$data\StremioOrigin" | Out-Null
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "display: $_" }; Start-Sleep 2
 Add-Content "$env:windir\System32\drivers\etc\hosts" "`n127.0.0.1 api.strem.io`n127.0.0.1 link.stremio.com" # a made-up account: Stremio's server is never asked
-python kit/seed.py "$root\seed.json" "$root\ids.json" 8765; $ids = Get-Content ids.json | ConvertFrom-Json
+Copy-Item f/hdr.txt "$root\out\films-hdr.txt" -ErrorAction SilentlyContinue; python kit/seed.py "$root\seed.json" "$root\ids.json" 8765; $ids = Get-Content ids.json | ConvertFrom-Json
 Start-Process python -ArgumentList "$root\kit\serve.py", "$root\f", '8765' -WindowStyle Hidden
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @'
