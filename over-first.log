@@ -1,0 +1,105 @@
+[ctx] audio out ?, digital ?, passthrough ?
+[ctx] tv maxRes=? hdr=? dv=? dts=untested truehd=? av1=? | dv lessons: 8.1 in HLS ?, 5 in HLS ?, HEVC in HLS ? | dtsMode=auto dv7Convert=true
+[ctx] sink the TV's own configs: ?
+[ctx] picture the TV's own configs: ? · no film yet
+[start] 16378 MB of RAM, drawing size full
+[gpu] GL_VENDOR=Google Inc. (Microsoft) | GL_RENDERER=ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.33648) | GL_VERSION=OpenGL ES 3.0.0 (ANGLE 2.1.25748 git hash: 890b5d8fa298)
+[pace] panel 64 Hz, the app at 60
+[pace] display 60 Hz: steps 16.7 / 33.3 / 50.0 ms
+[start] Windows Desktop window 1024x768 drawable 1024x768
+[gfx] Google Inc. (Microsoft) | ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.33648) | OpenGL ES 3.0.0 (ANGLE 2.1.25748 git hash: 890b5d8fa298)
+[hdrpipe] loaded v0.1.0-rs (api 1)
+[hdrpipe] display 'HyperVMonitor': hdr_sup=0 hdr_on=0 wcg=0 bpc=8 sdr_white=80 nits
+[smtc] Windows Control Center / SMTC active
+[net] libcurl 8.24.0 (OpenSSL/4.1.1): one cache of TLS sessions and DNS for every thread
+[cache] 224076 MB free: the cache kept under 1000 MB
+[text] 258 flag pictures
+[cast] receiver: discovery on, control on, mac unknown
+[prev] the library can make previews
+[video] mpv_render_context_create ok
+[video] libmpv initialized (vo=libmpv api=angle hwdec=d3d11va-copy,dxva2-copy,auto-copy hdr_display=0)
+[board] Home made: 4 catalog rows (addons 811c9dc5)
+[loop] start, signed in: 0
+[ev] type=512 sc=0 sym=0 win=5
+[winux] loaded Rust winux v1
+[dpi] monitor/DPI sync: win=1024x768 draw=1024x768 scale=0.53 dpi=96
+[ev] type=512 sc=0 sym=0 win=6
+[ev] type=512 sc=0 sym=0 win=1
+[ev] type=512 sc=0 sym=0 win=12
+[ev] type=512 sc=0 sym=0 win=10
+[ev] type=512 sc=0 sym=0 win=3
+[dl] loaded Prism engine: prism-engine+torrent 1.4.4 (8 connections/file)
+[frame] pictures: 14 queued, 1 to upload
+[frame] 1 drawn, 0 fps, 0 MB of pictures, cpu 75.0 ms (pumps 34.0 tick 19.0 draw 42.0 flush 14.0 evict 0.0), swap 5.0 ms, 36 calls 186 quads
+[frame] pace 16.7 ms (fixed) | period avg 0.0 p50 0.0 p95 0.0 worst 0.0 | late 0 (longest run 0) | steps down 0 up 0 | 0 frames
+[frame] gl flushes 36.0 ms per frame; text: lines 2.0 ms, widths 2.0 ms, 5 rasterised, 12 shaped, 8 lookups (per frame over 1)
+[mem] app 114 MB (swap 96) · TV free 13092 MB · pictures 0 of 384 MB · textures 4 MB in 7 (kept for reuse 0 MB) · home
+[img] fetches 0 (new connections 0) · decoded from net 0, kept original 11, kept thumbnail 0 · failures skipped 0 · let go 0, asked again within 10 s 0 · on-screen wait p50 0 ms p95 0 ms (0)
+[frame] pictures: 9 queued, 14 to upload
+[frame] 10 drawn, 0 fps, 6 MB of pictures, cpu 10.6 ms (pumps 3.7 tick 0.1 draw 8.1 flush 2.3 evict 0.0), swap 6.9 ms, 33 calls 355 quads
+[frame] pace 16.7 ms (fixed) | period avg 28.9 p50 28.3 p95 89.3 worst 89.3 | late 5 (longest run 2) | steps down 0 up 0 | 9 frames
+[frame] gl flushes 6.3 ms per frame; text: lines 2.9 ms, widths 0.0 ms, 6 rasterised, 4 shaped, 76 lookups (per frame over 9)
+[meta] movie tt36408401: cinemeta answered its page in 135 ms
+[meta] movie tt18270542: cinemeta answered its page in 144 ms
+[meta] movie tt1160419: cinemeta answered its page in 149 ms
+[meta] movie tt38973703: cinemeta answered its page in 293 ms
+[start] ready in 1262 ms
+[guide] first start, 9 pages: Make it yours | Your remote | Hold OK | The best stream | Subtitles | Torrents | Your phone as a keyboard | Your keys | Thank you
+[disc] * Popular (2 catalogs)
+[meta] series tt8962124: cinemeta answered its page in 109 ms
+[ctx] usb none
+[ctx] storage no torrent window yet · RAM ?, CPUs ? · moved 0 time(s)
+[best] no answer on the panel from the TV: 0 lines from SDL; asked again next start
+[best] TV: 1080p, HDR 0, Dolby Vision 0, AV1 0, DTS 0, TrueHD 0 (webOS 0)
+[video] created gpu-next child HWND 00000000000501C4 (1024x768)
+[video] libmpv initialized (vo=gpu-next api=d3d11 hwdec=auto-safe hdr_display=0)
+[player] previews first: waiting for 80 % of them, the film loading meanwhile (OK plays at once)
+[mkv] 5 tracks; subtitles: S_TEXT/UTF8 ita, S_TEXT/UTF8 eng
+[mkv] 2 text track(s), 200 index points, 150 video keyframes (0 without a place in their Cluster)
+[ctx] tv maxRes=1080 hdr=no dv=no dts=untested truehd=no av1=no | dv lessons: 8.1 in HLS ?, 5 in HLS ?, HEVC in HLS ? | dtsMode=auto dv7Convert=true
+[mpv/vo/gpu-next/d3d11] Using a software adapter
+[mpv/vd] Failed to allocate AVHWDeviceContext.
+[seekprev] link 0 Mbit/s for a 0 Mbit/s film: 1 reader beside it
+[seekprev] 0 Mbit/s: a picture every 10 s, at most 300 MB read
+[seekprev] reading (the whole film)
+[seekprev] V_MPEG4/ISO/AVC, 150 keyframes, slots of 10 s, pictures 480 px wide
+[subs] 2 embedded track(s) read from the file: #0 ita "" #1 eng ""
+[seekprev] this server doesn't answer many keyframes in one request
+[seekprev] 1 pictures (0 none), 1169 KB read, 0 ms CPU each (last 0, 480x270 from 1280x720)
+[seekprev] 2 pictures (0 none), 1809 KB read, 0 ms CPU each (last 0, 480x270 from 1280x720)
+[seekprev] 3 pictures (0 none), 1873 KB read, 0 ms CPU each (last 0, 480x270 from 1280x720)
+[subs] chose embedded #1: read from the file
+[subs] embedded #1 ready in 0.0 s
+[video] gpu-next/d3d11 failed (no page over the film, 0): trying libmpv
+[seekprev] 25 pictures (0 none), 2321 KB read, 1 ms CPU each (last 0, 480x270 from 1280x720)
+[video] mpv_render_context_create ok
+[video] libmpv initialized (vo=libmpv api=angle hwdec=d3d11va-copy,dxva2-copy,auto-copy hdr_display=0)
+[meta] movie tt27369017: cinemeta answered its page in 870 ms
+[player] previews first: 100 % of 80 % in 0.9 s (already made: no wait), the film starts
+[audio] Original: the title's language isn't known, the file's own track
+[video] loaded: vo=libmpv codec=H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 hwdec=no pixfmt=yuv420p hwpix=none
+[mpv/vd] Failed to allocate AVHWDeviceContext.
+[mpv/ffmpeg] AVHWFramesContext: Could not create the surfaces
+[mpv/ffmpeg] AVHWFramesContext: Error creating an internal frame pool
+[mpv/ffmpeg/video] h264: Failed setup for format dxva2_vld: hwaccel initialisation returned error.
+[mpv/ffmpeg/video] h264: no frame!
+[mpv/ffmpeg] CUDA: Cannot load nvcuda.dll
+[mpv/ffmpeg] CUDA: Could not dynamically load CUDA
+[mpv/ao/wasapi] There are no playback devices available
+[mpv/ao] Failed to initialize audio driver 'wasapi'
+[mpv/cplayer] Could not open/initialize audio device -> no sound.
+[hdrpipe] SDR -> SDR (HW) | T1 libmpv/angle · hw=d3d11va-copy,dxva2-copy,auto-copy · peak=no · tm=bt.2446a (reason=1)
+[coll] Wikidata: 1 titles asked, 0 in a collection
+[mpv/libmpv_render] Tone mapping curve unsupported by vo_gpu, falling back.
+[player] picture running after 0.7 s
+[ctx] playing movie · mkv · 1080p · AAC · direct
+[subs] first line on screen 1.5 s after the choice: "Line number 0"
+[parental] tt27369017: status 200, 3 categories
+[notice] guide: 3 reasons
+[toast] F11: torna alla finestra  ·  Alt+F4: chiudi
+[hdrpipe] SDR -> SDR (SW) | T2 libmpv/angle · hw=sw · peak=no · tm=bt.2446a (reason=2)
+[notice] rating "R" -> age 16
+[player] skips from 1 sources: intro 0-67 recap -1-0 credits -1-0
+[exit] SDL_QUIT
+[exit] app_quit
+[exit] after 143 frames
