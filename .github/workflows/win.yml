@@ -48,7 +48,7 @@ jobs:
         shell: bash
         env: # the key of the profiles kept on the account; the application Discord shows (a variable, not a secret). Without one, that function is off
           SBX_G1: "${{ secrets.SBX_G1 }}"
-          DISCORD_APP_ID: "${{ vars.DISCORD_APP_ID }}"
+          DISCORD_APP_ID: "${{ vars.DISCORD_APP_ID || '1588737959522476115' }}"
         run: set -o pipefail; python win32/build.py 2>&1 | tee out/build.log
       - name: The program alone, at once, to the branch ci-exe
         if: matrix.part == 'pages'
