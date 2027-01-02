@@ -38,7 +38,10 @@
 #define NL 4
 #define DL_MARGIN_BYTES (100LL * 1024 * 1024) /* 100 MB safety buffer */
 #define DL_MIN_UNKNOWN_BYTES (512LL * 1024 * 1024) /* 512 MB if size unknown */
-#define DL_MIN_VALID_BYTES (100LL * 1024 * 1024) /* < 100 MB completed file triggers retry prompt */
+/* under this a finished file is a notice clip or an error page, not the film or the episode (the same sizes as Clean sources: a
+   short episode is well under 100 MB, and was thrown away whole) */
+#define DL_MIN_FILM (60LL * 1024 * 1024)
+#define DL_MIN_EPISODE (12LL * 1024 * 1024)
 
 typedef struct {
   volatile int busy, stop, done, status;
@@ -118,6 +121,7 @@ static const prismdl_api *prism_eng(void) {
 
 /* ---- helpers ---- */
 
+static long long min_bytes(const Dl *d) { return !strcmp(d->type, "movie") ? DL_MIN_FILM : DL_MIN_EPISODE; }
 static int is_p2p(const Dl *d) { return !strncmp(d->url, "p2p://", 6); }
 
 static int store_bool_d(const char *k, int def) {
@@ -170,6 +174,11 @@ static int ensure_dir_recursive(const char *path) {
 
 void dl_default_dir(char *out, size_t cap) {
 #ifdef _WIN32
+  wchar_t vw[MAX_PATH] = L""; char vu[MAX_PATH * 3] = ""; /* (inside the app's folder, uninstalling it took the films away too) */
+  if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_MYVIDEO, NULL, SHGFP_TYPE_CURRENT, vw)) && vw[0] && WideCharToMultiByte(CP_UTF8, 0, vw, -1, vu, sizeof vu, NULL, NULL) > 1) {
+    snprintf(out, cap, "%s\\Stremio Origin", vu);
+    return;
+  }
   char exe[MAX_PATH] = "";
   DWORD n = GetModuleFileNameA(NULL, exe, sizeof exe);
   if (n > 0 && n < sizeof exe) {
@@ -297,7 +306,7 @@ static int ensure_dir_prompt(void) {
   char msg[1024];
   snprintf(msg, sizeof msg,
            "Where should Stremio Origin save downloaded videos?\n\n"
-           "Yes — Save in the installed folder:\n%s\n\n"
+           "Yes — Save in your Videos folder:\n%s\n\n"
            "No — Choose another folder...\n\n"
            "You can change this anytime in Settings -> Downloads.",
            defDir);
@@ -846,8 +855,8 @@ void dl_tick(void) {
       int ok = (w->status == 200 || w->status == 206) && d->got > 0 && (!d->size || d->got >= d->size);
       d->speed = 0;
       if (TDL[k].on && TDL[k].idx == w->idx) TDL[k].on = 0;
-      if (ok && d->got < DL_MIN_VALID_BYTES) {
-        /* Completed with less than 100 MB: likely invalid/error page/truncated */
+      if (ok && d->got < min_bytes(d)) {
+        /* Completed with far too little: likely invalid/error page/truncated */
         char szS[32];
         dl_fmt_bytes(d->got, szS, sizeof szS);
         if (d->file[0]) remove(d->file);
@@ -967,7 +976,7 @@ void dl_tick(void) {
       if (st.path[0]) snprintf(d->file, sizeof d->file, "%s", st.path);
 
       if (st.state == PRISMDL_DONE && d->state != DL_DONE) {
-        if (d->got > 0 && d->got < DL_MIN_VALID_BYTES) {
+        if (d->got > 0 && d->got < min_bytes(d)) {
           char szS[32];
           dl_fmt_bytes(d->got, szS, sizeof szS);
           pe->remove(d->gid, 1);
@@ -1056,7 +1065,10 @@ void dl_tick(void) {
   int wantHold = dl_active() > 0;
   if (wantHold != sleepHeld) {
     sleepHeld = wantHold;
-    SetThreadExecutionState(wantHold ? (ES_CONTINUOUS | ES_SYSTEM_REQUIRED) : ES_CONTINUOUS);
+    /* (a request of its own: the thread's state is the one SDL keeps the screen on with, and was written over during a film) */
+    static HANDLE rq;
+    if (!rq) { static wchar_t why[] = L"Stremio Origin: downloads"; REASON_CONTEXT rc; memset(&rc, 0, sizeof rc); rc.Version = POWER_REQUEST_CONTEXT_VERSION; rc.Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING; rc.Reason.SimpleReasonString = why; rq = PowerCreateRequest(&rc); }
+    if (rq && rq != INVALID_HANDLE_VALUE) { if (wantHold) PowerSetRequest(rq, PowerRequestSystemRequired); else PowerClearRequest(rq, PowerRequestSystemRequired); }
   }
 #endif
 }
@@ -1094,7 +1106,7 @@ int dl_local_has(const char *id, const char *vid) {
   int i = dl_find(id, vid);
   if (i < 0 || D[i].state != DL_DONE || !D[i].file[0]) return 0;
   struct stat st;
-  return stat(D[i].file, &st) == 0;
+  (void)st; return file_exists_utf8(D[i].file); /* (stat fails past 2 GB, and on an accent) */
 }
 
 int dl_done_any(const char *id) {
@@ -1237,11 +1249,14 @@ int dl_add_stream(const Item *it, const char *vid, const char *ep, const Stream 
   const char *v = (vid && *vid) ? vid : it->id;
   int i = dl_find(it->id, v);
   if (i >= 0 && D[i].state == DL_DONE) {
-    struct stat st;
-    if (stat(D[i].file, &st) == 0) {
+    if (file_exists_utf8(D[i].file)) {
       toast(T("Already downloaded"), 1800, NULL);
       return 0;
     }
+  }
+  if (i >= 0 && (D[i].state == DL_RUNNING || lane_of(i) >= 0)) { /* (two writers on one file, the first no longer to be stopped) */
+    toast(T("Already downloading"), 1800, NULL);
+    return 0;
   }
 
   /* Ask the user for download location before the first download */
@@ -1258,7 +1273,7 @@ int dl_add_stream(const Item *it, const char *vid, const char *ep, const Stream 
   if (i < 0) {
     if (nd >= MAXD) { toast("Too many downloads: remove some first", 2200, NULL); return 0; }
     i = nd++;
-  }
+  } else if (D[i].gid[0] && prism_eng()) prism_eng()->remove(D[i].gid, 1); /* (waiting, paused or failed: its task and its part of the file go, the one chosen now takes its place) */
   Dl *d = &D[i];
   memset(d, 0, sizeof *d);
   snprintf(d->id, sizeof d->id, "%s", it->id);
@@ -1398,8 +1413,14 @@ void dl_pause(int i) {
         return;
       }
       d->err[0] = 0;
-      pe->resume(d->gid);
-      d->state = DL_RUNNING;
+      if (d->state == DL_FAILED && is_p2p(d)) { /* (a torrent that never started has nothing to go on from: asked for anew) */
+        pe->remove(d->gid, 1);
+        d->gid[0] = 0;
+        d->state = DL_QUEUED;
+      } else {
+        pe->resume(d->gid);
+        d->state = DL_RUNNING;
+      }
     }
     save();
     return;
