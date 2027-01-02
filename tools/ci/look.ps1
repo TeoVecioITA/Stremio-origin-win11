@@ -29,6 +29,7 @@ Look 'series' @(900) @{ SB_OPEN = 'detail:series:tt0903747' }
 Look 'menu' @(500) @{ SB_OPEN = 'menu:movie:tt1375666:Inception' }
 Look 'night' @(600, 700) @{ SB_OPEN = 'night:tt1375666:Inception,tt0816692:Interstellar,tt1160419:Dune'; SB_SCRIPT = '620:up,640:up,660:ok' }
 Look 'whos' @(260, 330) @{ SB_OPEN = 'whos'; SB_SCRIPT = '215:press 860 530,300:release 860 530' } # a face held with the mouse: its line, then its editor
+Look 'faces' @(450, 500, 560, 660) @{ SB_OPEN = 'whos'; SB_SCRIPT = '215:press 860 530,300:release 860 530,350:ok,400:up,415:right,460:down,510:right,580:ok' } # the faces to choose from: the Objects tab, the 8 ball large, the dice, the dice taken (the profile keeps them: small in the clock from here on)
 Look 'dev' @(420, 470, 640) @{ SB_SCRIPT = '380:dev,430:down,436:down,442:down,448:down,560:dev limitcard' } # the test panel over Home; one of its events
 Look 'limitcard' @(400, 430, 460, 490) @{ SB_SCRIPT = '300:dev limitcard,475:left' } # the day's limit: its clock turning, then the red button in focus
 foreach ($ev in 'support', 'crash', 'waitmsg', 'limitcard', 'saver', 'news', 'stats') { Look "devhome-$ev" @(360, 560) @{ SB_SCRIPT = "300:dev $ev" } } # each of the panel's events, on Home
