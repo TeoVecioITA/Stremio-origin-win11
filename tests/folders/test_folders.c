@@ -9,6 +9,7 @@ void icon_draw(const char *name, float x, float y, float s, uint32_t c);
 #include "screens/folders.c"
 #include "ui/platlogo.c"
 #include "icons.h"
+static int picks; void pickcard_open(void) { picks++; }
 #include "words.h"
 #include "real.h"
 static int fails, checks;
@@ -124,7 +125,7 @@ int main(int argc, char **argv) {
   /* the wall */
   foldScreen.enter(NULL); show(dir, "folders-start"); CHECK(foc.n == 1 && !nq, "something focused, nothing asked before a tick"); rest(0); CHECK(nq == 2, "two covers at a time (%d)", nq); rest(1); CHECK(mostFly <= 2, "%d at once", mostFly); show(dir, "folders");
   { int own = 0, seen = 0; for (int i = 0; i < W.ncov; i++) { int dup = 0; if (W.cov[i].st != 2) { CHECK(!W.cov[i].st, "one in view with none"); continue; } seen++; for (int j = 0; j < i; j++) dup |= !strcmp(W.cov[i].id, W.cov[j].id); own += !dup; } CHECK(seen >= 15 && own == 14, "%d pictures among %d folders: all there are", own, seen); for (int i = 0; i < W.ncov; i++) CHECK(strcmp(W.cov[i].id, "tt666") && (W.cov[i].st != 2 || W.cov[i].art[0]), "not one marked Not for me, nor without a picture"); }
-  K(K_LEFT); CHECK(nudged, "the edge"); K(K_UP); CHECK(W.pill, "up: every catalog"); show(dir, "folders-all"); K(K_UP); CHECK(toBar == 1, "then the bar"); topNav.active = 0; K(K_OK); CHECK(SCR == SCR_DISC, "opened"); SCR = SCR_FOLD; foldScreen.enter(NULL); K(K_DOWN); CHECK(!W.pill, "back on the tiles");
+  K(K_LEFT); CHECK(nudged, "the edge"); K(K_UP); CHECK(W.pill == 1, "up: every catalog"); show(dir, "folders-all"); K(K_LEFT); CHECK(W.pill == 2, "beside it: Pick for me"); K(K_OK); CHECK(picks == 1 && SCR == SCR_FOLD, "its card"); show(dir, "folders-pick"); K(K_RIGHT); CHECK(W.pill == 1, "and back"); K(K_UP); CHECK(toBar == 1, "then the bar"); topNav.active = 0; K(K_OK); CHECK(SCR == SCR_DISC, "opened"); SCR = SCR_FOLD; foldScreen.enter(NULL); K(K_DOWN); CHECK(!W.pill, "back on the tiles");
   { int n = 0, last = -1; while (n < 40) { int r = row_at(W.sec, W.idx); CHECK(r > last, "down a row"); last = r; int was = W.sec * 100 + W.idx; K(K_DOWN); if (W.sec * 100 + W.idx == was) break; n++; } CHECK(last == W.nr - 1, "to the last row"); rest(1); show(dir, "folders-end"); CHECK(K(K_BACK) == 1 && !row_at(W.sec, W.idx), "back: the top"); CHECK(K(K_BACK) == 0, "then the bar"); }
   /* the logos: in the corner, or opening once each time the highlight comes */
   logos(dir); { FoldSec *s = sec(FS_PLAT); for (int i = 0; s && i < s->n; i++) CHECK(s->f[i].plat && !strcmp(s->f[i].plat, s->f[i].name), "%s is a service", s->f[i].name); s = sec(FS_GENRE); for (int i = 0; s && i < s->n; i++) CHECK(!s->f[i].plat, "%s is none", s->f[i].name); }
