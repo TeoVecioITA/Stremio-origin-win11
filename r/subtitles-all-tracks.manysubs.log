@@ -1,0 +1,27 @@
+In file included from /usr/include/stdio.h:980,
+                 from /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:8:
+In function ‘snprintf’,
+    inlined from ‘each_tracks’ at /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:237:5:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: warning: ‘__builtin___snprintf_chk’ argument 6 may overlap destination object ‘<unknown>’ [-Wrestrict]
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+In function ‘snprintf’,
+    inlined from ‘each_tracks’ at /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:238:119:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: warning: ‘__builtin_snprintf’ argument 4 may overlap destination object ‘<unknown>’ [-Wrestrict]
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/usr/bin/ld: /tmp/ccFpMPvS.o: in function `each_tracks':
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:236:(.text+0x189f1): undefined reference to `sub_lang_arabic'
+/usr/bin/ld: /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:236:(.text+0x18a0a): undefined reference to `sub_lang_arabic'
+/usr/bin/ld: /tmp/ccFpMPvS.o: in function `make_line':
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:536:(.text+0x19234): undefined reference to `sub_lang_arabic'
+/usr/bin/ld: /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:543:(.text+0x1940e): undefined reference to `sub_arabic_embedded_clean'
+collect2: error: ld returned 1 exit status

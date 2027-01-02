@@ -1,0 +1,3 @@
+Traceback (most recent call last):
+  File "<stdin>", line 12, in <module>
+AssertionError: no way to these settings on the TV: ['imageQuality', 'imageQuality'] (of ['accent', 'platTiles', 'ssDelay', 'clockFormat', 'spoilers', 'bgTrailer', 'trailerPlace', 'bgTrailerVol', 'imageQuality', 'imageQuality'])

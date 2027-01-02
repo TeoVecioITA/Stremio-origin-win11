@@ -1,0 +1,7 @@
+/usr/bin/ld: /tmp/cceUkS0A.o: in function `rate':
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/best.c:245:(.text+0x6847): undefined reference to `best_debrid'
+/usr/bin/ld: /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/best.c:246:(.text+0x687d): undefined reference to `best_debrid'
+/usr/bin/ld: /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/best.c:248:(.text+0x68ad): undefined reference to `best_debrid'
+/usr/bin/ld: /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/best.c:248:(.text+0x695a): undefined reference to `best_debrid'
+/usr/bin/ld: /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/best.c:248:(.text+0x7b8f): undefined reference to `best_debrid'
+collect2: error: ld returned 1 exit status

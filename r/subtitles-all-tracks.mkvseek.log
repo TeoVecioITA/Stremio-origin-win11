@@ -1,0 +1,32 @@
+In file included from tests/mkvseek/test_seek.c:12:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c: In function ‘parse_ass_header’:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:382:77: warning: ‘%s’ directive output may be truncated writing up to 1023 bytes into a region of size 64 [-Wformat-truncation=]
+  382 |     if (t[0] == '[' && tl && t[tl - 1] == ']') { snprintf(sec, sizeof sec, "%s", t); for (char *q = sec; *q; q++) *q = (char)tolower((unsigned char)*q); continue; }
+      |                                                                             ^~
+In file included from /usr/include/stdio.h:980,
+                 from /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:8:
+In function ‘snprintf’,
+    inlined from ‘parse_ass_header’ at /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:382:50:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin_snprintf’ output between 1 and 1024 bytes into a destination of size 64
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/usr/bin/ld: /tmp/ccNtEr85.o: in function `each_tracks':
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:236:(.text+0x15752): undefined reference to `sub_lang_arabic'
+/usr/bin/ld: /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:236:(.text+0x1576b): undefined reference to `sub_lang_arabic'
+/usr/bin/ld: /tmp/ccNtEr85.o: in function `make_line':
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:536:(.text+0x15f95): undefined reference to `sub_lang_arabic'
+/usr/bin/ld: /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/mkvsubs.c:543:(.text+0x1616f): undefined reference to `sub_arabic_embedded_clean'
+collect2: error: ld returned 1 exit status
+Traceback (most recent call last):
+  File "/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/mkvseek/run.py", line 116, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/mkvseek/run.py", line 96, in main
+    subprocess.run([*cc, *flags, *([] if has_seek else ["-DNO_SEEK"]), "-std=gnu11", "-I", SRC, "tests/mkvseek/test_seek.c",
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['cc', '-O1', '-g', '-fsanitize=address,undefined', '-std=gnu11', '-I', PosixPath('/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src'), 'tests/mkvseek/test_seek.c', '-pthread', '-lz', '-lm', '-o', PosixPath('/tmp/tmp1w2_px6g/test_seek')]' returned non-zero exit status 1.
