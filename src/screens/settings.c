@@ -123,7 +123,7 @@ int settings_player_choices(const char *k, const char **v, const char **lb, int 
   for (size_t i = 0; i < sizeof PL / sizeof PL[0]; i++) if (!strcmp(PL[i].k, k)) { int n = PL[i].n < max ? PL[i].n : max; for (int j = 0; j < n; j++) { if (v) v[j] = PL[i].o[j].v; if (lb) lb[j] = PL[i].o[j].lb; } if (def) *def = PL[i].d; return n; }
   if (def) *def = ""; return 0; }
 static int lookList, openLookList; /* Appearance as the plain list (else two rows: Home Studio, All options as a list) */
-#define NCAT 13
+#define NCAT 14
 #define MAXROWS 48
 static Setting profS[PROF_MAX + 4]; /* Profiles: each one (its editor), Add, Ask at start, its copy, its year (screens/whos.c) */
 static Setting lookAcc, lookB[7], playBase[34], playS[31], dlS[6], audBase[9], audS[9], lookS[14], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10], trLang[3], trS[6];
