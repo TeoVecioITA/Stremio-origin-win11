@@ -2908,6 +2908,15 @@ int player_cast_state(double *pos, double *du, char *title, int cap) {
   *pos = video_time(); *du = dur();
   return vs == VID_ENDED ? 4 : vs == VID_ERROR ? 5 : paused() ? 3 : vs == VID_LOADING || vs == VID_BUFFERING ? 1 : 2;
 }
+#ifdef SB_WIN
+#include "core/presence.h"
+int player_presence(PresNow *o) {
+  memset(o, 0, sizeof *o); int st = player_cast_state(&o->pos, &o->dur, NULL, 0); if (!st || st == 5 || P.isTrailer) return 0; /* (a trailer is no film watched) */
+  o->st = st == 2 ? PRES_PLAY : st == 3 ? PRES_PAUSE : PRES_WAIT; o->live = live_title(); o->known = !no_lib() && strcmp(P.type, "other") != 0; o->rate = plRate; o->season = o->episode = -1;
+  snprintf(o->name, sizeof o->name, "%s", P.name); snprintf(o->poster, sizeof o->poster, "%s", P.poster); trailer_imdb_id(P.meta, P.id, o->imdb, sizeof o->imdb);
+  if (episodic()) { if (P.episode > 0) { o->season = P.season; o->episode = P.episode; } snprintf(o->ep, sizeof o->ep, "%s", P.epTitle); }
+  return 1; }
+#endif
 static void finish_close(void) { drawnId[0] = 0; drawnOn = 0; if (hub_on() && hub_player_mode()) hub_close(); /* (one from Home stays: it is the page) */ { extern void detail_refresh_watched(void); detail_refresh_watched(); } /* the title page under it: its ticks as they are now */ sync_stop(0); gfx_target_free(&handSnap); mo_set(&handA, 0); if (!keepVideo && !P.exitFade) video_unload(); keepVideo = 0; /* (back into its preview: it plays on there) */ asssubs_close(); relay_drop(); if (mkv) { prevspike_stop(); sp_close(); mkv_close(mkv); mkv = NULL; } p2p_player_closed(); p2pTok++; metaTok++; app_player_input_reset(); P.open = 0; P.closing = 0; if (P.meta) cJSON_Delete(P.meta); P.meta = NULL; subs_free(P.cues, P.ncues); free(P.ext); free(P.adx); srcs_free(); cols_clear(); memset(&P, 0, sizeof P); sub_reset(); free(extAss); extAss = NULL; app_refresh_boards(); }
 static int closeNext, closeSim, closeArt; static double closeAt, closeT0; /* closeArt: closed on the loading screen (its line and words fade as the logo flies back) */
 /* what plays, for a crash report's context (core/crashrep.c reads the last such line): its kind, container, picture and

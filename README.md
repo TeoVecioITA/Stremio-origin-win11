@@ -73,6 +73,8 @@ python win32\build.py
 python win32\make_installer.py release\installer.exe
 ```
 
+**Discord** (optional): the build takes `DISCORD_APP_ID`, the Application ID of an application of yours on discord.com/developers, from the environment. Its name is what friends read after "Watching"; upload to its Rich Presence art assets the four pictures of `win32/discord/` under their own names (`logo`, `playing`, `paused`, `live`). Without it the function is off and Settings has no page for it.
+
 See [HANDOFF_WIN11.md](HANDOFF_WIN11.md) for full technical details, plugin DLL build steps (`libsbprev.dll`, `libsbengine.dll`), and porting notes.
 
 ---

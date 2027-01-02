@@ -118,6 +118,8 @@ static int vsyncOn __attribute__((unused));   /* SB_VSYNC=1: let the driver wait
 #include <dlfcn.h>
 #include "../tools/smtc/sbsmtc.h"
 #include "../tools/winux/winux.h"
+#include "core/kids.h"
+#include "platform/win/discord_win.h"
 
 /* ---- Rust libwinux.dll loader (chrome hit-test, 4K TV DPI rescale, SMTC gating) ---- */
 static const winux_api *g_wx;
@@ -201,6 +203,22 @@ static void win_smtc_tick(void) {
 static void win_smtc_shutdown(void) {
   if (g_smtc && g_smtc->shutdown) g_smtc->shutdown();
   g_smtc = NULL;
+}
+
+/* ---- Discord: what plays, for the friends of who is watching, when this profile asked for it (core/presence.h) ---- */
+static void win_discord_tick(void) {
+  static Uint32 at; Uint32 now = SDL_GetTicks();
+  if (!discord_built() || (at && now - at < 500u)) return;
+  at = now ? now : 1;
+  #define DC_ON(k, d) (!strcmp(store_get(k, d), "true"))
+  PresOpts o = { DC_ON("discordOn", "false"), kids_on(), DC_ON("discordTitle", "true"), DC_ON("discordPoster", "true"), DC_ON("discordPaused", "true"), DC_ON("discordBrowse", "false"), DC_ON("discordLink", "true") };
+  #undef DC_ON
+  PresWords w = { T("Watching something"), T("Playing"), T("Paused"), T("Live"), T("Choosing something to watch"), T("View on IMDb") };
+  static PresView v; static PresNow n;
+  if (!player_presence(&n)) memset(&n, 0, sizeof n); /* (PRES_IDLE) */
+  FILETIME ft; GetSystemTimeAsFileTime(&ft); /* (100 ns since 1601) */
+  presence_next(&v, &n, &o, &w, (long long)(((unsigned long long)ft.dwHighDateTime << 32 | ft.dwLowDateTime) / 10000u) - 11644473600000LL);
+  discord_show(&v.act, o.on && !o.kids);
 }
 
 /* ---- the window: Windows' own frame and buttons (nothing of the app's drawn over the pages); F11: full screen and back ---- */
@@ -749,7 +767,7 @@ int main(int argc, char **argv) {
         lastMonPoll = n_;
         win_rescale_sync(win, &w, &h, &dw, &dh, 0);
       }
-      win_smtc_tick(); win_hint_tick();
+      win_smtc_tick(); win_discord_tick(); win_hint_tick();
     }
 #endif
     Uint32 now = SDL_GetTicks(); float dt = (now - last) / 1000.0f, dtReal = dt; last = now; /* (dtReal: behind another app, the time as it went: #69) */
@@ -904,7 +922,7 @@ int main(int argc, char **argv) {
   applog_heartbeat(0); /* (the watchdog stops watching: a long exit is no freeze) */
   fprintf(stderr, "[exit] after %d frames\n", frame);
 #ifdef SB_WIN
-  win_smtc_shutdown();
+  win_smtc_shutdown(); discord_end();
 #endif
   p2p_shutdown(); /* the engine's threads end and its buffer files go */
   store_flush();
