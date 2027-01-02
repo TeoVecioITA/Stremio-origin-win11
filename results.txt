@@ -70,6 +70,8 @@ who-is-in-it test 9b1cae9 BAD:[face] ok: addonq audorig castrow forced homeslots
 who-is-in-it win ok 9b1cae9 36050078 hud ok starts
 win-accents test 311d597 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 win-accents win ok 311d597 35976930 hud ok starts
+win-discord test 1deccbd BAD:[face lists nextready topbar] ok: addonq again audorig backup calendar castrow catpick filler findline folders forced hidewatched homeslots kids kidstime linestep manysubs metarescue newsince pcwords pick presence profiles proftrakt randomep recap recentq resample said sbx scrobble slowsrc srcfilters ssreq still stinger sub2 subsrise supcard taste tmdbchoice tonight trailerfind trailerlang trailerzoom traktrows traktwatch waitcard waitlines watchfor year kids-exit mkvseek
+win-discord win ok 1deccbd 31212326 hud ok starts
 win-downloads test 21e071d BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 win-downloads win ok 21e071d 35977657 hud ok starts
 win-fonts test 924ade1 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
@@ -78,9 +80,19 @@ win-hdr test 200909a BAD:[face] ok: addonq audorig forced homeslots metarescue p
 win-hdr win ok 200909a 35981130 hud ok starts
 win-keyboard-hints test 8a1a2e4 BAD:[face] ok: addonq audorig forced homeslots metarescue pcwords profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 win-keyboard-hints win ok 8a1a2e4 35976667 hud ok starts
+win-longer-names test bcaf3f5 BAD:[face lists nextready topbar] ok: addonq again audorig backup calendar castrow catpick filler findline folders forced hidewatched homeslots kids kidstime linestep manysubs metarescue newsince pcwords pick profiles proftrakt randomep recap recentq resample said sbx scrobble slowsrc srcfilters ssreq still stinger sub2 subsrise supcard taste tmdbchoice tonight trailerfind trailerlang trailerzoom traktrows traktwatch waitcard waitlines watchfor year kids-exit mkvseek
+win-longer-names win ok bcaf3f5 31086365 hud ok starts
 win-native-window test d1537ff BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 win-native-window win ok d1537ff 35979200 hud ok starts
+win-object-faces test ee7b049 BAD:[lists nextready topbar] ok: addonq again audorig backup calendar castrow catpick face filler findline folders forced hidewatched homeslots kids kidstime linestep manysubs metarescue newsince pcwords pick profiles proftrakt randomep recap recentq resample said sbx scrobble slowsrc srcfilters ssreq still stinger sub2 subsrise supcard taste tmdbchoice tonight trailerfind trailerlang trailerzoom traktrows traktwatch waitcard waitlines watchfor year kids-exit mkvseek
+win-object-faces win ok ee7b049 31134672 hud ok starts
 win-playback test 0c50d7b BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 win-playback win ok 0c50d7b 35976418 hud ok starts
+win-profiles-sync test fce3142 BAD:[face lists nextready topbar] ok: addonq again audorig backup calendar castrow catpick filler findline folders forced hidewatched homeslots kids kidstime linestep manysubs metarescue newsince pcwords pick profiles proftrakt randomep recap recentq resample said sbx scrobble slowsrc srcfilters ssreq still stinger sub2 subsrise supcard taste tmdbchoice tonight trailerfind trailerlang trailerzoom traktrows traktwatch waitcard waitlines watchfor year kids-exit mkvseek
+win-profiles-sync win ok fce3142 31095517 hud ok starts
+win-settings-log-out test 4f59517 BAD:[face lists nextready topbar] ok: addonq again audorig backup calendar castrow catpick filler findline folders forced hidewatched homeslots kids kidstime linestep manysubs metarescue newsince pcwords pick profiles proftrakt randomep recap recentq resample said sbx scrobble slowsrc srcfilters ssreq still stinger sub2 subsrise supcard taste tmdbchoice tonight trailerfind trailerlang trailerzoom traktrows traktwatch waitcard waitlines watchfor year kids-exit mkvseek
+win-settings-log-out win ok 4f59517 31085341 hud ok starts
+win-tmdb-by-profile test 9daf053 BAD:[face lists nextready tmdbchoice topbar] ok: addonq again audorig backup calendar castrow catpick filler findline folders forced hidewatched homeslots kids kidstime linestep manysubs metarescue newsince pcwords pick profiles proftrakt randomep recap recentq resample said sbx scrobble slowsrc srcfilters ssreq still stinger sub2 subsrise supcard taste tmdbprofiles tonight trailerfind trailerlang trailerzoom traktrows traktwatch waitcard waitlines watchfor year kids-exit mkvseek
+win-tmdb-by-profile win ok 9daf053 31110491 hud ok starts
 your-year test f23a351 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines year
 your-year win ok f23a351 36000110 hud ok starts

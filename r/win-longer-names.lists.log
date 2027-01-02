@@ -1,0 +1,13 @@
+FAIL line 33: their rows before the catalogs: cw,new,can,night,up,fy*,l:2,l:3,c:hA,c:hB
+FAIL line 33: by their names
+26 checks, 2 failed
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/screens/listcard.c:53:91: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/screens/listcard.c:53:197: runtime error: left shift of 130 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/screens/listcard.c:53:238: runtime error: left shift of 246 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/screens/listcard.c:54:77: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/screens/listcard.c:54:204: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/screens/listcard.c:59:246: runtime error: left shift of 235 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/screens/listcard.c:63:52: runtime error: left shift of 200 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/screens/listcard.c:55:276: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/osk.c:46:120: runtime error: left shift of 219 by 24 places cannot be represented in type 'int'
+1708 checks, 0 failed

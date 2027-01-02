@@ -1,0 +1,13 @@
+/usr/bin/ld: /tmp/ccDNFLDl.o: in function `tmdb_all':
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/tmdb.c:261:(.text+0xa6f8): undefined reference to `store_root_get'
+/usr/bin/ld: /tmp/ccDNFLDl.o: in function `tmdb_set_all':
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/tmdb.c:262:(.text+0xa74f): undefined reference to `store_root_set'
+/usr/bin/ld: /tmp/ccDNFLDl.o: in function `tmdb_for':
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/tmdb.c:263:(.text+0xa7a7): undefined reference to `store_root_get'
+/usr/bin/ld: /tmp/ccDNFLDl.o: in function `bar':
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/tmdb.c:268:(.text+0xa919): undefined reference to `profiles_on'
+/usr/bin/ld: /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/tmdb.c:268:(.text+0xa927): undefined reference to `profiles_active'
+/usr/bin/ld: /tmp/ccDNFLDl.o: in function `tmdb_set_for':
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/tmdb.c:264:(.text+0xaa56): undefined reference to `store_root_get'
+/usr/bin/ld: /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/core/tmdb.c:267:(.text+0xadf8): undefined reference to `store_root_set'
+collect2: error: ld returned 1 exit status

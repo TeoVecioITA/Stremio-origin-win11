@@ -1,0 +1,23 @@
+In file included from /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/nextready/test_ready.c:24:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/nextready/ready.h: In function ‘np_part’:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/nextready/ready.h:6:66: warning: implicit declaration of function ‘sift_clean’ [-Wimplicit-function-declaration]
+    6 |   if (P.open && (unsigned)(uintptr_t)ud == NP.tok && !NP.done) { sift_clean(g, P.type, NP.vid); for (int i = 0; i < g->n; i++) { const Stream *s = &g->items[i]; if (!s->url[0]) continue; int direct = !s->p2p && !strncmp(s->url, "http", 4), can = can_play(s); if (!direct && !can) continue;
+      |                                                                  ^~~~~~~~~~
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/nextready/ready.h: In function ‘filler_say’:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/nextready/ready.h:35:43: error: ‘struct <anonymous>’ has no member named ‘skip’
+   35 | static void filler_say(void) { if (!P.next.skip) return; char n[12]; snprintf(n, sizeof n, "%d", P.next.skip); toast(T1("Filler episodes skipped: {n}", "n", n), 3500, NULL); fprintf(stderr, "[filler] %s skipped\n", n); }
+      |                                           ^
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/nextready/ready.h:35:104: error: ‘struct <anonymous>’ has no member named ‘skip’
+   35 | static void filler_say(void) { if (!P.next.skip) return; char n[12]; snprintf(n, sizeof n, "%d", P.next.skip); toast(T1("Filler episodes skipped: {n}", "n", n), 3500, NULL); fprintf(stderr, "[filler] %s skipped\n", n); }
+      |                                                                                                        ^
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/nextready/ready.h:35:112: warning: implicit declaration of function ‘toast’ [-Wimplicit-function-declaration]
+   35 | static void filler_say(void) { if (!P.next.skip) return; char n[12]; snprintf(n, sizeof n, "%d", P.next.skip); toast(T1("Filler episodes skipped: {n}", "n", n), 3500, NULL); fprintf(stderr, "[filler] %s skipped\n", n); }
+      |                                                                                                                ^~~~~
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/nextready/ready.h:35:118: warning: implicit declaration of function ‘T1’; did you mean ‘T’? [-Wimplicit-function-declaration]
+   35 | static void filler_say(void) { if (!P.next.skip) return; char n[12]; snprintf(n, sizeof n, "%d", P.next.skip); toast(T1("Filler episodes skipped: {n}", "n", n), 3500, NULL); fprintf(stderr, "[filler] %s skipped\n", n); }
+      |                                                                                                                      ^~
+      |                                                                                                                      T
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/nextready/ready.h: In function ‘next_auto’:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/nextready/ready.h:48:51: warning: implicit declaration of function ‘tonight_seen’ [-Wimplicit-function-declaration]
+   48 |   filler_say(); mark_watched(); save_progress(1); tonight_seen(P.id, P.vid);
+      |                                                   ^~~~~~~~~~~~
