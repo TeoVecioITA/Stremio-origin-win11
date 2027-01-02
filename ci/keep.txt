@@ -1,3 +1,1 @@
-pr/win-discord
-pr/win-profiles-sync
-pr/win-settings-log-out
+none
