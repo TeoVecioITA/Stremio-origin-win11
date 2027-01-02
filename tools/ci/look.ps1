@@ -39,7 +39,7 @@ $names = 'import json,os,sys; p,on=sys.argv[1:]; os.makedirs(os.path.dirname(p),
 if (!$env:LOOK_ONLY -or $env:LOOK_ONLY -notmatch 'look: ' -or $env:LOOK_ONLY -match 'look: [a-z0-9 ]*names') {
   $ns = "$data\StremioOrigin\state.json"; python -I -c $names $ns 1
   Look 'names' @(330) @{ SB_OPEN = 'whos' }
-  Look 'names-bar' @(640, 720) @{ SB_SCRIPT = '600:press 1800 50,604:release 1800 50' }
+  Look 'names-bar' @(660, 760) @{ SB_SCRIPT = '600:up,608:right,616:right,624:right,632:right,680:ok' }
   Look 'names-set' @(500) @{ SB_OPEN = 'settings:Profiles' }
   Look 'names-edit' @(420) @{ SB_OPEN = 'whos'; SB_SCRIPT = '215:press 392 530,300:release 392 530' }
   python -I -c $names $ns 0
