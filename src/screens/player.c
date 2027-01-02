@@ -2039,7 +2039,7 @@ static struct { float x[16], y, w[16], h, dx, dy, dw, dh, lx, ly, lw, lh, rx, ry
 static void hub_from_player(void) { close_tray(); P.osd = 0; P.mode = 6; hub_open(1, P.id); } /* the live hub over the channel playing (mode 6) */
 static void dl_current_stream(void) {
   const char *origUrl = P.st.url[0] ? P.st.url : P.url;
-  if (!origUrl[0]) { toast("No stream URL to download", 2200, NULL); return; }
+  if (!origUrl[0]) { toast(T("No stream URL to download"), 2200, NULL); return; }
   Item it; memset(&it, 0, sizeof it);
   snprintf(it.id, sizeof it.id, "%s", P.id);
   snprintf(it.type, sizeof it.type, "%s", P.type);

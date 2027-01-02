@@ -907,7 +907,12 @@ static void preview_trakt(float x, float y, float w) {
     /* the way in: a glass pill with OK's key (the card takes no focus: OK on Trakt itself) */
     const char *cta = st == TRAKT_RELINK ? T("Connect Trakt again") : T("Connect Trakt"); float cw = 28 + 30 + 12 + text_width(cta, 23, 700, 0) + 28, ch = 58, ccx = rtl ? x + L : x + w - L - cw, ccy = y + kh - 28 - ch;
     gfx_rrect(ccx, ccy, cw, ch, ch / 2, WHITE_A(16)); gfx_ring(ccx, ccy, cw, ch, ch / 2, 1, WHITE_A(46));
-    uint32_t cc = WHITE_A(240); float kx = rtl ? ccx + cw - 28 - 30 : ccx + 28; gfx_ring(kx, ccy + ch / 2 - 15, 30, 30, 15, 1.5f, col_alpha(cc, 0.8f)); icon_draw("k_ok", kx + 5, ccy + ch / 2 - 10, 20, cc);
+    uint32_t cc = WHITE_A(240); float kx = rtl ? ccx + cw - 28 - 30 : ccx + 28;
+#ifdef SB_WIN
+    key_cap(kx, ccy + ch / 2 - 15, 30, 30, "", IC_OK, cc, 0.8f);
+#else
+    gfx_ring(kx, ccy + ch / 2 - 15, 30, 30, 15, 1.5f, col_alpha(cc, 0.8f)); icon_draw(IC_OK, kx + 5, ccy + ch / 2 - 10, 20, cc);
+#endif
     text_draw(cta, rtl ? kx - 12 : kx + 30 + 12, ccy + ch / 2 - text_line_height(23) / 2.0f, 23, 700, cc, 0, 0, al); }
 }
 /* OK on Trakt's card (not connected): the code to connect; no client id: the card to add one */
