@@ -7,4 +7,6 @@ Third-party code in this app and its licences:
 - P-256 key exchange (third_party/crypto/uecc): micro-ecc by Kenneth MacKay, BSD-2-Clause (micro-ecc-BSD-2-Clause.txt).
 - FreeType, HarfBuzz, FriBidi, libass (ISC, 0.17.5), cJSON, stb, qrcodegen, libwebp, SDL2: their licences ship with their sources in third_party/.
 - Icons: some drawn from Lucide (ISC, lucide-ISC.txt); the Settings icon is Phosphor Icons' sliders-horizontal, bold (MIT, phosphor-MIT.txt).
+- The streaming services' logos (assets/icons.plats.json): their outlines, from Simple Icons (CC0 1.0) and Wikimedia Commons (files marked public domain there:
+  simple shapes and letters). They are their owners' trademarks, shown only to name each owner's own service.
 The app itself is GPL-3.0.
