@@ -403,6 +403,7 @@ void key_cap(float x, float y, float w, float h, const char *s, const char *icon
 #endif
 float key_hint_s(float x, float y, int key, const char *label, uint32_t col, int alignRight, float s) { /* s: every length and the words' size times s (a preview of a screen drawn small) */
   int tpx = (int)(22 * s + 0.5f);
+  int chKey = key == KH_CH; if (chKey) key = -1;
   float kw = ((key == K_RED || key == K_GREEN || key == K_YELLOW || key == K_BLUE) ? 42 : 38) * s, kh = ((key == K_RED || key == K_GREEN || key == K_YELLOW || key == K_BLUE) ? 24 : 38) * s, lw = label && *label ? 10 * s + (tpx >= 7 ? text_width(label, tpx, 600, 0) : text_width(label, 22, 600, 0) * s) : 0, tot = kw + lw;
   float kx = alignRight ? x - tot : x, ky = y - kh / 2, a = ((col >> 24) & 255) / 255.0f;
 #ifdef SB_WIN /* (the keyboard's keys: the same width as the remote's, so every row that counts on it stays) */
@@ -414,8 +415,16 @@ float key_hint_s(float x, float y, int key, const char *label, uint32_t col, int
     gfx_circle(kx + kw / 2 - 7 * s, y, 2.4f * s, RGBA(60, 0, 0, (int)(150 * a))); gfx_circle(kx + kw / 2 + 7 * s, y, 2.4f * s, RGBA(60, 0, 0, (int)(150 * a))); }
   else { gfx_circle(kx + kw / 2, y, kw / 2, WHITE_A((int)(30 * a))); gfx_ring(kx, ky, kw, kh, kw / 2, 1.5f * (s < 1 ? fmaxf(s, 0.67f) : 1), WHITE_A((int)(90 * a)));
     /* the key's mark: drawn as a shape (not a font's glyph), so it sits exactly in the middle at any size */
+    if (chKey) { int cp = (int)(15 * s + 0.5f); if (cp < 7) cp = 7;
+#ifdef SB_WIN
+      const char *lb = "PG";
+#else
+      const char *lb = "CH";
+#endif
+      text_draw(lb, kx + kw / 2, y - text_line_height(cp) / 2.0f, cp, 800, col, 0, 0, ALIGN_CENTER); } /* (the key's own letters) */
+    else {
     const char *ic = key == K_OK ? "k_ok" : key == K_DOWN ? "k_down" : key == K_UP ? "k_up" : key == K_RIGHT ? "k_right" : key == K_LEFT ? "k_left" : "k_back"; float is = (key == K_OK ? 22 : 20) * s;
-    icon_draw(ic, kx + kw / 2 - is / 2, y - is / 2, is, col); }
+    icon_draw(ic, kx + kw / 2 - is / 2, y - is / 2, is, col); } }
 #endif
   if (lw > 0) { if (tpx >= 7) text_draw(label, kx + kw + 10 * s, y - text_line_height(tpx) / 2.0f, tpx, 600, col, 0, 0, ALIGN_LEFT);
     else { float bw = text_width(label, 22, 600, 0) * s, bh = fmaxf(1.5f, tpx * 0.62f); gfx_rrect(kx + kw + 10 * s, y - bh / 2, bw, bh, bh / 2, col_alpha(col, 0.6f)); } } /* (too small to read: a bar its length) */
