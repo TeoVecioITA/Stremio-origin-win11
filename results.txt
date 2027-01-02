@@ -1,73 +1,73 @@
 263fe55d16642230078b6b0608f65b0f5badf6fc test 263fe55 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 263fe55d16642230078b6b0608f65b0f5badf6fc win ok 263fe55 35975906 hud ok starts
 anime-filler test 94c448a BAD:[face] ok: addonq audorig filler forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-anime-filler win ok 94c448a 35991906
+anime-filler win ok 94c448a 35991906 hud ok starts
 audio-delay test cfe3246 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-audio-delay win ok cfe3246 35978757
+audio-delay win ok cfe3246 35978757 hud ok starts
 calendar test c8f95f6 BAD:[face] ok: addonq audorig calendar forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-calendar win ok c8f95f6 36112585
+calendar win ok c8f95f6 36112585 hud ok starts
 copy-of-a-profile test 75ac96b BAD:[face] ok: addonq audorig backup forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-copy-of-a-profile win ok 75ac96b 35990818
+copy-of-a-profile win ok 75ac96b 35990818 hud ok starts
 discover-catalogs test db71619 BAD:[face] ok: addonq audorig catpick forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-discover-catalogs win ok db71619 29426673
+discover-catalogs win ok db71619 29426673 hud ok starts
 discover-folders test 82d1131 BAD:[face] ok: addonq audorig catpick folders forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-discover-folders win ok 82d1131 29532954
+discover-folders win ok 82d1131 29532954 hud ok starts
 find-a-line test ce8229c BAD:[face] ok: addonq audorig findline forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-find-a-line win ok ce8229c 36003759
-hide-watched test 6b7f067 BAD:[face] ok: addonq audorig forced hidewatched homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-hide-watched win ok 6b7f067 36011461
+find-a-line win ok ce8229c 36003759 hud ok starts
+hide-watched test 6b7f067 BAD:[face profiles] ok: addonq audorig forced hidewatched homeslots metarescue proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
+hide-watched win ok 6b7f067 36011461 hud ok starts
 home-trailers-2 test 8f09964 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste trailerfind trailerlang trailerzoom traktrows traktwatch waitlines
-home-trailers-2 win ok 8f09964 36142072
+home-trailers-2 win ok 8f09964 36142072 hud ok starts
 kids-profiles test bd1c8d2 BAD:[face] ok: addonq audorig forced homeslots kids metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines kids-exit
-kids-profiles win ok bd1c8d2 35996169
+kids-profiles win ok bd1c8d2 35996169 hud ok starts
 kids-time-a-day test f57da37 BAD:[face] ok: addonq audorig forced homeslots kids kidstime metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines kids-exit
-kids-time-a-day win ok f57da37 36019012
+kids-time-a-day win ok f57da37 36019012 hud ok starts
 line-by-line test e883771 BAD:[face] ok: addonq audorig findline forced homeslots linestep metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-line-by-line win ok e883771 36020755
+line-by-line win ok e883771 36020755 hud ok starts
 new-while-away test 953c2e6 BAD:[face] ok: addonq audorig calendar forced homeslots metarescue newsince profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-new-while-away win ok 953c2e6 36121226
+new-while-away win ok 953c2e6 36121226 hud ok starts
 next-source-ready test 921bd3a BAD:[face] ok: addonq audorig forced homeslots metarescue nextready profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-next-source-ready win ok 921bd3a 36018811
+next-source-ready win ok 921bd3a 36018811 hud ok starts
 night-in-a-row test e5f73c0 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste tonight traktrows traktwatch waitlines
-night-in-a-row win ok e5f73c0 36009705
+night-in-a-row win ok e5f73c0 36009705 hud ok starts
 offer-another-source test c75bc78 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble slowsrc ssreq supcard taste traktrows traktwatch waitlines
-offer-another-source win ok c75bc78 36029880
+offer-another-source win ok c75bc78 36029880 hud ok starts
 own-lists test 1a73928 BAD:[face] ok: addonq audorig forced homeslots lists metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-own-lists win ok 1a73928 36013747
+own-lists win ok 1a73928 36013747 hud ok starts
 pick-for-me test 1be9451 BAD:[face] ok: addonq audorig catpick folders forced homeslots metarescue pick profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-pick-for-me win ok 1be9451 29721098
-platform-tiles test a1d35a7 BAD:[face folders] ok: addonq audorig catpick forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-platform-tiles win ok a1d35a7 29553237
+pick-for-me win ok 1be9451 29721098 hud ok starts
+platform-tiles test 40d66d9 BAD:[face] ok: addonq audorig catpick folders forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
+platform-tiles win ok 40d66d9 29553237 hud ok starts
 random-episode test d74c766 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt randomep resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-random-episode win ok d74c766 35997043
+random-episode win ok d74c766 35997043 hud ok starts
 recent-searches test cedb315 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt recentq resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-recent-searches win ok cedb315 35979724
+recent-searches win ok cedb315 35979724 hud ok starts
 scene-after-credits test 582270f BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq stinger supcard taste traktrows traktwatch waitlines
-scene-after-credits win ok 582270f 35981264
+scene-after-credits win ok 582270f 35981264 hud ok starts
 second-subtitles test ab324f2 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq sub2 supcard taste traktrows traktwatch waitlines
-second-subtitles win ok ab324f2 36010542
+second-subtitles win ok ab324f2 36010542 hud ok starts
 source-filters test 10f8b9d BAD:[face srcfilters] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-source-filters win ok 10f8b9d 36013437
+source-filters win ok f730779 36013437 hud ok starts
 still-watching test 8a146bb BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq still supcard taste traktrows traktwatch waitlines
-still-watching win ok 8a146bb 35995826
-subtitles-all-tracks test 87bce4a BAD:[face manysubs mkvseek] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-subtitles-all-tracks win ok 87bce4a 35994125
+still-watching win ok 8a146bb 35995826 hud ok starts
+subtitles-all-tracks test 7e2015e BAD:[face] ok: addonq audorig forced homeslots manysubs metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines mkvseek
+subtitles-all-tracks win ok 7e2015e 35994125 hud ok starts
 subtitles-rise-held-click test a78990d BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq subsrise supcard taste traktrows traktwatch waitlines
-subtitles-rise-held-click win ok a78990d 35978028
+subtitles-rise-held-click win ok a78990d 35978028 hud ok starts
 tell-me-when test b715757 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitcard waitlines watchfor
-tell-me-when win ok b715757 36002774
+tell-me-when win ok b715757 36002774 hud ok starts
 top-bar-icons test adc144b BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste topbar traktrows traktwatch waitlines
-top-bar-icons win ok adc144b 35990817
+top-bar-icons win ok adc144b 35990817 hud ok starts
 translated-titles test 054402c BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste tmdbchoice traktrows traktwatch waitlines
-translated-titles win ok 054402c 35978478
+translated-titles win ok 054402c 35978478 hud ok starts
 watch-it-again test 3322c80 BAD:[face] ok: addonq again audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-watch-it-again win ok 3322c80 36333247
+watch-it-again win ok 3322c80 36333247 hud ok starts
 what-did-they-say test 00add24 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample said sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-what-did-they-say win ok 00add24 36008753
+what-did-they-say win ok 00add24 36008753 hud ok starts
 where-were-we test d33f15c BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt recap resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-where-were-we win ok d33f15c 36011898
+where-were-we win ok d33f15c 36011898 hud ok starts
 who-is-in-it test 9b1cae9 BAD:[face] ok: addonq audorig castrow forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-who-is-in-it win ok 9b1cae9 36050078
+who-is-in-it win ok 9b1cae9 36050078 hud ok starts
 win-accents test 311d597 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 win-accents win ok 311d597 35976930 hud ok starts
 win-downloads test 21e071d BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
@@ -76,11 +76,11 @@ win-fonts test 924ade1 BAD:[face] ok: addonq audorig forced homeslots metarescue
 win-fonts win ok 924ade1 35977000 hud ok starts
 win-hdr test 200909a BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 win-hdr win ok 200909a 35981130 hud ok starts
-win-keyboard-hints test 9884b3d BAD:[face pcwords] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
-win-keyboard-hints win ok 9884b3d 35976667 hud ok starts
+win-keyboard-hints test 8a1a2e4 BAD:[face] ok: addonq audorig forced homeslots metarescue pcwords profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
+win-keyboard-hints win ok 8a1a2e4 35976667 hud ok starts
 win-native-window test d1537ff BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 win-native-window win ok d1537ff 35979200 hud ok starts
 win-playback test 0c50d7b BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 win-playback win ok 0c50d7b 35976418 hud ok starts
 your-year test f23a351 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines year
-your-year win ok f23a351 36000110
+your-year win ok f23a351 36000110 hud ok starts
