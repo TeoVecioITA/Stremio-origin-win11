@@ -1,0 +1,5 @@
+discord-settings: ok 15 s, 2 of 2
+discord-logout: ok 15 s, 1 of 1
+logout-before: ok 15 s, 1 of 1
+sync: ok 13 s, 1 of 1
+logout-after: ok 15 s, 1 of 1

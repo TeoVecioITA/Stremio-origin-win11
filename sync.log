@@ -1,0 +1,71 @@
+[ctx] audio out ?, digital ?, passthrough ?
+[ctx] tv maxRes=? hdr=? dv=? dts=untested truehd=? av1=? | dv lessons: 8.1 in HLS ?, 5 in HLS ?, HEVC in HLS ? | dtsMode=auto dv7Convert=true
+[ctx] sink the TV's own configs: ?
+[ctx] picture the TV's own configs: ? · no film yet
+[start] 16378 MB of RAM, drawing size full
+[gpu] GL_VENDOR=Google Inc. (Microsoft) | GL_RENDERER=ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.33648) | GL_VERSION=OpenGL ES 3.0.0 (ANGLE 2.1.25748 git hash: 890b5d8fa298)
+[pace] panel 64 Hz, the app at 60
+[pace] display 60 Hz: steps 16.7 / 33.3 / 50.0 ms
+[start] Windows Desktop window 1600x900 drawable 1600x900
+[gfx] Google Inc. (Microsoft) | ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.33648) | OpenGL ES 3.0.0 (ANGLE 2.1.25748 git hash: 890b5d8fa298)
+[hdrpipe] loaded v0.1.0-rs (api 1)
+[hdrpipe] display 'HyperVMonitor': hdr_sup=0 hdr_on=0 wcg=0 bpc=8 sdr_white=80 nits
+[smtc] Windows Control Center / SMTC active
+[net] libcurl 8.24.0 (OpenSSL/4.1.1): one cache of TLS sessions and DNS for every thread
+[cache] 149276 MB free: the cache kept under 1000 MB
+[text] 258 flag pictures
+[cast] receiver: discovery on, control on, mac unknown
+[prev] the library can make previews
+[video] mpv_render_context_create ok
+[video] libmpv initialized (vo=libmpv api=angle hwdec=d3d11va-copy,dxva2-copy,auto-copy hdr_display=0)
+[board] Home made: 18 catalog rows (addons c5c92c48)
+[loop] start, signed in: 1
+[ev] type=512 sc=0 sym=0 win=1
+[ev] type=512 sc=0 sym=0 win=12
+[ev] type=512 sc=0 sym=0 win=10
+[ev] type=512 sc=0 sym=0 win=3
+[winux] loaded Rust winux v1
+[dpi] monitor/DPI sync: win=1600x900 draw=1600x900 scale=0.83 dpi=96
+[dl] loaded Prism engine: prism-engine+torrent 1.4.4 (8 connections/file)
+[frame] pictures: 0 queued, 17 to upload
+[frame] 1 drawn, 0 fps, 0 MB of pictures, cpu 87.0 ms (pumps 70.0 tick 27.0 draw 60.0 flush 0.0 evict 0.0), swap 2.0 ms, 48 calls 426 quads
+[frame] pace 16.7 ms (fixed) | period avg 0.0 p50 0.0 p95 0.0 worst 0.0 | late 0 (longest run 0) | steps down 0 up 0 | 0 frames
+[frame] gl flushes 8.0 ms per frame; text: lines 4.0 ms, widths 2.0 ms, 2 rasterised, 12 shaped, 16 lookups (per frame over 1)
+[mem] app 124 MB (swap 102) · TV free 13117 MB · pictures 0 of 384 MB · textures 4 MB in 7 (kept for reuse 0 MB) · home
+[img] fetches 0 (new connections 0) · decoded from net 0, kept original 0, kept thumbnail 17 · failures skipped 0 · let go 0, asked again within 10 s 0 · on-screen wait p50 0 ms p95 0 ms (0)
+[taste] built at once from what is kept: 0 requests, 0 seeds (0 positive), 0 titles known, 0 picks, cold start, 0.1 s (tier 2)
+[meta] series tt0409591: cinemeta answered its page in 138 ms
+[meta] movie tt1254207: cinemeta answered its page in 72 ms
+[meta] series tt0903747: cinemeta answered its page in 135 ms
+[frame] pictures: 0 queued, 0 to upload
+[frame] 10 drawn, 0 fps, 18 MB of pictures, cpu 34.8 ms (pumps 7.6 tick 4.3 draw 30.4 flush 0.0 evict 0.0), swap 1.2 ms, 43 calls 416 quads
+[frame] pace 16.7 ms (fixed) | period avg 64.5 p50 42.0 p95 230.9 worst 230.9 | late 9 (longest run 9) | steps down 0 up 0 | 9 frames
+[frame] gl flushes 3.4 ms per frame; text: lines 25.9 ms, widths 0.1 ms, 29 rasterised, 39 shaped, 231 lookups (per frame over 9)
+[start] ready in 920 ms
+[addons] sync failed (0)
+[disc] * Popular (2 catalogs)
+[meta] series tt13918446: cinemeta answered its page in 64 ms
+[dev] opened settings:Profiles
+[best] no answer on the panel from the TV: 0 lines from SDL; asked again next start
+[best] TV: 1080p, HDR 0, Dolby Vision 0, AV1 0, DTS 0, TrueHD 0 (webOS 0)
+[ctx] tv maxRes=1080 hdr=no dv=no dts=untested truehd=no av1=no | dv lessons: 8.1 in HLS ?, 5 in HLS ?, HEVC in HLS ? | dtsMode=auto dv7Convert=true
+[notify] asking Cinemeta about 13 series (new episodes)
+[notify] asking Cinemeta about 13 series (coming)
+[notify] 13 series' recent episodes, 9 coming
+[warm] Discover ready in 1.0 s
+[warm] Home ready in 0.5 s
+[meta] series tt37196475: cinemeta answered its page in 119 ms
+[meta] series tt11691774: cinemeta answered its page in 134 ms
+[warm] Library ready in 0.5 s
+[frame] pictures: 0 queued, 0 to upload
+[frame] 300 drawn, 53 fps, 44 MB of pictures, cpu 3.6 ms (pumps 0.6 tick 0.7 draw 2.8 flush 0.1 evict 0.0), swap 15.0 ms, 32 calls 723 quads
+[frame] pace 16.7 ms (fixed) | period avg 19.6 p50 18.0 p95 35.2 worst 112.3 | late 84 (longest run 10) | steps down 0 up 0 | 290 frames
+[frame] gl flushes 1.4 ms per frame; text: lines 1.1 ms, widths 0.0 ms, 36 rasterised, 32 shaped, 8627 lookups (per frame over 290)
+[update] up to date
+[calendar] asking Cinemeta about 13 series
+[calendar] 94 episodes in the window
+[frame] pictures: 0 queued, 0 to upload
+[frame] 600 drawn, 62 fps, 44 MB of pictures, cpu 2.4 ms (pumps 0.2 tick 0.3 draw 2.1 flush 0.0 evict 0.0), swap 15.0 ms, 32 calls 725 quads
+[frame] pace 16.7 ms (fixed) | period avg 18.1 p50 16.1 p95 32.8 worst 123.2 | late 68 (longest run 2) | steps down 0 up 0 | 300 frames
+[frame] gl flushes 1.5 ms per frame; text: lines 0.0 ms, widths 0.0 ms, 3 rasterised, 5 shaped, 9926 lookups (per frame over 300)
+[shot] D:/a/Stremio-origin-win11/Stremio-origin-win11/out/sync-620.png
