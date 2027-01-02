@@ -31,12 +31,13 @@
 #include "core/taste.h"
 #include "core/hidewatched.h"
 #include "core/watchfor.h"
+#include "core/lists.h"
 #include "screens/tasteoffer.h"
 #include "screens/player.h"
 #include "screens/lib.h"
 
 #define MAXROWS 128 /* every installed catalog has its row (the answers' tokens carry the row in 7 bits) */
-#define HSLOTS (MAXROWS + 4) /* Home's rows in order: these, and the special ones */
+#define HSLOTS (MAXROWS + 6 + LISTS_MAX) /* Home's rows in order: these, the special ones, films waited for, everyone's list and the person's own */
 #define FEAT_ROW (MAXROWS - 1) /* a token's row for a spotlight title */
 #define ROWS_TOP 478.0f             /* a focused row ends ~80 px above the bottom edge */
 #define HERO_X 48.0f
@@ -433,6 +434,10 @@ static void load_catalog_rows(Board *b, int disc, int keep) {
   for (int si = 0; si < ns; si++) { if (slots[si].hidden && !all) continue;
     if (slots[si].kind == 4) { int n0 = b->n; ItemList fy; memset(&fy, 0, sizeof fy); /* For you (core/taste.h): the picks for the moment, as a row */
       if (taste_row(&fy, 20) > 0) { Row *r = row_add(b, "For you", 0, 0); if (r) { r->items = fy; r->hidden = 0; } else itemlist_clear(&fy); } else { itemlist_clear(&fy); if (all) { Row *e = row_add(b, "For you", 0, 0); if (e) e->hidden = 0; } }
+      if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
+    if (slots[si].kind == 6) { ItemList ml; int n0 = b->n; /* a list of the person's own (core/lists.h) */
+      lists_items(slots[si].d, &ml);
+      if (ml.n > 0) { Row *r = row_add(b, slots[si].title, 0, 0); if (r) { r->items = ml; r->hidden = 0; } else itemlist_clear(&ml); } else { itemlist_clear(&ml); if (all) { Row *e = row_add(b, slots[si].title, 0, 0); if (e) e->hidden = 0; } else closing_row(b, kp, nk, slots[si].title, 0, 0); }
       if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
     if (slots[si].kind < 3 || slots[si].kind == 7) { int n0 = b->n; board_special_row(b, kp, nk, slots[si].kind);
       if (b->n == n0 && all) { Row *e = row_add(b, slots[si].title, slots[si].kind < 2, 0); if (e) { e->round = slots[si].kind == 2; e->hidden = 0; } } /* (editing: an empty one still has its place to move) */
