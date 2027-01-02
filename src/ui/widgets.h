@@ -61,6 +61,7 @@ void focus_tick(FocusPop *f, float dt);
    starts dim and large: restarted on every step it hid the ring); *last = when the previous move came */
 int  focus_pops(double *last);
 float key_hint(float x, float y, int key, const char *label, uint32_t col, int alignRight); /* a remote key (K_OK, K_BACK, K_UP / K_DOWN, K_LEFT / K_RIGHT, K_RED, K_GREEN, K_YELLOW, K_BLUE) as on the remote, then its words; y the middle */
+#define KH_CH (-77) /* key_hint: Page Up and Page Down (a remote's CH key), a round key with its letters */
 float key_hint_s(float x, float y, int key, const char *label, uint32_t col, int alignRight, float s); /* the same, every length times s (a screen drawn small) */
 /* focus: the card or face with the focus grows a little, lifts off with a soft shadow, and a faint glare of glass
    crosses it once (with a click, if Interface sounds is on); the one it left settles back. One state per key (any
