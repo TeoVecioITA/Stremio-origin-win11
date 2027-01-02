@@ -1,5 +1,6 @@
 #include "core/taste.h"
 #include "core/again.h"
+#include "core/tonight.h"
 #include "screens/player.h"
 #include "core/downloads.h"
 #include "core/traktwatch.h"
@@ -1530,6 +1531,23 @@ static void still_done(int r) { if (r == STILL_NONE) return; still_close(); P.mo
 static void still_run(float dt) { still_due(); int r = still_tick(dt, now_()); if (P.mode != 8) { if (still_on()) still_close(); return; } /* (another film started from the phone) */
   if (P.live && !P.ended && !paused() && app_idle() < now_() - stillAt - 0.5) { still_close(); P.mode = 0; return; } /* (played on from the phone) */
   still_done(r); }
+/* ---- a night in a row (core/tonight.h): the one playing is in the list and another comes after it: that one takes the
+   place of the next episode and of the collection's next film, starting by itself ---- */
+static struct { NightItem x; int has; double at; char vid[SB_VID], end[96]; } NQ;
+static void taste_end(int goNext);
+static int night_on(void) {
+  double n = now_(); if (!strcmp(NQ.vid, P.vid) && n - NQ.at < 1 && n >= NQ.at) return NQ.has; if (strcmp(NQ.vid, P.vid)) NQ.end[0] = 0; snprintf(NQ.vid, sizeof NQ.vid, "%s", P.vid); NQ.at = n; NQ.has = 0;
+  if (!P.open || P.isTrailer || live_title() || !tonight_has(P.id)) return 0; tonight_tick(n); NQ.has = tonight_after(P.id, P.vid, &NQ.x); double d = dur(), t = video_time();
+  if (NQ.has && P.prompt.k == 3) { char hm[24]; tonight_hm(tonight_end_after(P.id, P.vid, time(NULL) + (time_t)(d > t ? d - t : 0)), hm, sizeof hm); snprintf(NQ.end, sizeof NQ.end, "%s", T1("It all ends at {time}", "time", hm)); }
+  return NQ.has; }
+void player_night(const NightItem *x) { /* one of the list: where it was left, else the best stream; with neither, its page with its streams */
+  Stream st; Item it = tonight_item(x); fprintf(stderr, "[night] %s\n", x->vid);
+  if (sb_resume_stream(x->id, x->vid, &st)) { if (P.open) player_play(&st, x->type, x->id, x->vid, 0); else app_play(&st, x->type, x->id, x->vid, 0); player_title_hint(&it); }
+  else if (best_on()) { player_choose_best(x->type, x->id, x->vid); player_title_hint(&it); }
+  else if (P.open) { closeCollIt = it; closeColl = 1; close_player(0, 0); }
+  else { DetailParams p; memset(&p, 0, sizeof p); p.it = it; p.openStreams = 1; app_go(SCR_DETAIL, &p, 0); } }
+static void night_go(void) { NightItem x = NQ.x; mark_watched(); save_progress(1); tonight_seen(P.id, P.vid); NQ.at = -10; if (strcmp(x.id, P.id)) taste_end(0); player_night(&x); }
+static void auto_go(void) { if (night_on()) night_go(); else next_auto(); }
 static void dismiss_prompt(void) { if (P.prompt.k) P.dismissed[P.prompt.k] = 1; P.prompt.k = 0; if (P.mode == 3) P.mode = 0; paint_prompt(); }
 /* ---- at the credits, as the phone asks it (Netflix's way): the title's mark in a glass capsule over the credits'
    buttons, Not for me, Like, Love; only while the title has none. Up from the buttons reaches it, Left / Right along
@@ -1548,6 +1566,7 @@ static void prompt_go(int i) {
   if (!P.prompt.k || i >= P.prompt.nbtn) return; const char *id = P.prompt.b[i].id;
   if (!strcmp(id, "skip")) { P.dismissed[P.prompt.k] = 1; double to = P.prompt.b[i].to; P.prompt.k = 0; if (P.mode == 3) P.mode = 0; paint_prompt(); seek_playback(to); }
   else if (!strcmp(id, "credits")) dismiss_prompt();
+  else if (!strcmp(id, "night")) { if (night_on()) night_go(); else go_next(); }
   else if (!strcmp(id, "coll")) { mark_watched(); save_progress(1); closeColl = 1; close_player(0, 0); } /* the next film: its page, its streams open */
   else go_next();
 }
@@ -1556,15 +1575,15 @@ static void check_prompt(void) {
   int skipOn = strcmp(skip_mode(), "off") != 0; /* Off: no intro / recap button at all (the next episode's card stays) */
   if (skipOn && in_seg(P.intro.has, P.intro.s, P.intro.e, t, 2) && !P.dismissed[1]) want = 1;
   else if (skipOn && in_seg(P.recap.has, P.recap.s, P.recap.e, t, 2) && !P.dismissed[2]) want = 2;
-  else if (!P.dismissed[3] && (P.next.has || P.coll.has || P.sim) && !wrong_file()) { int credits = P.outro.has ? t >= P.outro.s : (d > 600 && d - t <= 90 && d - t > 2); if (credits) { want = 3; big = 1; } }
+  else if (!P.dismissed[3] && (night_on() || P.next.has || P.coll.has || P.sim) && !wrong_file()) { int credits = P.outro.has ? t >= P.outro.s : (d > 600 && d - t <= 90 && d - t > 2); if (credits) { want = 3; big = 1; } }
   if (want == P.prompt.k) return;
   P.prompt.k = want; P.prompt.big = big; P.prompt.autoN = 0; P.prompt.nbtn = 0; P.prompt.nmk = 0;
   if (want == 1 || want == 2) { P.prompt.b[0].id = "skip"; snprintf(P.prompt.b[0].lb, 48, "%s", T(want == 1 ? "Skip intro" : "Skip recap")); P.prompt.b[0].to = want == 1 ? P.intro.e : P.recap.e; P.prompt.b[0].main = 0; P.prompt.nbtn = 1;
     /* the pill fills up and skips by itself when full (about 6 s, less when the part ends sooner); OK skips now, a pause stops it */
     if (!paused() && !strcmp(skip_mode(), "auto")) { double e = want == 1 ? P.intro.e : P.recap.e, dd = e - t - 1; P.prompt.autoN = 1; P.prompt.t0 = now_(); P.prompt.adur = dd < 2.5 ? 2.5 : dd > 6 ? 6 : dd; } }
-  else if (want == 3) { P.prompt.nmk = 0; P.prompt.b[0].id = "credits"; { int o = P.prompt.nmk; snprintf(P.prompt.b[o].lb, 48, "%s", T("Watch credits")); P.prompt.b[o].main = 0; P.prompt.b[o + 1].id = P.next.has ? "next" : P.coll.has ? "coll" : "sim"; snprintf(P.prompt.b[o + 1].lb, 48, "%s", P.next.has ? T("Next episode") : P.coll.has ? T("Next film") : T("Something similar")); P.prompt.b[o + 1].main = 1; P.prompt.nbtn = o + 2; }
+  else if (want == 3) { P.prompt.nmk = 0; P.prompt.b[0].id = "credits"; { int o = P.prompt.nmk; snprintf(P.prompt.b[o].lb, 48, "%s", T("Watch credits")); P.prompt.b[o].main = 0; int nq = night_on(); P.prompt.b[o + 1].id = nq ? "night" : P.next.has ? "next" : P.coll.has ? "coll" : "sim"; snprintf(P.prompt.b[o + 1].lb, 48, "%s", nq ? T(strcmp(NQ.x.type, "series") ? "Next film" : "Next episode") : P.next.has ? T("Next episode") : P.coll.has ? T("Next film") : T("Something similar")); P.prompt.b[o + 1].main = 1; P.prompt.nbtn = o + 2; }
     /* credits + autoplay on: "Next episode" fills up and plays by itself unless you pick something */
-    if (P.next.has && strcmp(store_get("bingeWatch", "true"), "false") && strcmp(store_get("enableNextVideo", "true"), "false")) { P.prompt.autoN = 1; P.prompt.t0 = now_(); P.prompt.adur = 10; } }
+    if (night_on() || (P.next.has && strcmp(store_get("bingeWatch", "true"), "false") && strcmp(store_get("enableNextVideo", "true"), "false"))) { P.prompt.autoN = 1; P.prompt.t0 = now_(); P.prompt.adur = 10; } }
   P.prompt.idx = P.prompt.nbtn ? P.prompt.nbtn - 1 : 0;
   if (want && big && P.mode == 0) P.mode = 3; /* the credits card takes the focus */
   if (!want && P.mode == 3) P.mode = 0;
@@ -1660,7 +1679,7 @@ static int ready_failed(void) { /* it never showed a picture: the others, as if 
   static __typeof__(RD) r; r = RD; snprintf(nxBad, sizeof nxBad, "%s", r.url); nx_ask(r.vid, r.info, r.cur, r.addon, r.binge); return 1; }
 static void next_auto(void) {
   if (!P.next.has) { go_next(); return; }
-  filler_say(); mark_watched(); save_progress(1);
+  filler_say(); mark_watched(); save_progress(1); tonight_seen(P.id, P.vid);
   char nv[SB_VID], info[700], url[SB_URL_MAX], addon[96], binge[96]; snprintf(nv, sizeof nv, "%s", P.next.vid); snprintf(info, sizeof info, "%s", P.sname); snprintf(url, sizeof url, "%s", P.st.url[0] ? P.st.url : P.url); snprintf(addon, sizeof addon, "%s", P.saddon); snprintf(binge, sizeof binge, "%s", P.st.binge);
   nxBad[0] = 0; RD.on = 0;
   if (NP.rhas && NP.done && !strcmp(NP.vid, nv) && !strcmp(NP.src, url) && now_() - NP.rat < READY_OLD) { /* chosen while this one was ending */
@@ -1670,7 +1689,7 @@ static void next_auto(void) {
 }
 static void go_next(void) {
   if (P.next.has && !P.nextTried) { P.nextTried = 1; next_auto(); }
-  else if (P.next.has) { filler_say(); mark_watched(); snprintf(closeVid, sizeof closeVid, "%s", P.next.vid); close_player(1, 0); }
+  else if (P.next.has) { filler_say(); mark_watched(); tonight_seen(P.id, P.vid); snprintf(closeVid, sizeof closeVid, "%s", P.next.vid); close_player(1, 0); }
   else if (P.sim) close_player(0, 1);
 }
 
@@ -2409,7 +2428,7 @@ void player_key(int k, int down) {
       else if (k == K_OK) mk_pick(MK.sel); else if (k == K_DOWN) MK.focus = 0; else if (k == K_UP) nudge_start(&P.nudge, k);
       return; }
     if (k == K_UP && mk_want() && !MK.picked) { MK.focus = 1; MK.sel = 2; return; } /* (Up from the buttons: the marks, on Love) */
-    if (P.prompt.k == 3 && (P.next.has || P.coll.has) && (k == K_LEFT || k == K_RIGHT)) { nudge_start(&P.nudge, k); return; } /* the card: OK or BACK */
+    if (P.prompt.k == 3 && (night_on() || P.next.has || P.coll.has) && (k == K_LEFT || k == K_RIGHT)) { nudge_start(&P.nudge, k); return; } /* the card: OK or BACK */
     if ((k == K_LEFT && P.prompt.idx == 0) || (k == K_RIGHT && P.prompt.idx >= P.prompt.nbtn - 1)) nudge_start(&P.nudge, k);
     else if (k == K_LEFT) P.prompt.idx--; else if (k == K_RIGHT) P.prompt.idx++;
     else if (k == K_OK) prompt_go(P.prompt.idx);
@@ -2870,7 +2889,7 @@ static void taste_end(int goNext) {
   (void)last; } /* (the marks: in the credits card now, credits_marks; no card after the film) */
 static void close_player(int goNext, int goSim) {
   if (!P.open || P.closing) return;
-  taste_end(goNext);
+  taste_end(goNext); if (P.marked && !P.isTrailer) tonight_seen(P.id, P.vid);
 #ifdef SB_WIN
   video_win_audio_delay(0, 0); /* (the same player plays Home's trailers after) */
 #endif
@@ -3205,13 +3224,13 @@ void player_tick(float dt) {
     if (vs == VID_PLAYING && at_credits() && !P.marked) { mark_watched(); save_progress(1); } /* the credits: watched, everywhere, at once */
     if (vs == VID_PLAYING && now_() - P.lastSave >= 10) save_progress(0);
     if (vs == VID_ENDED && !P.ended && live_reload("the stream ended")) vs = video_state();
-    if (vs == VID_ENDED && !P.ended) { P.ended = 1; int wf = wrong_file(); if (!wf) scrobble_player_end(video_time(), dur(), 1); save_progress(1); mark_watched(); if (strcmp(store_get("bingeWatch", "true"), "false") && strcmp(store_get("enableNextVideo", "true"), "false") && P.next.has && !wf) P.endGoAt = now_() + 0.6; else close_player(0, 0); }
+    if (vs == VID_ENDED && !P.ended) { P.ended = 1; int wf = wrong_file(); if (!wf) scrobble_player_end(video_time(), dur(), 1); save_progress(1); mark_watched(); if (!wf && (night_on() || (P.next.has && strcmp(store_get("bingeWatch", "true"), "false") && strcmp(store_get("enableNextVideo", "true"), "false")))) P.endGoAt = now_() + 0.6; else close_player(0, 0); }
     if (P.mode == 8 || P.mode == 9 || P.mode == 11 || P.mode == 12) return; /* (asking: nothing starts, nothing else comes up) */
-    if (P.endGoAt && now_() >= P.endGoAt) { P.endGoAt = 0; still_note(); go_next(); if (!P.open || P.closing) return; }
+    if (P.endGoAt && now_() >= P.endGoAt) { P.endGoAt = 0; still_note(); if (night_on()) night_go(); else go_next(); if (!P.open || P.closing) return; }
     { static unsigned fv; if (P.videos && fv != filler_version()) { fv = filler_version(); if (filler_skip_on() && !NP.m && !NP.prepped) { P.next.has = 0; fill_from_meta(); build_btns(); } } } /* (the fillers' list came after the episode: what comes next, again) */
     sting_tick(); check_prompt();
     if (P.prompt.autoN && (P.prompt.k == 1 || P.prompt.k == 2) && now_() - P.prompt.t0 >= P.prompt.adur && !paused()) prompt_go(0);
-    else if (P.prompt.autoN && P.prompt.k == 3 && now_() - P.prompt.t0 >= 10) { P.prompt.autoN = 0; still_note(); next_auto(); }
+    else if (P.prompt.autoN && P.prompt.k == 3 && now_() - P.prompt.t0 >= 10) { P.prompt.autoN = 0; still_note(); auto_go(); }
     if (!P.live) return; /* a new episode is being found */
     const char *r = res_of_video(video_width(), video_height()); if (*r && !P.isTrailer) P.res = r;
     info_update();
@@ -3743,7 +3762,7 @@ static void draw_osd(void) {
   /* the prompts: the skip pill, the credits buttons (and the marks, on a film's or a season's end), the next-up card */
   PG.prompt = 0; const PPrompt *pr = P.prompt.k ? &P.prompt : &P.shown;
   if (P.prA.v > 0.001f && pr->k) { float a = P.prA.v; gfx_opacity_push(a); gfx_offset_push(nudge_x(&P.nudge) * (P.mode == 3), P.prY.v); float pb = P.prB.v, rm = 72 + 40 * fminf(1, fmaxf(0, (440 - pb) / 336)); /* off the edges: further in alone, in line with the buttons when they show */ PG.prompt = a > 0.5f && P.prompt.k; PG.card = 0; PG.npr = 0; PG.nmk = 0;
-    if (pr->k == 3 && (P.next.has || P.coll.has)) { int nxC = !P.next.has; const char *nxOv = nxC ? "" : P.next.ov, *nxSe = nxC ? P.coll.part : P.next.se, *nxTi = nxC ? P.coll.name : P.next.title, *nxTh = nxC ? P.coll.bg : P.next.thumb, *nxLab = nxC ? T("Next in the collection") : T("Next episode"), *nxKey = nxC ? T("Next film") : T("Next episode"); /* (a film in a collection: the next one) */ int cmp = !strcmp(store_get("nextCard", "large"), "compact"); /* Settings > Playback: a smaller card, without the episode's summary */
+    int nq = pr->k == 3 && night_on(); if (pr->k == 3 && (nq || P.next.has || P.coll.has)) { int nxC = !P.next.has; const char *nxOv = nq ? NQ.end : nxC ? "" : P.next.ov, *nxSe = nq ? NQ.x.se : nxC ? P.coll.part : P.next.se, *nxTi = nq ? NQ.x.name : nxC ? P.coll.name : P.next.title, *nxTh = nq ? NQ.x.bg[0] ? NQ.x.bg : NQ.x.poster : nxC ? P.coll.bg : P.next.thumb, *nxLab = nq ? T("Next tonight") : nxC ? T("Next in the collection") : T("Next episode"), *nxKey = nq ? T(strcmp(NQ.x.type, "series") ? "Next film" : "Next episode") : nxC ? T("Next film") : T("Next episode"); /* (a film in a collection: the next one) */ int cmp = !strcmp(store_get("nextCard", "large"), "compact"); /* Settings > Playback: a smaller card, without the episode's summary */
       const char *th = nxTh[0] ? nxTh : P.bg; NextCardSpec nc = { nxLab, nxKey, nxSe, nxTi, nxOv, th, cmp ? 1.f : 0.f, -1, 0 };
       if (pr->autoN) { nc.autoK = fill_ease((now_() - pr->t0) / 10); nc.autoLeft = (int)(10 - (now_() - pr->t0) + 0.999); } /* (counting down to it: the bar under its picture, the seconds beside its name) */
       float cx, cy, cw, ch; ui_next_card(W - rm, H - pb, 1, &nc, &cx, &cy, &cw, &ch); /* ui/prompts.c: the same drawing Settings shows small */
