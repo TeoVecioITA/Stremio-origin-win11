@@ -1,0 +1,6 @@
+In file included from /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/year/test_cards.c:3:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/svg/svg.h: In function ‘key_hint’:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/svg/svg.h:46:164: error: ‘KH_CH’ undeclared (first use in this function)
+   46 | float key_hint(float x, float y, int key, const char *label, uint32_t c, int right) { const char *k = key == K_OK ? "OK" : key == K_BACK ? "\xe2\x86\xa9" : key == KH_CH ? "CH" : "\xe2\x97\x86"; float w = 44 + text_width(label, 22, 500, 0), l = right ? x - w : x; gfx_circle(right ? x - 17 : x + 17, y, 17, WHITE_A(40)); text_draw(k, right ? x - 17 : x + 17, y - 10, 15, 700, WHITE_A(230), 0, 0, ALIGN_CENTER); text_draw(label, right ? l : l + 44, y - 15, 22, 500, c, 0, 0, ALIGN_LEFT); return w; }
+      |                                                                                                                                                                    ^~~~~
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/svg/svg.h:46:164: note: each undeclared identifier is reported only once for each function it appears in

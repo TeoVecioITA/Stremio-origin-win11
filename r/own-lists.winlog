@@ -1,0 +1,14 @@
+[win32] Compiling 123 translation units with 4 workers...
+[win32] Compilation failed in 1 file(s):
+--- src/screens/cwmenu.c ---
+src/screens/cwmenu.c: In function 'act':
+src/screens/cwmenu.c:154:18: error: too few arguments to function 'close'; expected 1, have 0
+  154 |     case A_LIST: close(); listcard_open(&it); break;
+      |                  ^~~~~
+In file included from C:/msys64/ucrt64/include/direct.h:10,
+                 from ./win32/win_compat.h:7,
+                 from <command-line>:
+C:/msys64/ucrt64/include/io.h:184:15: note: declared here
+  184 |   int __cdecl close(int _FileHandle) __MINGW_ATTRIB_DEPRECATED_MSVC2005;
+      |               ^~~~~
+

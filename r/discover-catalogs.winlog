@@ -1,0 +1,11 @@
+[win32] Building third_party/libtp.a...
+[win32] Building third_party/libass.a...
+[win32] Compiling 123 translation units with 4 workers...
+[win32] Compilation failed in 1 file(s):
+--- src/screens/catpick.c ---
+src/screens/catpick.c: In function 'draw':
+src/screens/catpick.c:95:30: error: 'KH_CH' undeclared (first use in this function)
+   95 |     if (P.ch) key_hint(x, y, KH_CH, T("In Discover: the next catalog, or the one before"), WHITE_A(170), rtl); }
+      |                              ^~~~~
+src/screens/catpick.c:95:30: note: each undeclared identifier is reported only once for each function it appears in
+
