@@ -14,14 +14,14 @@ jobs:
       - { uses: actions/upload-artifact@v4, with: { name: films, path: f, retention-days: 1, compression-level: 0 } }
   shots:
     needs: films
-    strategy: { fail-fast: false, matrix: { group: [film, pages, window] } }
+    strategy: { fail-fast: false, matrix: { group: [five] } }
     runs-on: windows-latest
     timeout-minutes: 30
     env: { GH_TOKEN: "${{ github.token }}", PUSH: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
     steps:
       - uses: actions/checkout@v4
       - { uses: actions/download-artifact@v4, with: { name: films, path: f } }
-      - { shell: pwsh, run: "gh run download 53207143846 -n StremioOrigin-Windows-x64 -D app; gh run download 53230338683 -p 'keep-*' -D k; New-Item -ItemType Directory keep | Out-Null; $ErrorActionPreference = 'Continue'; $d = @(Get-ChildItem k -Recurse -Filter stremioorigin.exe | % { $_.DirectoryName }); $d | % { Move-Item $_ (Join-Path keep (Split-Path $_ -Leaf)) }; Get-ChildItem keep | Select-Object Name; Get-ChildItem app | Select-Object -First 8 Name; if (!(Test-Path app/stremioorigin.exe)) { Move-Item app old; Move-Item (Get-ChildItem old -Recurse -Filter stremioorigin.exe)[0].DirectoryName app }; pwsh kit/run.ps1 ${{ matrix.group }}" }
+      - { shell: pwsh, run: "New-Item -ItemType Directory app | Out-Null; gh run download 53300695446 -p 'keep-*' -D k; New-Item -ItemType Directory keep | Out-Null; $ErrorActionPreference = 'Continue'; $d = @(Get-ChildItem k -Recurse -Filter stremioorigin.exe | % { $_.DirectoryName }); $d | % { Move-Item $_ (Join-Path keep (Split-Path $_ -Leaf)) }; Get-ChildItem keep | Select-Object Name; Get-ChildItem app | Select-Object -First 8 Name; pwsh kit/run.ps1 ${{ matrix.group }}" }
       - { if: always(), uses: actions/upload-artifact@v4, with: { name: "out-${{ matrix.group }}", path: out, retention-days: 3 } }
   together:
     needs: shots

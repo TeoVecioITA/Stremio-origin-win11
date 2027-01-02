@@ -4,6 +4,13 @@ $ep = @{ SB_PLAY = $F; SB_PLAY_TYPE = 'series'; SB_PLAY_ID = 'tt0903747'; SB_PLA
 $epAddon = @{ SB_PLAY_FROM = 'Example'; SB_PLAY_TYPE = 'series'; SB_PLAY_ID = 'tt0903747'; SB_PLAY_VID = 'tt0903747:1:3' }
 $mAddon = @{ SB_PLAY_FROM = 'Example'; SB_PLAY_TYPE = 'movie'; SB_PLAY_ID = 'tt1254207'; SB_PLAY_VID = 'tt1254207' }
 switch ($group) {
+  'five' {
+    $app = "$root\keep\win-discord"; Shot 'discord-settings' @(500, 620) @{ SB_OPEN = 'settings:Discord:discordOn=true' } @{}
+    Shot 'discord-logout' @(620) @{ SB_OPEN = 'settings:About'; SB_SCRIPT = '480:left,520:down' } @{}
+    $app = "$root\keep\win-profiles-sync"; Shot 'logout-before' @(620) @{ SB_OPEN = 'settings:About'; SB_SCRIPT = '480:left,520:down' } @{}
+    Shot 'sync' @(620) @{ SB_OPEN = 'settings:Profiles' } @{}
+    $app = "$root\keep\win-settings-log-out"; Shot 'logout-after' @(620) @{ SB_OPEN = 'settings:About'; SB_SCRIPT = '480:left,520:down' } @{}
+  }
   'film' {
     Shot '62-cast' @(760, 860) ($ep + @{ SB_PLAY_BTN = 'cast'; SB_SCRIPT = '640:down,656:down,690:ok' }) @{}
     Shot '62-late' @(1500, 1600) ($ep + @{ SB_PLAY_BTN = 'cast'; SB_SCRIPT = '1380:down,1420:ok' }) @{ recapAfter = 'off' }
