@@ -14,7 +14,7 @@ discover-folders test 82d1131 BAD:[face] ok: addonq audorig catpick folders forc
 discover-folders win ok 82d1131 29532954 hud ok starts
 find-a-line test ce8229c BAD:[face] ok: addonq audorig findline forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 find-a-line win ok ce8229c 36003759 hud ok starts
-hide-watched test 6b7f067 BAD:[face profiles] ok: addonq audorig forced hidewatched homeslots metarescue proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
+hide-watched test 6b7f067 BAD:[face] ok: addonq audorig forced hidewatched homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
 hide-watched win ok 6b7f067 36011461 hud ok starts
 home-trailers-2 test 8f09964 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste trailerfind trailerlang trailerzoom traktrows traktwatch waitlines
 home-trailers-2 win ok 8f09964 36142072 hud ok starts
@@ -46,7 +46,7 @@ scene-after-credits test 582270f BAD:[face] ok: addonq audorig forced homeslots 
 scene-after-credits win ok 582270f 35981264 hud ok starts
 second-subtitles test ab324f2 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq sub2 supcard taste traktrows traktwatch waitlines
 second-subtitles win ok ab324f2 36010542 hud ok starts
-source-filters test 10f8b9d BAD:[face srcfilters] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq supcard taste traktrows traktwatch waitlines
+source-filters test f730779 BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble srcfilters ssreq supcard taste traktrows traktwatch waitlines
 source-filters win ok f730779 36013437 hud ok starts
 still-watching test 8a146bb BAD:[face] ok: addonq audorig forced homeslots metarescue profiles proftrakt resample sbx scrobble ssreq still supcard taste traktrows traktwatch waitlines
 still-watching win ok 8a146bb 35995826 hud ok starts
