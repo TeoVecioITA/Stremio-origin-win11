@@ -35,6 +35,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "win-${{ strategy.job-index }}", path: res }
+      - uses: actions/upload-artifact@v4
+        with: { name: "keep-${{ strategy.job-index }}", path: apps, if-no-files-found: ignore, retention-days: 5 }
   tests:
     needs: list
     strategy: { fail-fast: false, max-parallel: 8, matrix: { g: "${{ fromJson(needs.list.outputs.groups) }}" } }
@@ -59,7 +61,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: ci }
       - uses: actions/download-artifact@v4
-        with: { path: got, merge-multiple: true }
+        with: { path: got, merge-multiple: true, pattern: "{win,tests}-*" }
       - run: |
           U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           git clone -q --depth 1 -b ci-prs "$U" out 2>/dev/null || { mkdir out; git -C out init -q; git -C out checkout -q -b ci-prs; }
