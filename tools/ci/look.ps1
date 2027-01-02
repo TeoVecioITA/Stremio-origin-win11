@@ -78,7 +78,7 @@ if (Test-Path "$w\film.mkv") {
     # an episode played to its end with nobody there: the next one starts and waits under the question; Continue plays it
     $ask = 'import json,sys; p,v=sys.argv[1:]; d=json.load(open(p,encoding=~utf-8~)); d.pop(~stillAsk~,None); d.update({~stillAsk~:v} if v!=~-~ else {}); json.dump(d,open(p,~w~,encoding=~utf-8~),ensure_ascii=False)'.Replace('~', "'")
     python -I -c $ask $st 1; Look 'stillflow' @(700, 1500, 1700, 1830, 2000) ($ep + @{ SB_SCRIPT = '640:dev end,1800:ok' }); python -I -c $ask $st -
-    Select-String -Path "$root\out\stillflow.log" -Pattern '\[still\]|\[player\]|\[lib\]' | % { $_.Line.Substring(0, [Math]::Min(160, $_.Line.Length)) } | Tee-Object -Append "$root\out\look.txt"
+    if (Test-Path "$root\out\stillflow.log") { Select-String -Path "$root\out\stillflow.log" -Pattern '\[still\]|\[player\]|\[lib\]' | % { $_.Line.Substring(0, [Math]::Min(160, $_.Line.Length)) } | Tee-Object -Append "$root\out\look.txt" } # (not when only other pictures were asked for)
     Look 'sources' @(600, 700, 800, 900) @{ SB_OPEN = 'streams:movie:tt1375666:Inception'; SB_SCRIPT = '620:up,640:ok,720:right,740:right,760:ok,820:right,840:ok' }
     Look 'waitgo' @(380, 480, 640, 750, 900) @{ SB_SCRIPT = '300:dev waitmsg,400:ok,700:back,760:back' } # a film waited for: Watch now, then out of it: its own page
     Look 'waitlater' @(440, 560) @{ SB_SCRIPT = '300:dev waitmsg,400:right,480:ok' } # and Later: the page as it was
