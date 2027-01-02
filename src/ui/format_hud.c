@@ -90,9 +90,9 @@ void format_hud_classify(const FormatRawInput *in, MediaBadgeState *out) {
       snprintf(out->video_sub, sizeof out->video_sub, is_hlg ? "PROFILE 8.4" : "PROFILE 8.1");
     }
   } else if (is_dv && in->vf_strip_dv) {
-    out->video = VB_HDR10;
-    snprintf(out->video_label, sizeof out->video_label, "HDR10");
-    snprintf(out->video_png, sizeof out->video_png, "hdr10.png");
+    out->video = is_hlg ? VB_HLG : VB_HDR10; /* (the layer under Profile 8.4 is HLG) */
+    snprintf(out->video_label, sizeof out->video_label, is_hlg ? "HLG" : "HDR10");
+    snprintf(out->video_png, sizeof out->video_png, is_hlg ? "hdr.png" : "hdr10.png");
     snprintf(out->video_sub, sizeof out->video_sub, tone_mapped ? "SDR TM" : "DV FALLBACK");
   } else if (in->has_hdr10_plus) {
     out->video = VB_HDR10_PLUS;
@@ -204,6 +204,7 @@ void format_hud_reset(void) {
 
 void format_hud_notify_change(const FormatRawInput *in, uint32_t now_ms) {
   if (!in) return;
+  if (H.pending && !memcmp(&H.pending_in, in, sizeof *in)) return; /* (gpu-next measures an HDR10 film's brightness at each frame and tells it each time: the wait for quiet goes on from the first) */
   H.pending = 1;
   H.pending_at = now_ms;
   H.pending_in = *in;
@@ -339,7 +340,7 @@ static float badge_draw_w(const BadgeTex *bt, float h) {
 }
 
 void format_hud_draw(void) {
-  if (!player_open()) return;
+  if (!player_open() || !player_live()) return; /* (under the loading art it waits: shown as the film is) */
   int enabled = strcmp(store_get("showFormatHudOnStart", "true"), "false") != 0;
   int show_sdr = !strcmp(store_get("showFormatHudSdr", "false"), "true");
   uint32_t now = SDL_GetTicks();
