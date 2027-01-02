@@ -1,30 +1,30 @@
 /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/navtab.c:37:64: runtime error: left shift of 184 by 24 places cannot be represented in type 'int'
 /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/navtab.c:38:64: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
 =================================================================
-==5394==ERROR: AddressSanitizer: global-buffer-overflow on address 0x55cfec527c38 at pc 0x55cfec51b6ff bp 0x7ffc957a48e0 sp 0x7ffc957a48d0
-READ of size 8 at 0x55cfec527c38 thread T0
-    #0 0x55cfec51b6fe in navtab_layout /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/navtab.c:26
-    #1 0x55cfec51c834 in bar /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/topbar/test_topbar.c:19
-    #2 0x55cfec51cf28 in look /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/topbar/test_topbar.c:24
-    #3 0x55cfec51f2a2 in main /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/topbar/test_topbar.c:35
-    #4 0x7f3c11a2a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
-    #5 0x7f3c11a2a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
-    #6 0x55cfec5184a4 in _start (/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/topbar/test+0x124a4) (BuildId: bb9fd483b29e66871c7177034d5c9f246037972f)
+==4866==ERROR: AddressSanitizer: global-buffer-overflow on address 0x560f0aa55c38 at pc 0x560f0aa496ff bp 0x7ffe23290480 sp 0x7ffe23290470
+READ of size 8 at 0x560f0aa55c38 thread T0
+    #0 0x560f0aa496fe in navtab_layout /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/navtab.c:26
+    #1 0x560f0aa4a834 in bar /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/topbar/test_topbar.c:19
+    #2 0x560f0aa4af28 in look /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/topbar/test_topbar.c:24
+    #3 0x560f0aa4d2a2 in main /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/tests/topbar/test_topbar.c:35
+    #4 0x7f0ba9e2a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #5 0x7f0ba9e2a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #6 0x560f0aa464a4 in _start (/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/topbar/test+0x124a4) (BuildId: bb9fd483b29e66871c7177034d5c9f246037972f)
 
-0x55cfec527c38 is located 0 bytes after global variable 'LG' defined in '/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/topbar/words.h:1:26' (0x55cfec527800) of size 1080
+0x560f0aa55c38 is located 0 bytes after global variable 'LG' defined in '/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/build/topbar/words.h:1:26' (0x560f0aa55800) of size 1080
 SUMMARY: AddressSanitizer: global-buffer-overflow /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/src/ui/navtab.c:26 in navtab_layout
 Shadow bytes around the buggy address:
-  0x55cfec527980: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-  0x55cfec527a00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-  0x55cfec527a80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-  0x55cfec527b00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-  0x55cfec527b80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-=>0x55cfec527c00: 00 00 00 00 00 00 00[f9]f9 f9 f9 f9 00 00 00 00
-  0x55cfec527c80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-  0x55cfec527d00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-  0x55cfec527d80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-  0x55cfec527e00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-  0x55cfec527e80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x560f0aa55980: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x560f0aa55a00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x560f0aa55a80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x560f0aa55b00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x560f0aa55b80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x560f0aa55c00: 00 00 00 00 00 00 00[f9]f9 f9 f9 f9 00 00 00 00
+  0x560f0aa55c80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x560f0aa55d00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x560f0aa55d80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x560f0aa55e00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x560f0aa55e80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 Shadow byte legend (one shadow byte represents 8 application bytes):
   Addressable:           00
   Partially addressable: 01 02 03 04 05 06 07 
@@ -44,4 +44,4 @@ Shadow byte legend (one shadow byte represents 8 application bytes):
   ASan internal:           fe
   Left alloca redzone:     ca
   Right alloca redzone:    cb
-==5394==ABORTING
+==4866==ABORTING
