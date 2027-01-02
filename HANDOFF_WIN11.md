@@ -6,7 +6,7 @@ This document summarizes everything done to port `stremio-origin/webos` (C / SDL
 
 ## 1. Directories & Upstream Reference
 
-- **Active Windows Port Workspace**: `<repo-root>` (`stremio-origin-win11`, current version `v2.2.2`)
+- **Active Windows Port Workspace**: `<repo-root>` (`stremio-origin-win11`, current version `v2.3.0`)
 - **Upstream Reference**: `stremio-origin/webos` (`v1.2.1`, commit `e1e99aa`)
 - **Ported Community Features**: `slvjtr1/webos2` (Clean/Super Clean sources, `I use debrid`, `submarks` + Arabic diacritics/cue normalization, drop shadow, outline off, buffering & input reset fixes)
 - **Reference Windows 11 Port** (same `win32/` + MSYS2 UCRT64 + ANGLE + `libmpv` pattern + circular pointer): `nuvio-native-win11` (`ponteiro.c`)
@@ -28,7 +28,8 @@ This document summarizes everything done to port `stremio-origin/webos` (C / SDL
 cd <repo-root>
 python win32\build.py
 ```
-- Outputs `build\win\stremioorigin.exe` (121 translation units) and stages **143 runtime DLLs** (including `libhdrpipe.dll`, `libd3d11_overlay.dll`, `libprismdl.dll`, `libplacebo-387.dll`, `libdovi.dll`), `curl-ca-bundle.crt`, and `assets/` junction (including `assets/badges/`) into `build\win\`.
+- Outputs `build\win\stremioorigin.exe` (**168 translation units**) and stages **144 runtime DLLs** (including `libhdrpipe.dll`, `libwinux.dll`, `libsbsmtc.dll`, `libprismdl.dll`, `libplacebo-387.dll`, `libdovi.dll`), `curl-ca-bundle.crt`, and `assets/` junction (including `assets/badges/`) into `build\win\`.
+- *(Note: After PR `#43`, `win32/build.py` no longer stages `libd3d11_overlay.dll`; `EGL_ANGLE_direct_composition` renders the full GLES UI over `gpu-next`. `tools/d3d11_overlay/` remains in the repo unused.)*
 - Static third-party archives (`freetype`, `harfbuzz`, `fribidi`, `cjson`, `qrcodegen`, `webp` with SSE2, `libass`) are cached in `build\win\tp\libtp.a` and `build\win\tp\libass.a`. Delete `build\win\tp\` to force a third-party rebuild.
 
 ### Build Standalone Installer (`release\installer.exe`)
@@ -89,8 +90,8 @@ python win32\make_installer.py release\installer.exe
 
 6. **TV-Style Metallic Gold Format HUD (`src\ui\format_hud.{h,c}` + `assets\badges\`)**:
    - 20 bundled PNGs from `djgenesis/badges` (`djgenesis/stream/badges/`): `uhd`, `fhd`, `720p`, `dv`, `hdr10plus`, `hdr10`, `hdr`, `sdr`, `10bit`, `da`, `dthd`, `ddp`, `dd`, `dtsx`, `dtshdma`, `dtshd`, `dts`, `71`, `61`, `51`.
-   - Debounced `250ms` after `MPV_EVENT_FILE_LOADED` / `track-list` / `video-params` / `video-out-params` / `audio-params` / `audio-out-params`; animates `250ms` cubic ease-out slide-in -> `3500ms` hold -> `400ms` ease-in fade-out -> collapsed (0 draws); deduplicated by format signature; mirrored onto Blood `libd3d11_overlay.dll` during `vo=gpu-next`.
-   - Unit tests: `tests\test_format_hud.c` (**9/9 passing**, compiled with `-Wall -Wextra -DSB_FORMAT_HUD_TEST_ONLY`).
+   - Debounced `250ms` after `MPV_EVENT_FILE_LOADED` / `track-list` / `video-params` / `video-out-params` / `audio-params` / `audio-out-params`; animates `250ms` cubic ease-out slide-in -> **`6500ms` hold** (`v2.3.0`, +3s over `3500ms`) -> `400ms` ease-in fade-out -> collapsed (`7150ms` total, 0 draws after collapse); deduplicated by format signature.
+   - Unit tests: `tests\test_format_hud.c` (**10/10 passing**, compiled with `-Wall -Wextra -DSB_FORMAT_HUD_TEST_ONLY`).
 
 7. **Window UX / DPI / SMTC Engines (`build\win\libwinux.dll`, Rust + `build\win\libsbsmtc.dll`, WinRT C++)**:
    - **`tools\winux\` (Rust `cdylib`, zero deps, 5/5 tests):** Traffic-light chrome hit-testing (`WINUX_BTN_MIN/MAX/CLS/DRAG`), 4K TV connect→disconnect monitor-rect & DPI rescale math (`compute_rescale`), centered restore rect (`compute_restore_rect`), `text_scale`, and SMTC update deduplication (`smtc_should_push`).
@@ -205,4 +206,49 @@ python win32\make_installer.py release\installer.exe
   - Env overrides: `SB_DV_MODE`, `SB_RENDER_MODE`, `SB_GPU_API`, `SB_DV7_EL_MIT`.
   - Reference conditional `mpv` profiles: `docs/mpv-uhd-dv-profiles.conf`.
 - **Blood `d3d11_overlay` next step**: `libd3d11_overlay.dll` currently renders the HDR status pill, seek bar, chrome dots, and gold PNG format badge toast over `vo=gpu-next`. To render full Stremio Origin text/glyphs and trays over `vo=gpu-next`, forward `text.c`'s glyph atlas and `gfx.c`'s draw calls through `d3d11_ov_tex_create` / `d3d11_ov_alpha_tex_uv` / `d3d11_ov_image`.
-- **Testing note**: On SDR-only panels (`hdr_enabled=0`), `winRenderMode=auto` stays on `vo=libmpv`; select `gpu-next (Native HDR)` to test the `vo=gpu-next` + Blood DirectComposition overlay path. Full visual HDR10 PQ / DV P7 FEL verification requires an HDR10-enabled display and real UHD remux samples.
+- **Testing note**: On SDR-only panels (`hdr_enabled=0`), `winRenderMode=auto` stays on `vo=libmpv`; select `gpu-next (Native HDR)` to test the `vo=gpu-next` + `EGL_ANGLE_direct_composition` path. Full visual HDR10 PQ / DV P7 FEL verification requires an HDR10-enabled display and real UHD remux samples.
+
+---
+
+## 7. v2.3.0 Release Handoff (42 Merged PRs + Mouse Seekbar + Badge Timing)
+
+### What Landed in `v2.3.0`
+- **All 42 `@TeoVecioITA` PRs merged via `--no-ff`** on top of `263fe55` (byte-identical revert of deleted `v2.2.3` back to `v2.2.2`), in 4 waves:
+  - **Wave 1 (Windows Core & HDR):** `#2`, `#3`, `#4`, `#5`, `#31`, `#32` (native dark Win32 title bar + EGL surface reset), `#43` (`EGL_ANGLE_direct_composition` full UI over `gpu-next`, DV 8.4 MKV compat, VO fallback w/ audio, badge debounce).
+  - **Wave 2 (Subtitles & Playback):** `#6`, `#7`, `#10`, `#11`, `#12`, `#13`, `#15`, `#16`, `#20`, `#22`, `#23`, `#24`, `#39`, `#25`.
+  - **Wave 3 (Home, Search, Library & Settings):** `#8`, `#9`, `#14`, `#17`, `#18`, `#19`, `#21`, `#26`, `#27`, `#28`, `#29`, `#30`, `#36`.
+  - **Wave 4 (Stacked Profiles, Calendar & Discover):** `#33`, `#37` (on `#33`), `#34`, `#38` (on `#34`), `#35`, `#40` (on `#35`), `#41` (on `#40`), `#42` (on `#40`).
+- **Post-merge semantic fix (`ad03502`):** Renamed PR `#37`'s Kids daily-limit tracker in `src/screens/player.c` from `WT`/`time_keep`/`time_tick` to `KT`/`kt_keep`/`kt_tick` (and called `kt_tick()` from `player_tick()`) to eliminate collision with PR `#27`'s `yearlog_watch` tracker.
+- **Mouse seekbar fix (`src/screens/player.c`):**
+  - Expanded vertical hit band on `onBar` / `player_ptr_hover()` from `barTop .. barTop + L25` to `barTop - 20 .. barTop + L25 + 20` (still 10px above `onBtns`).
+  - Kept drag tracking active (`if (P.barDown && !down)`) even if the cursor drifts vertically outside the bar, kept controls awake via `arm_hide()`, and cleared `P.barDown` safely on `type == 2` even when `!P.live`.
+  - Changed mouse-up seek condition from `if (P.barDown && onBar)` to `if (P.barDown)` and set `P.seekScrub = 0` so releasing commits the exact clicked position without snapping back to a stale preview keyframe.
+- **Badge hold time (`src/ui/format_hud.c`, `tests/test_format_hud.c`):** Bumped `HUD_HOLD_MS` from `3500u` to `6500u` (`+3s`; `7150ms` total cycle) and updated test #7–#10 timestamps.
+- **Installer version (`tools/installer_rs/Cargo.toml`):** Bumped to `2.3.0`.
+
+### Key Cross-PR Integration Mappings (Do Not Re-Collide!)
+- **`src/screens/settings.c`:**
+  - `playBase[34]`, `playS[31]`: `25`=`stillAsk` (`#15`), `26`=`recapAfter` (`#16`), `27`=`resumeBack` (`#16`), `28`=`slowSource` (`#22`), `29`=`srcRes` (`#23`), `30`=`srcGb` (`#23`), `31`=`srcLang` (`#23`), `32`=`hideWatched` (`#14`), `33`=`skipFiller` (`#21`).
+  - `audBase[9]`, `audS[9]`: `8`=`sub2Lang` (`#20`).
+  - `lookB[7]`, `lookS[14]`: `5`=`topBar` (`#19`), `6`=`platTiles` (`#41`).
+  - `profS[PROF_MAX + 4]`: includes `__backup` (`#26`) and `__year` (`#27`).
+  - `trLang[3]`, `trS[6]`: trailer languages (`#36`).
+  - `LOOK[]` keeps `bgTrailerVol` at `SVOL, 11`.
+- **`src/core/homeslots.{h,c}` & `src/screens/board.c`:**
+  - Row kinds: `0`=`cw`, `1`=`up`, `2`=`live`, `3`=catalog, `4`=`fy`, `5`=`new` (`#38`), `6`=`l:*` (`#29`), `7`=`can` (`#28`), `8`=`night` (`#30`). `HSLOTS = MAXROWS + 10 + LISTS_MAX`.
+  - Studio enum (`NCATS = 10`): includes both `C_TOPBAR` (`#19`) and `C_PLATS` (`#41`).
+- **`src/screens/player.c` `P.mode` values (all unique):** `8`=`still` (`#15`), `9`=`recap` (`#16`), `10`=`slowcard` (`#22`), `11`=`castrow` (`#25`), `12`=`findcard` (`#24`), `13`=`linecard` (`#39`).
+- **`src/ui/navtab.{h,c}` & `assets/icons.topbar.json`:** `NAVTAB_N = 5` (`tab_disc`, `tab_home`, `tab_lib`, `tab_cal`, `tab_dl`); `src/core/app.h` defines `SCR_CAL`, `SCR_FOLD`, `SCR_FOLDER` before `SCR_DL`.
+- **`src/core/profiles.c` (`PREFS[]`: 53 keys) & `src/core/store.c` (`PERSON[]`: 91 keys):** Full union with 0 duplicates.
+- **`src/screens/detail.c`:** `MAXBTN = 11`, keeping both `B_RANDOM` (`#17`) and `B_AGAIN` (`#18`).
+
+### External Network Endpoints Added by Merged PRs
+- **PR `#21` (`src/core/filler.c`):** Fetches anime filler list from `TeoVecioITA/tizen/filler/v1.json`.
+- **PR `#36` (`src/core/trailer.c`):** Uses `TeoVecioITA/tizen/trailer-pages/v1/`, Wikidata SPARQL, Apple TV HLS, and Cinemeta for localized/HD trailers.
+- **No telemetry/crash uploads:** `SB_CRASH_URL` remains `""` in `win32/build.py`.
+
+### Open Notes for Next Maintainer
+- **GitHub Issue #1:** Intentionally left open without replying — HDR visual testing on PR `#43` cannot be done on the dev SDR laptop (`hdr_sup=0 hdr_on=0`).
+- **Linux-only C test suites:** `tests/homeslots/test_homeslots.c` and other `tests/*/run.sh` scripts compile `src/core/store.c` directly, which includes POSIX `<sys/statvfs.h>` without a Windows stub in test mode. Run them on Linux/WSL (`bash tests/homeslots/run.sh`) when modifying shared core modules.
+- **Blood overlay cleanup:** `tools/d3d11_overlay/` is no longer staged by `win32/build.py` after PR `#43`; keep or archive separately if desired.
+- **Untracked local folders (do not commit):** `presentation/`, `tools/smtc/libsbsmtc.lib`.

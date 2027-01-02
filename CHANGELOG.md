@@ -1,5 +1,53 @@
 # Changelog
 
+## v2.3.0 — Massive Community Update (42 PRs), Mouse Seekbar Fix & Longer Format Badges
+
+*Combines 42 community pull requests by [@TeoVecioITA](https://github.com/TeoVecioITA) (`#2`–`#43`) with a smoother mouse seekbar and 3 extra seconds on the gold format badges.*
+
+### What's New (Easy Summary)
+
+#### Mouse Seekbar & Format Badges
+- **Mouse Seekbar Fixed & Easier to Grab:**
+  - Click anywhere on the progress bar (with extra vertical padding above and below the thin line) to jump straight to that moment.
+  - Dragging smoothly keeps tracking your mouse and preview time bubble even if your cursor drifts slightly above or below the bar, and releasing commits the seek instead of canceling it.
+  - Seeking with the mouse lands right on the timestamp you clicked instead of snapping back to an older preview keyframe.
+- **Gold Format Badges Stay Up 3 Seconds Longer:**
+  - Increased the hold time from `3.5s` to **`6.5s`** (`7.15s` total including the `250ms` slide-in and `400ms` fade-out) so you have plenty of time to read your **Dolby Vision**, **HDR10+**, **HDR10**, **Dolby Atmos**, **DTS:X**, and resolution badges.
+
+#### Windows Fixes, Native Window & HDR Overlays (`#2`, `#3`, `#4`, `#5`, `#31`, `#32`, `#43`)
+- **Native Dark Windows Title Bar & Resizing (`#32`):** Uses Windows' own dark title bar and minimize/maximize/close buttons while keeping the UI scaled properly during resizes and moves.
+- **Full UI Over HDR Video (`#43`):** Uses `EGL_ANGLE_direct_composition` so the real Stremio Origin menus, subtitles, and controls float directly over native `gpu-next` HDR/Dolby Vision video, plus smoother DV Profile 8.4 MKV detection and renderer fallback that keeps audio playing.
+- **Playback, Accents, Fonts, Downloads & PC Hints (`#2`–`#5`, `#31`):** Notices the end of a film reliably and keeps audio when going from a trailer to a film; starts properly even if your Windows username contains accented letters; saves downloads in your `Videos\Stremio Origin` folder (keeping short episodes and preventing duplicate downloads of the same file); renders Japanese, Korean, Thai, Arabic, and symbols with Windows system fonts; and updates hints/guides for keyboard, mouse, and PC.
+
+#### Smarter Playback & Subtitles (`#6`, `#7`, `#10`–`#13`, `#15`, `#16`, `#20`–`#25`, `#39`)
+- **Subtitle Upgrades:** Styled and picture subtitles lift cleanly above the player controls (`#6`), every embedded subtitle track in a file is listed and shows immediately after seeking (`#7`), **two subtitle languages at once** (`#20`), **Find a line** to jump straight to a quote (`#24`), and **Line by line** replay/stepping (`#39`).
+- **"What Did They Say?" (`#12`):** Jump back 10 seconds with subtitles temporarily turned on for just that moment.
+- **Audio Delay (`#13`):** Nudge sound earlier or later than the picture right from the player.
+- **Who's In It (`#25`):** View the cast and crew right from the player (people who spoke recently shown first) and jump to their other titles.
+- **Better Binge-Watching & Sources:** Pre-picks the next episode's source while the current one finishes (`#10`), alerts you when a movie has a post-credits scene (`#11`), asks **"Are you still watching?"** (`#15`), offers a **"Where were we?"** recap after weeks away (`#16`), offers another source when buffering stalls (`#22`), filters sources by audio language/quality/size (`#23`), and optionally skips **anime filler episodes** (`#21`, list from AniFillerPedia).
+
+#### Home, Search, Library, Discover & Trailers (`#8`, `#9`, `#14`, `#17`–`#19`, `#28`–`#30`, `#34`–`#36`, `#38`, `#40`–`#42`)
+- **New Discover Experience (`#35`, `#40`–`#42`):** Opens on clean folders (streaming services with animated logos, anime, genres, and addons), adds a full page to pick catalogs/types/genres, and includes **Pick for me** to suggest something for tonight.
+- **New Calendar Tab (`#34`):** Added to the top bar (with a new calendar icon when icons mode is enabled) showing upcoming episodes with countdowns.
+- **Top Bar Styles (`#19`):** Switch the top bar between **Words only**, **Icons only**, or **Icons and words**.
+- **Personal Home Rows:** **Own lists** (`#29`), **Tonight** playlist for watching films/episodes back-to-back (`#30`), **Tell me when** a movie can be watched (`#28`), and **New while you were away** (`#38`).
+- **Library, Search & Trailers:** Choose translated titles/posters (`#8`), reuse recent searches (`#9`), hide watched titles on Home/Discover (`#14`), pick a **Random episode** (`#17`), **Watch again** from episode 1 without losing watched history (`#18`), and muted/localized/fullscreen **Trailers** with up to 3 preferred languages (`#36`).
+
+#### Profiles, Kids Controls & Year in Review (`#26`, `#27`, `#33`, `#37`)
+- **Kids Profiles (`#33`, `#37`):** Children-only filtering with a PIN code to exit, plus daily watch-time limits with countdown warnings.
+- **Profile Backup & Restore (`#26`):** Keep a copy of your profile on your phone and restore it after reinstalling.
+- **Your Year (`#27`):** Summary card of hours watched, films, series, genres, and favorite faces for each profile.
+
+### Credits & Thanks
+- **All 42 Community PRs (`#2`–`#43`):** [@TeoVecioITA](https://github.com/TeoVecioITA) — huge thanks for the massive Windows, HDR, playback, subtitle, discovery, profile, and UX improvements!
+- **Gold Format Badges:** [`djgenesis/badges`](https://github.com/djgenesis/badges) & [`djgenesis/stream`](https://github.com/djgenesis/stream).
+- **Anime Filler & Trailer Metadata Sources:** AniFillerPedia (via PR `#21` filler index), Wikidata SPARQL, Apple TV HLS trailers, and Cinemeta (PR `#36`).
+- **Rust (`libhdrpipe.dll`, `libwinux.dll` & Liquid-Glass Installer):** HDR/Dolby Vision fallback state machine, DPI/scaling engine, and `eframe`/`egui` installer.
+- **Windows WinRT SMTC (`libsbsmtc.dll`):** Native Windows 10/11 Control Center & media-key integration.
+- **Video & Download Engines:** [`mpv`](https://mpv.io/), [`libplacebo`](https://libplacebo.org/), [`libdovi`](https://github.com/quietvoid/dovi_tool), [`FFmpeg`](https://ffmpeg.org/), [`FortoGraphy/prism-download-manager`](https://github.com/FortoGraphy/prism-download-manager) (MIT, © 2026 Jan Sechovec & Prism contributors).
+- **Core App & Ports:** [`stremio-origin/webos`](https://github.com/stremio-origin/webos), [`stremio-origin/android-phone`](https://github.com/stremio-origin/android-phone), [`slvjtr1/webos2`](https://github.com/slvjtr1/webos2), `nuvio-native-win11`, `nuvio-engine`, `libtorrent`, **SDL2/SDL3**, **Google ANGLE**, **FreeType**, **HarfBuzz**, **FriBidi**, **libass**, **libwebp**, **cJSON**, **stb**, **qrcodegen**, and **Inter**.
+- *(Note: `libd3d11_overlay.dll` written in **Blood** remains in `tools/d3d11_overlay/` for reference; as of PR `#43`, `win32/build.py` renders the full UI over `gpu-next` using `EGL_ANGLE_direct_composition` instead.)*
+
 ## v2.2.2 — Direct3D 11 HDR Fix, Dolby Vision Profile 5 Fix & Safe Fallback
 
 *Fixes the three bugs reported in [Issue #1](https://github.com/nandanch19101-byte/Stremio-origin-win11/issues/1) by [@TeoVecioITA](https://github.com/TeoVecioITA).*

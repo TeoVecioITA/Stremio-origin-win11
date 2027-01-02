@@ -21,7 +21,7 @@ extern void stbi_image_free(void *retval_from_stbi_load);
 /* Animation timing (milliseconds) */
 #define HUD_DEBOUNCE_MS  250u
 #define HUD_IN_MS        250u
-#define HUD_HOLD_MS      3500u
+#define HUD_HOLD_MS      6500u
 #define HUD_OUT_MS       400u
 #define HUD_TOTAL_MS     (HUD_IN_MS + HUD_HOLD_MS + HUD_OUT_MS)
 

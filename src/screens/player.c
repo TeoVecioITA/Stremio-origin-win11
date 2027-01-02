@@ -4394,11 +4394,21 @@ static void ptr_tray(float x, float y, int down) {
     if (down) choose(it); return; }
 }
 void player_ptr(int type, float x, float y) {
-  if (!P.open || P.closing || !P.live) return; /* the art is up (resolving): nothing to point at */
-  float L25 = text_line_height(25), barTop = SB_H - 54 - 94 - 30 - L25; /* the bar's row, its times included (the track alone is a few pixels high) */
-  int onBar = y >= barTop && y <= barTop + L25, onBtns = y >= SB_H - 54 - 94 && y <= SB_H - 54;
-  if (type == 2) { if (P.barDown && onBar) { ptr_hv(1, x); double d = dur(); if (d > 0) { P.seekT = P.hvP * d; P.seekScrub = 1; commit_seek(); } } P.barDown = 0; return; } /* the bar seeks on release, where the pointer is then */
+  if (!P.open || P.closing || !P.live) { if (type == 2) P.barDown = 0; return; } /* the art is up (resolving): nothing to point at */
+  float L25 = text_line_height(25), barTop = SB_H - 54 - 94 - 30 - L25; /* the bar's row, its times included, with vertical drag/click padding (still above onBtns) */
+  int onBar = y >= barTop - 20.0f && y <= barTop + L25 + 20.0f, onBtns = y >= SB_H - 54 - 94 && y <= SB_H - 54;
+  if (type == 2) {
+    if (P.barDown) {
+      P.barDown = 0;
+      ptr_hv(1, x);
+      double d = dur();
+      if (d > 0) { P.seekT = P.hvP * d; P.seekScrub = 0; commit_seek(); }
+      arm_hide();
+    }
+    return;
+  } /* the bar seeks on release, even if the pointer drifted vertically while dragging */
   int down = type == 1;
+  if (P.barDown && !down) { if (P.row != 1) P.row = 1; ptr_hv(1, x); arm_hide(); return; } /* keep tracking drag smoothly outside the thin bar */
   if (P.mode == 7) { pstudio_ptr(x, y, down); return; } /* (the Player studio: its stops and choices) */
   if (P.mode == 8) { still_done(still_ptr(x, y, down)); return; }
   if (P.mode == 9) { recap_done(recap_ptr(x, y, down)); return; }
@@ -4449,7 +4459,7 @@ void player_ptr(int type, float x, float y) {
     }
     for (int i = 0; i < P.nbtn; i++) if (x >= P.btns[i].x && x <= P.btns[i].x + P.btns[i].w) { if (P.row != 0 || P.bIdx != i) { P.row = 0; P.bIdx = i; } ptr_hv(0, x); if (down) act(P.btns[i].id); return; }
   }
-  if (onBar) { if (P.row != 1) P.row = 1; ptr_hv(1, x); if (down) P.barDown = 1; return; } /* the bar, its times included */
+  if (onBar) { if (P.row != 1) P.row = 1; ptr_hv(1, x); if (down) P.barDown = 1; arm_hide(); return; } /* the bar, its times included */
   ptr_hv(0, x);
   if (down) { if (P.seekT >= 0) commit_ok(); else toggle(); show_osd(1); } /* the picture: play / pause */
 }
@@ -4466,7 +4476,7 @@ int player_ptr_hover(float x, float y) {
   if (P.mode == 4) { if (DG.h > 0 && y >= DG.y && y <= DG.y + DG.h) for (int i = 0; i < 4; i++) if (x >= DG.x[i] && x <= DG.x[i] + DG.w[i]) return 1; return 0; }
   if (P.mode == 2) return PG.tray && in_box(x, y, PG.x, PG.y, PG.w, PG.h);
   float L25 = text_line_height(25), barTop = SB_H - 54 - 94 - 30 - L25;
-  if (y >= barTop && y <= barTop + L25) return 1;
+  if (y >= barTop - 20.0f && y <= barTop + L25 + 20.0f) return 1;
   if (y >= SB_H - 54 - 94 && y <= SB_H - 54) for (int i = 0; i < P.nbtn; i++) if (x >= P.btns[i].x && x <= P.btns[i].x + P.btns[i].w) return 1;
   return 0;
 }

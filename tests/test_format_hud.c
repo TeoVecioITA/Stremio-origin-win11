@@ -100,28 +100,28 @@ int main(void) {
   /* 7. Timing curve: slide-in -> hold -> fade-out -> collapsed */
   assert(format_hud_anim_state(2550, &a, &sx, NULL)); /* end of 250ms in */
   assert(a > 0.99f && sx < 0.01f);
-  assert(format_hud_anim_state(6050, &a, &sx, NULL)); /* end of 3500ms hold */
+  assert(format_hud_anim_state(9050, &a, &sx, NULL)); /* end of 6500ms hold */
   assert(a > 0.99f);
-  assert(format_hud_anim_state(6250, &a, &sx, NULL)); /* mid 400ms fade-out */
+  assert(format_hud_anim_state(9250, &a, &sx, NULL)); /* mid 400ms fade-out */
   assert(a > 0.6f && a < 0.9f);
-  assert(!format_hud_anim_state(6500, &a, &sx, NULL)); /* collapsed */
+  assert(!format_hud_anim_state(9450, &a, &sx, NULL)); /* collapsed */
 
   /* 8. Deduplication: same signature does not re-trigger */
-  format_hud_notify_change(&in, 7000);
-  format_hud_tick(7300, 1, 1);
-  assert(!format_hud_anim_state(7300, NULL, NULL, NULL));
+  format_hud_notify_change(&in, 10000);
+  format_hud_tick(10300, 1, 1);
+  assert(!format_hud_anim_state(10300, NULL, NULL, NULL));
 
   /* 9. Format change re-triggers immediately after debounce */
   strcpy(in.audio_codec, "truehd");
-  format_hud_notify_change(&in, 8000);
-  format_hud_tick(8300, 1, 1);
-  assert(format_hud_anim_state(8300, NULL, NULL, &out));
+  format_hud_notify_change(&in, 11000);
+  format_hud_tick(11300, 1, 1);
+  assert(format_hud_anim_state(11300, NULL, NULL, &out));
   assert(out.audio == AB_TRUEHD);
 
   /* 10. The same thing told at each frame does not put it off (gpu-next, HDR10 shown in SDR) */
   format_hud_reset();
-  for (uint32_t t = 9000; t <= 9300; t += 16) { format_hud_notify_change(&in, t); format_hud_tick(t, 1, 1); }
-  assert(format_hud_anim_state(9300, NULL, NULL, NULL));
+  for (uint32_t t = 12000; t <= 12300; t += 16) { format_hud_notify_change(&in, t); format_hud_tick(t, 1, 1); }
+  assert(format_hud_anim_state(12300, NULL, NULL, NULL));
 
   printf("format_hud tests: ALL PASSED (10/10)\n");
   return 0;
