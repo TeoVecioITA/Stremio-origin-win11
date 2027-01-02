@@ -15,3 +15,4 @@ for b in $1; do n=${b#pr/}; git fetch -q --depth 1 origin "$b" || { echo "$n win
     tr -d "\r" < "$W/ci/ci/keep.txt" | grep -qx "$b" && { mkdir -p "$W/apps/$n"; cp -r build/win/. "$W/apps/$n/"; find "$W/apps/$n" -name '*.o' -delete; }
   else echo "$n win FAIL $(git rev-parse --short HEAD)" > "$W/res/$n.win"; fi
 done
+exit 0
