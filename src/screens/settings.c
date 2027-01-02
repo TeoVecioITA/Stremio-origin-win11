@@ -123,7 +123,7 @@ static int lookList, openLookList; /* Appearance as the plain list (else two row
 #define NCAT 13
 #define MAXROWS 48
 static Setting profS[PROF_MAX + 2]; /* Profiles: each one (its editor), Add, Ask at start (screens/whos.c) */
-static Setting lookAcc, lookB[6], playBase[33], playS[30], dlS[6], audBase[9], audS[9], lookS[13], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
+static Setting lookAcc, lookB[6], playBase[34], playS[31], dlS[6], audBase[9], audS[9], lookS[13], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
 static Cat cats[NCAT]; static int ncat;
 static int cat_of(const Setting *opts) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) return i; return -1; } /* a page by its rows (its place moves as pages come and go) */ /* (Keys leaves when this build carries every key) */
 
@@ -276,7 +276,7 @@ static void ts_row(void) { const char *v = store_get("torrentServer", ""); set_a
 static void ts_closed(void *ud) { (void)ud; play_layout(); S.dirty = 1; }
 static void play_layout(void) {
   int on = strcmp(store_get("bgTrailer", "true"), "false") != 0, n = 0;
-  playS[n++] = playBase[4]; if (best_on()) playS[n++] = playBase[16]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (I use debrid & Play from Home: under the best stream) */ playS[n++] = playBase[17]; for (int i = 29; i < 32; i++) playS[n++] = playBase[i]; playS[n++] = playBase[1]; if (strcmp(store_get("bingeWatch", "true"), "false")) playS[n++] = playBase[25]; /* (when it asks: under the switch it belongs to) */ playS[n++] = playBase[26]; playS[n++] = playBase[27]; playS[n++] = playBase[28]; playS[n++] = playBase[32]; /* (what you have watched: here too, Appearance can be closed behind Home Studio) */ /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
+  playS[n++] = playBase[4]; if (best_on()) playS[n++] = playBase[16]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (I use debrid & Play from Home: under the best stream) */ playS[n++] = playBase[17]; for (int i = 29; i < 32; i++) playS[n++] = playBase[i]; playS[n++] = playBase[1]; if (strcmp(store_get("bingeWatch", "true"), "false")) playS[n++] = playBase[25]; /* (when it asks: under the switch it belongs to) */ playS[n++] = playBase[26]; playS[n++] = playBase[27]; playS[n++] = playBase[28]; playS[n++] = playBase[33]; playS[n++] = playBase[32]; /* (what you have watched: here too, Appearance can be closed behind Home Studio) */ /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
   playS[n++] = playBase[13]; /* torrents: how they connect, where they download, then their USB cache, last */
   ts_row(); playS[n++] = playBase[14];
 #ifdef SB_WIN
@@ -327,6 +327,7 @@ static void build(void) {
   set_s(&playBase[28], "slowSource", "Offer another source", "When a film keeps stopping to load and your connection is not to blame", OO, 2, "true");
   set_s(&playBase[29], "srcRes", "Source quality", "The sources\xe2\x80\x99 list shows these alone", SRCR, 3, "0"); set_s(&playBase[30], "srcGb", "Largest source", "Bigger ones stay out of the list", SRCG, 5, "0");
   set_s(&playBase[31], "srcLang", "Only in your audio language", "The list shows the sources that say they have it", OO, 2, "false"); /* (the same filters as above the list) */
+  set_s(&playBase[33], "skipFiller", "Skip filler episodes", "Anime: the next episode is the next one of the story. List by AniFillerPedia", OO, 2, "false");
   { set_s(&playBase[12], "nextCard", "Next episode card", "Compact: a smaller picture and no summary, more of the film shows", NC, 2, "large"); }
   { static const Opt TC[] = { { "auto", "Automatic" }, { "tcp", "TCP only" } }; set_s(&playBase[13], "p2pTcpOnly", "Torrent connections", "TCP only can help on mobile (4G / 5G) routers; a torrent may find fewer peers", TC, 2, "auto"); }
   set_s(&playBase[9], "showChapters", "Chapters", "", OO, 2, "true");
