@@ -72,7 +72,7 @@ static char g_err[256];
 static char g_hdr[32];
 
 static float wx = 0, wy = 0, ww = SB_W, wh = SB_H;
-static int crop_on, cx, cy, cw, ch;
+static int crop_on; static float cx, cy, cw, ch; /* (to a fraction of a pixel: video_plane_step) */
 
 static float vol = 100.0f, volTo = 100.0f, volStep = 0.0f;
 static Uint32 lastPumpMs = 0;
@@ -1301,7 +1301,16 @@ void video_set_window(float x, float y, float w, float h) {
 }
 int video_set_crop(int sx, int sy, int sw, int sh, float dx, float dy, float dw, float dh) {
   wx = dx; wy = dy; ww = dw; wh = dh;
-  crop_on = 1; cx = sx; cy = sy; cw = sw; ch = sh;
+  crop_on = 1; cx = (float)sx; cy = (float)sy; cw = (float)sw; ch = (float)sh;
+  return 1;
+}
+/* Home's trailer growing to the whole screen and back (screens/player.c): the picture is a texture under the page, so
+   each frame takes its own step. In its own window (gpu-next) it can't: -1, one move as before */
+int video_plane_glide(int on) { (void)on; return video_partial_plane() ? 0 : -1; }
+int video_plane_pending(void) { return 0; }
+int video_plane_step(const float s[4], const float d[4]) {
+  wx = d[0]; wy = d[1]; ww = d[2]; wh = d[3];
+  crop_on = 1; cx = s[0]; cy = s[1]; cw = s[2]; ch = s[3];
   return 1;
 }
 void video_set_surface(int w, int h) {
