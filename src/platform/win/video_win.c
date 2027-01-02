@@ -9,6 +9,7 @@
 #include "ui/format_hud.h"
 #include "../tools/hdrpipe/hdrpipe.h"
 #include <dlfcn.h>
+#include <EGL/egl.h>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_syswm.h>
 #include <mpv/client.h>
@@ -1005,7 +1006,14 @@ static void ov_on_resize(uint32_t w, uint32_t h) {
   if (g_ov_id && g_ov.resize) g_ov.resize(g_ov_id, w, h);
 }
 
-void video_win_overlay_tick(int active_player, int btn_hover) {
+/* the surface drawn to is not yet the window's size (it follows at the next swap): that frame is drawn twice */
+int video_win_page_stale(int w, int h) {
+  EGLDisplay d = eglGetCurrentDisplay(); EGLSurface s = eglGetCurrentSurface(EGL_DRAW); EGLint sw = w, sh = h;
+  if (d == EGL_NO_DISPLAY || s == EGL_NO_SURFACE) return 0;
+  eglQuerySurface(d, s, EGL_WIDTH, &sw); eglQuerySurface(d, s, EGL_HEIGHT, &sh); return sw != w || sh != h;
+}
+
+void video_win_overlay_tick(int active_player) {
   if (!g_vo_gpu_next || !g_active || !active_player) return;
   ov_ensure();
   if (!g_ov_id) return;
@@ -1016,7 +1024,7 @@ void video_win_overlay_tick(int active_player, int btn_hover) {
   float ha = 0.0f, hsx = 0.0f;
   MediaBadgeState hst;
   int show_badge = format_hud_anim_state(now, &ha, &hsx, &hst);
-  int show_hud = g_paused || g_buffering || g_settling || btn_hover || (now < g_ov_hud_until);
+  int show_hud = g_paused || g_buffering || g_settling || (now < g_ov_hud_until);
 
   g_ov.begin(g_ov_id, 0x00000000u);
   if (show_badge && ha > 0.01f && g_ov.image) {
@@ -1050,10 +1058,6 @@ void video_win_overlay_tick(int active_player, int btn_hover) {
     }
   }
   if (show_hud) {
-    g_ov.circle(g_ov_id, 1829.0f, 27.0f, 9.0f, btn_hover ? 0xF5FFBD2Eu : 0x91FFBD2Eu);
-    g_ov.circle(g_ov_id, 1859.0f, 27.0f, 9.0f, btn_hover ? 0xF528C840u : 0x9128C840u);
-    g_ov.circle(g_ov_id, 1889.0f, 27.0f, 9.0f, btn_hover ? 0xF5FF5F57u : 0x91FF5F57u);
-
     if (g_ov.shadow) g_ov.shadow(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 12.0f, 0x66000000u);
     if (g_ov.rrect) g_ov.rrect(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 0x99101218u);
     if (g_ov.ring) g_ov.ring(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 1.5f, 0x4DFFFFFFu);
