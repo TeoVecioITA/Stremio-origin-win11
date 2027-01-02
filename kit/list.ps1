@@ -37,4 +37,15 @@ switch ($group) {
     Shot '71-phone' @(460) ($tv + @{ SB_OPEN = 'whos'; SB_SCRIPT = '215:press 1244 530,222:release 1244 530,300:down,304:right,308:right,312:ok,320:up,324:right,328:right,332:right,336:right,340:right,344:right,350:ok,360:left,362:left,364:left,366:left,368:left,370:left,372:left,374:left,380:ok,400:move 1900 20' }) @{}
     Shot '65-hide' @(740, 860, 980, 1100, 1220, 1340) @{ SB_OPEN = 'settings:Playback'; SB_SCRIPT = ((0..29 | % { "$(500 + 30 * $_):down" }) -join ',') } @{}
   }
+  'tvfour' {
+    $ppl = @{ profiles = @{ acct = '5f000000'; active = 'main'; ask = 'false'; ctr = 9; list = @(@{ id = 'main'; name = 'Maria Grazia'; face = @{ s = 4; p = 12 }; ord = 0; r = 1; by = 'shots000' }, @{ id = 'aaaaaaa1'; name = 'Maximilian'; face = @{ s = 5; p = 13 }; ord = 1; r = 2; by = 'shots000' }, @{ id = 'aaaaaaa2'; name = 'Leo'; face = @{ s = 6; p = 14 }; ord = 2; r = 3; by = 'shots000' }, @{ id = 'aaaaaaa3'; name = 'Christopher John'; face = @{ s = 7; p = 15 }; ord = 3; r = 4; by = 'shots000' }) } }
+    Shot 'n-page' @(330) @{ SB_OPEN = 'whos' } $ppl
+    Shot 'n-bar' @(640, 720, 800) @{ SB_SCRIPT = '560:up,570:right,580:right,590:right,600:right,680:ok' } $ppl
+    Shot 'n-set' @(500) @{ SB_OPEN = 'settings:Profiles' } $ppl
+    Shot 'o-grid' @(300, 400, 470, 560, 640) @{ SB_OPEN = 'whos'; SB_SCRIPT = '200:hold,330:ok,410:right,418:right,426:right,434:up,442:up,500:right,508:down,580:ok' } @{}
+    Shot 's-prof' @(500, 620) @{ SB_OPEN = 'settings:Profiles'; SB_SCRIPT = '520:right,540:down,555:down,570:down' } @{}
+    [IO.File]::WriteAllText("$data\StremioOrigin\tmdb.key", '0123456789abcdef0123456789abcdef')
+    Shot 't-keys' @(500, 600) @{ SB_OPEN = 'settings:Keys'; SB_SCRIPT = '330:down,350:down,370:down,390:down,520:down' } ($ppl + @{ tmdbAll = 'false'; tmdbNot = 'aaaaaaa2' })
+    Shot 't-all' @(500) @{ SB_OPEN = 'settings:Keys'; SB_SCRIPT = '330:down,350:down' } $ppl
+  }
 }

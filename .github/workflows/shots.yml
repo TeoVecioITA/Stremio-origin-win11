@@ -12,16 +12,32 @@ jobs:
       - if: steps.c.outputs.cache-hit != 'true'
         run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg && bash kit/films.sh
       - { uses: actions/upload-artifact@v4, with: { name: films, path: f, retention-days: 1, compression-level: 0 } }
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - { uses: actions/checkout@v4, with: { path: ci, ref: build/prs } }
+      - { uses: actions/checkout@v4, with: { path: src, ref: pics/tv-four } }
+      - name: Toolchain
+        shell: pwsh
+        run: |
+          $p = "gcc sdl2-compat sdl3 angleproject mpv curl zlib ca-certificates" -split ' ' | % { "mingw-w64-ucrt-x86_64-$_" }
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Syu --noconfirm --needed; true" | Select-Object -Last 3
+          C:\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm --needed $($p -join ' ') 2>&1 | tail -5"
+          if ($LASTEXITCODE) { throw "pacman" }
+      - { shell: bash, run: "cd src; python ../ci/ci/release-dlls.py release/installer.exe build/win; python win32/build.py 2>&1 | tail -40; test -f build/win/stremioorigin.exe; find build/win -name '*.o' -delete" }
+      - { uses: actions/upload-artifact@v4, with: { name: app, path: src/build/win, retention-days: 3 } }
   shots:
-    needs: films
-    strategy: { fail-fast: false, matrix: { group: [limit] } }
+    needs: [films, app]
+    strategy: { fail-fast: false, matrix: { group: [tvfour] } }
     runs-on: windows-latest
     timeout-minutes: 30
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
       - { uses: actions/download-artifact@v4, with: { name: films, path: f } }
-      - { shell: pwsh, run: "gh release download v2.2.2-fork.1 -p '*.zip' -O app.zip; Expand-Archive app.zip app; if ('${{ matrix.group }}' -eq 'limit') { Remove-Item app -Recurse -Force; gh run download 53207143846 -n StremioOrigin-Windows-x64 -D app }; Get-ChildItem app | Select-Object -First 8 Name; if (!(Test-Path app/stremioorigin.exe)) { Move-Item app old; Move-Item (Get-ChildItem old -Recurse -Filter stremioorigin.exe)[0].DirectoryName app }; pwsh kit/run.ps1 ${{ matrix.group }}" }
+      - { uses: actions/download-artifact@v4, with: { name: app, path: app } }
+      - { shell: pwsh, run: "pwsh kit/run.ps1 ${{ matrix.group }}" }
       - { if: always(), uses: actions/upload-artifact@v4, with: { name: "out-${{ matrix.group }}", path: out, retention-days: 3 } }
   together:
     needs: shots
