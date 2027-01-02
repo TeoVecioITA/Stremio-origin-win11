@@ -1,0 +1,72 @@
+[ctx] audio out ?, digital ?, passthrough ?
+[ctx] tv maxRes=? hdr=? dv=? dts=untested truehd=? av1=? | dv lessons: 8.1 in HLS ?, 5 in HLS ?, HEVC in HLS ? | dtsMode=auto dv7Convert=true
+[ctx] sink the TV's own configs: ?
+[ctx] picture the TV's own configs: ? · no film yet
+[start] 16378 MB of RAM, drawing size full
+[gpu] GL_VENDOR=Google Inc. (Microsoft) | GL_RENDERER=ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.33648) | GL_VERSION=OpenGL ES 3.0.0 (ANGLE 2.1.25748 git hash: 890b5d8fa298)
+[pace] panel 64 Hz, the app at 60
+[pace] display 60 Hz: steps 16.7 / 33.3 / 50.0 ms
+[start] Windows Desktop window 1600x900 drawable 1600x900
+[gfx] Google Inc. (Microsoft) | ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.33648) | OpenGL ES 3.0.0 (ANGLE 2.1.25748 git hash: 890b5d8fa298)
+[hdrpipe] loaded v0.1.0-rs (api 1)
+[hdrpipe] display 'HyperVMonitor': hdr_sup=0 hdr_on=0 wcg=0 bpc=8 sdr_white=80 nits
+[smtc] Windows Control Center / SMTC active
+[net] libcurl 8.24.0 (OpenSSL/4.1.1): one cache of TLS sessions and DNS for every thread
+[cache] 149846 MB free: the cache kept under 1000 MB
+[text] 258 flag pictures
+[cast] receiver: discovery on, control on, mac unknown
+[prev] the library can make previews
+[d3d11_ov] libd3d11_overlay.dll not loaded (The specified module could not be found.)
+[video] mpv_render_context_create ok
+[video] libmpv initialized (vo=libmpv api=angle hwdec=d3d11va-copy,dxva2-copy,auto-copy hdr_display=0)
+[board] Home made: 18 catalog rows (addons c5c92c48)
+[loop] start, signed in: 1
+[ev] type=512 sc=0 sym=0 win=1
+[ev] type=512 sc=0 sym=0 win=12
+[ev] type=512 sc=0 sym=0 win=10
+[winux] loaded Rust winux v1
+[ev] type=512 sc=0 sym=0 win=3
+[dpi] monitor/DPI sync: win=1600x900 draw=1600x900 scale=0.83 dpi=96
+[dl] loaded Prism engine: prism-engine+torrent 1.4.4 (8 connections/file)
+[frame] pictures: 0 queued, 8 to upload
+[frame] 1 drawn, 0 fps, 0 MB of pictures, cpu 85.0 ms (pumps 39.0 tick 17.0 draw 68.0 flush 0.0 evict 0.0), swap 2.0 ms, 50 calls 494 quads
+[frame] pace 16.7 ms (fixed) | period avg 0.0 p50 0.0 p95 0.0 worst 0.0 | late 0 (longest run 0) | steps down 0 up 0 | 0 frames
+[frame] gl flushes 8.0 ms per frame; text: lines 6.0 ms, widths 2.0 ms, 2 rasterised, 11 shaped, 15 lookups (per frame over 1)
+[mem] app 119 MB (swap 106) · TV free 13344 MB · pictures 0 of 384 MB · textures 4 MB in 7 (kept for reuse 0 MB) · home
+[img] fetches 0 (new connections 0) · decoded from net 0, kept original 0, kept thumbnail 12 · failures skipped 0 · let go 0, asked again within 10 s 0 · on-screen wait p50 0 ms p95 0 ms (0)
+[taste] built at once from what is kept: 0 requests, 0 seeds (0 positive), 0 titles known, 0 picks, cold start, 0.1 s (tier 2)
+[meta] series tt0409591: cinemeta answered its page in 70 ms
+[meta] movie tt1254207: cinemeta answered its page in 157 ms
+[meta] series tt0903747: cinemeta answered its page in 167 ms
+[frame] pictures: 0 queued, 0 to upload
+[frame] 10 drawn, 0 fps, 28 MB of pictures, cpu 32.8 ms (pumps 6.1 tick 2.9 draw 29.8 flush 0.1 evict 0.0), swap 7.0 ms, 46 calls 422 quads
+[frame] pace 16.7 ms (fixed) | period avg 58.4 p50 40.2 p95 141.4 worst 141.4 | late 9 (longest run 9) | steps down 0 up 0 | 9 frames
+[frame] gl flushes 1.8 ms per frame; text: lines 28.0 ms, widths 0.1 ms, 25 rasterised, 38 shaped, 217 lookups (per frame over 9)
+[start] ready in 915 ms
+[addons] sync failed (0)
+[disc] * Popular (2 catalogs)
+[meta] series tt13918446: cinemeta answered its page in 39 ms
+[warm] Discover ready in 0.5 s
+[best] no answer on the panel from the TV: 0 lines from SDL; asked again next start
+[best] TV: 1080p, HDR 0, Dolby Vision 0, AV1 0, DTS 0, TrueHD 0 (webOS 0)
+[dev] opened settings:Profiles
+[ctx] tv maxRes=1080 hdr=no dv=no dts=untested truehd=no av1=no | dv lessons: 8.1 in HLS ?, 5 in HLS ?, HEVC in HLS ? | dtsMode=auto dv7Convert=true
+[notify] asking Cinemeta about 13 series (new episodes)
+[notify] asking Cinemeta about 13 series (coming)
+[notify] 13 series' recent episodes, 9 coming
+[warm] Home ready in 0.5 s
+[meta] series tt11691774: cinemeta answered its page in 82 ms
+[meta] series tt37196475: cinemeta answered its page in 135 ms
+[warm] Library ready in 0.5 s
+[frame] pictures: 0 queued, 0 to upload
+[frame] 300 drawn, 46 fps, 55 MB of pictures, cpu 4.0 ms (pumps 0.3 tick 0.7 draw 3.3 flush 0.1 evict 0.0), swap 17.0 ms, 33 calls 702 quads
+[frame] pace 16.7 ms (fixed) | period avg 21.6 p50 21.1 p95 37.1 worst 95.5 | late 100 (longest run 13) | steps down 0 up 0 | 290 frames
+[frame] gl flushes 1.7 ms per frame; text: lines 1.3 ms, widths 0.0 ms, 36 rasterised, 34 shaped, 7817 lookups (per frame over 290)
+[update] up to date
+[shot] D:/a/Stremio-origin-win11/Stremio-origin-win11/out/s-prof-500.png
+[sound] no device: No default audio device available
+[frame] pictures: 0 queued, 0 to upload
+[frame] 600 drawn, 59 fps, 55 MB of pictures, cpu 1.7 ms (pumps 0.1 tick 0.3 draw 1.3 flush 0.1 evict 0.0), swap 16.8 ms, 33 calls 726 quads
+[frame] pace 16.7 ms (fixed) | period avg 19.6 p50 18.2 p95 34.4 worst 204.1 | late 83 (longest run 2) | steps down 0 up 0 | 300 frames
+[frame] gl flushes 1.0 ms per frame; text: lines 0.1 ms, widths 0.0 ms, 7 rasterised, 11 shaped, 8820 lookups (per frame over 300)
+[shot] D:/a/Stremio-origin-win11/Stremio-origin-win11/out/s-prof-620.png

@@ -1,0 +1,104 @@
+[ctx] audio out ?, digital ?, passthrough ?
+[ctx] tv maxRes=? hdr=? dv=? dts=untested truehd=? av1=? | dv lessons: 8.1 in HLS ?, 5 in HLS ?, HEVC in HLS ? | dtsMode=auto dv7Convert=true
+[ctx] sink the TV's own configs: ?
+[ctx] picture the TV's own configs: ? · no film yet
+[start] 16378 MB of RAM, drawing size full
+[gpu] GL_VENDOR=Google Inc. (Microsoft) | GL_RENDERER=ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.33648) | GL_VERSION=OpenGL ES 3.0.0 (ANGLE 2.1.25748 git hash: 890b5d8fa298)
+[pace] panel 64 Hz, the app at 60
+[pace] display 60 Hz: steps 16.7 / 33.3 / 50.0 ms
+[start] Windows Desktop window 1600x900 drawable 1600x900
+[gfx] Google Inc. (Microsoft) | ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.33648) | OpenGL ES 3.0.0 (ANGLE 2.1.25748 git hash: 890b5d8fa298)
+[hdrpipe] loaded v0.1.0-rs (api 1)
+[hdrpipe] display 'HyperVMonitor': hdr_sup=0 hdr_on=0 wcg=0 bpc=8 sdr_white=80 nits
+[smtc] Windows Control Center / SMTC active
+[net] libcurl 8.24.0 (OpenSSL/4.1.1): one cache of TLS sessions and DNS for every thread
+[cache] 149853 MB free: the cache kept under 1000 MB
+[text] 258 flag pictures
+[cast] receiver: discovery on, control on, mac unknown
+[prev] the library can make previews
+[d3d11_ov] libd3d11_overlay.dll not loaded (The specified module could not be found.)
+[video] mpv_render_context_create ok
+[video] libmpv initialized (vo=libmpv api=angle hwdec=d3d11va-copy,dxva2-copy,auto-copy hdr_display=0)
+[board] Home made: 18 catalog rows (addons c5c92c48)
+[loop] start, signed in: 1
+[ev] type=512 sc=0 sym=0 win=1
+[ev] type=512 sc=0 sym=0 win=12
+[ev] type=512 sc=0 sym=0 win=10
+[winux] loaded Rust winux v1
+[ev] type=512 sc=0 sym=0 win=3
+[dpi] monitor/DPI sync: win=1600x900 draw=1600x900 scale=0.83 dpi=96
+[dl] loaded Prism engine: prism-engine+torrent 1.4.4 (8 connections/file)
+[frame] pictures: 0 queued, 32 to upload
+[frame] 1 drawn, 0 fps, 0 MB of pictures, cpu 112.0 ms (pumps 51.0 tick 20.0 draw 92.0 flush 0.0 evict 0.0), swap 3.0 ms, 50 calls 543 quads
+[frame] pace 16.7 ms (fixed) | period avg 0.0 p50 0.0 p95 0.0 worst 0.0 | late 0 (longest run 0) | steps down 0 up 0 | 0 frames
+[frame] gl flushes 11.0 ms per frame; text: lines 6.0 ms, widths 2.0 ms, 2 rasterised, 11 shaped, 15 lookups (per frame over 1)
+[mem] app 130 MB (swap 115) · TV free 13311 MB · pictures 0 of 384 MB · textures 4 MB in 7 (kept for reuse 0 MB) · home
+[img] fetches 0 (new connections 0) · decoded from net 0, kept original 0, kept thumbnail 32 · failures skipped 0 · let go 0, asked again within 10 s 0 · on-screen wait p50 0 ms p95 0 ms (0)
+[taste] built at once from what is kept: 0 requests, 0 seeds (0 positive), 0 titles known, 0 picks, cold start, 0.1 s (tier 2)
+[meta] series tt0409591: cinemeta answered its page in 134 ms
+[meta] movie tt1254207: cinemeta answered its page in 128 ms
+[meta] series tt0903747: cinemeta answered its page in 138 ms
+[frame] pictures: 0 queued, 0 to upload
+[frame] 10 drawn, 0 fps, 28 MB of pictures, cpu 37.3 ms (pumps 9.9 tick 3.7 draw 33.4 flush 0.2 evict 0.0), swap 1.4 ms, 49 calls 534 quads
+[frame] pace 16.7 ms (fixed) | period avg 61.1 p50 47.5 p95 141.3 worst 141.3 | late 9 (longest run 9) | steps down 0 up 0 | 9 frames
+[frame] gl flushes 14.2 ms per frame; text: lines 17.8 ms, widths 0.2 ms, 26 rasterised, 39 shaped, 219 lookups (per frame over 9)
+[start] ready in 918 ms
+[addons] sync failed (0)
+[disc] * Popular (2 catalogs)
+[meta] series tt13918446: cinemeta answered its page in 45 ms
+[warm] Discover ready in 0.5 s
+[notify] asking Cinemeta about 13 series (new episodes)
+[notify] asking Cinemeta about 13 series (coming)
+[notify] 13 series' recent episodes, 9 coming
+[warm] Home ready in 0.0 s
+[coll] wP8345_Q98538809: Dexter, 4 titles
+[meta] series tt37196475: cinemeta answered its page in 128 ms
+[meta] series tt11691774: cinemeta answered its page in 136 ms
+[coll] wP8345_Q113461786: Breaking Bad, 6 titles
+[warm] Library ready in 0.5 s
+[coll] wP8345_Q642: Naruto, 14 titles
+[trailer] imdb tt0409591 -> 4 video(s) best=Naruto (Australian Trailer)
+[trailer] tt0409591 -> imdb Naruto (Australian Trailer)
+[btr] load tt0409591 (video/mp4, 0 lower to fall back to), 13250 MB free
+[trailer] background https://imdb-video.media-imdb.com/vi4229479705/1434659607842-pgv4ql-1554992644276.mp4?Expires=1798942550&Signature=tONxIsUOCDXeplyhUfmndsf7X4~Qsc2COzevN7XdmlLd2frVcZcqzYVOPRL0xqkmJ5ZyI4L62502Wnqx11H37aPlanAR39OU0wX0HjV1WGvs8asUqhT00rMuoPWxSMjDt1Er-BS4dbpQr5Sms6n2mN61vFp4alrgvfGGb88de~AMe1uIJoMvSThVEmJL9FJPiVrNqgPW3Yk3sEtJNnO-cG3Ig~txaQX4jq4S3Kt~CInoXcINcJi3koPTD1t4OvrtsuQlFeNiyKiZC4~mxy~y33jFHDcbN7UbqpwCTu~xHTlrHXmhDlnKqdhS8WgSxohzQ24l-eXgVK7bdDsD9hi5pw__&Key-Pair-Id=APKAIFLZBVQZ24NQH3KA
+[mpv/vd] Failed to allocate AVHWDeviceContext.
+[video] loaded: vo=libmpv codec=H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 hwdec=no pixfmt=yuv420p hwpix=none
+[mpv/ffmpeg] AVHWFramesContext: Could not create the surfaces
+[mpv/ffmpeg] AVHWFramesContext: Error creating an internal frame pool
+[mpv/ffmpeg/video] h264: Failed setup for format dxva2_vld: hwaccel initialisation returned error.
+[mpv/ffmpeg/video] h264: no frame!
+[mpv/ffmpeg] AVHWFramesContext: Could not create the surfaces
+[mpv/ffmpeg] AVHWFramesContext: Error creating an internal frame pool
+[mpv/ffmpeg/video] h264: Failed setup for format dxva2_vld: hwaccel initialisation returned error.
+[mpv/ffmpeg/video] h264: no frame!
+[mpv/ffmpeg] CUDA: Cannot load nvcuda.dll
+[mpv/ffmpeg] CUDA: Could not dynamically load CUDA
+[mpv/ao/wasapi] There are no playback devices available
+[mpv/ao] Failed to initialize audio driver 'wasapi'
+[mpv/cplayer] Could not open/initialize audio device -> no sound.
+[hdrpipe] SDR -> SDR (HW) | T1 libmpv/angle · hw=d3d11va-copy,dxva2-copy,auto-copy · peak=no · tm=bt.2446a (reason=1)
+[btr] place: 636x480, crop 7,110 620x261 -> 0,0 1920x809
+[coll] wP144_Q7939693: Voices from Chernobyl, 2 titles
+[mpv/libmpv_render] Tone mapping curve unsupported by vo_gpu, falling back.
+[btr] place: 636x480, crop 7,110 620x261 -> 0,0 1920x809
+[btr] showing 636x480
+[update] up to date
+[hdrpipe] SDR -> SDR (SW) | T2 libmpv/angle · hw=sw · peak=no · tm=bt.2446a (reason=2)
+[frame] pictures: 0 queued, 0 to upload
+[frame] 300 drawn, 22 fps, 57 MB of pictures, cpu 10.5 ms (pumps 0.5 tick 2.8 draw 7.7 flush 0.1 evict 0.0), swap 14.8 ms, 28 calls 237 quads
+[frame] pace 16.7 ms (fixed) | period avg 26.2 p50 20.3 p95 53.7 worst 559.9 | late 105 (longest run 18) | steps down 0 up 0 | 290 frames
+[frame] gl flushes 1.9 ms per frame; text: lines 0.8 ms, widths 0.0 ms, 22 rasterised, 20 shaped, 9354 lookups (per frame over 290)
+[btr] input: key 3
+[btr] stop: input
+[sound] no device: No default audio device available
+[frame] pictures: 0 queued, 0 to upload
+[frame] 600 drawn, 20 fps, 57 MB of pictures, cpu 42.5 ms (pumps 0.1 tick 0.2 draw 42.1 flush 0.1 evict 0.0), swap 2.5 ms, 23 calls 287 quads
+[frame] pace 16.7 ms (fixed) | period avg 45.4 p50 49.1 p95 64.5 worst 87.0 | late 269 (longest run 38) | steps down 0 up 0 | 300 frames
+[frame] gl flushes 4.2 ms per frame; text: lines 0.4 ms, widths 0.0 ms, 20 rasterised, 47 shaped, 10741 lookups (per frame over 300)
+[shot] D:/a/Stremio-origin-win11/Stremio-origin-win11/out/n-bar-640.png
+[shot] D:/a/Stremio-origin-win11/Stremio-origin-win11/out/n-bar-720.png
+[shot] D:/a/Stremio-origin-win11/Stremio-origin-win11/out/n-bar-800.png
+[frame] pictures: 0 queued, 0 to upload
+[frame] 900 drawn, 61 fps, 57 MB of pictures, cpu 4.5 ms (pumps 0.1 tick 0.1 draw 4.3 flush 0.1 evict 0.0), swap 12.8 ms, 31 calls 430 quads
+[frame] pace 16.7 ms (fixed) | period avg 20.9 p50 16.0 p95 36.6 worst 332.7 | late 47 (longest run 8) | steps down 0 up 0 | 300 frames
+[frame] gl flushes 2.0 ms per frame; text: lines 0.1 ms, widths 0.0 ms, 4 rasterised, 13 shaped, 4780 lookups (per frame over 300)
