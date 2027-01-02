@@ -1,0 +1,12 @@
+total 945532
+-rw-r--r-- 1 runner runner 275524128 Jan  2 01:55 b.zip
+-rw-rw-r-- 1 runner runner 276134947 Dec 17  2013 bbb.mp4
+-rw-r--r-- 1 runner runner      8975 Jan  2 01:55 en.srt
+-rw-r--r-- 1 runner runner 179295449 Jan  2 01:57 film.mkv
+-rw-r--r-- 1 runner runner  20219663 Jan  2 01:58 hdr.mkv
+-rw-r--r-- 1 runner runner         0 Jan  2 01:57 hdr.txt
+-rw-r--r-- 1 runner runner      8457 Jan  2 01:55 it.srt
+-rw-r--r-- 1 runner runner        44 Jan  2 01:57 late.srt
+-rw-r--r-- 1 runner runner  45596073 Jan  2 01:57 many.mkv
+-rw-r--r-- 1 runner runner     11544 Jan  2 01:57 s.ass
+-rw-r--r-- 1 runner runner 171394852 Jan  2 01:57 styled.mkv

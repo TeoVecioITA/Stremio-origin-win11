@@ -1,0 +1,1 @@
+hdr: after 30 s, ended False
