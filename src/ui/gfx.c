@@ -400,7 +400,7 @@ void gfx_hole(float x, float y, float w, float h, float r, float a) {
 #ifdef SB_MAC
   { extern void video_mac_hole(float, float, float, float, float, float); video_mac_hole(x, y, w, h, r, a); return; } /* the preview has no plane under its window: the picture is drawn in the box */
 #elif defined(SB_WIN)
-  { extern void video_win_hole(float, float, float, float, float, float); video_win_hole(x, y, w, h, r, a); return; }
+  { extern int video_win_hole(float, float, float, float, float, float); if (video_win_hole(x, y, w, h, r, a)) return; } /* (0: the film is in a window under the page's surface, as on the TV) */
 #endif
   gfx_flush();
   glBlendFuncSeparate(GL_ZERO, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA);

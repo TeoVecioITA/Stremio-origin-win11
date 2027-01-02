@@ -42,14 +42,17 @@ static SDL_Window *g_sdl_win;
 static HWND g_parent_hwnd;
 static HWND g_child_hwnd;
 static int g_child_registered;
+static int g_child_shown; /* (shown and hidden by video_win_page_swap, with a frame of the page ready) */
 static int g_vo_gpu_next; /* 1 when g_mpv runs vo=gpu-next, 0 when vo=libmpv */
+static int g_vo_gpu_api_bad = -1; /* the chosen one that did not start: not tried again at every film */
 static int g_vo_gpu_api_active; /* HDRPIPE_GPU_D3D11 or HDRPIPE_GPU_VULKAN */
 static int g_vo_fallback_stage; /* 0 = primary, 1 = retried vulkan, 2 = retried libmpv */
 static int g_vo_init_failed;    /* latched from mpv log when vo/gpu-next fails to init */
 static int g_vo_dv5_upgraded;   /* 1 after auto-upgrading SDR DV Profile 5 to vo=gpu-next */
 static int g_track_dv_profile;  /* dolby-vision-profile from selected video track in track-list */
 static int g_vparam_dv_profile; /* dolby-vision-profile from video-params (if exposed) */
-static char g_last_url[2048];
+static int g_dv_compat;         /* what the file's header says its Dolby Vision base layer is: 1 HDR10, 2 SDR, 4 HLG (0 not known) */
+static char g_last_url[4200]; /* (SB_URL_MAX and more: a long debrid link was cut, and the other renderer could not open it) */
 
 /* ---- libmpv core state ---- */
 static mpv_handle *g_mpv;
@@ -62,7 +65,8 @@ static volatile int g_redraw;
 static int g_has_frame;
 static int g_active, g_loading, g_has_media, g_playing, g_paused, g_buffering, g_ended, g_error;
 static int g_settling, g_rate_refused, g_start_silent;
-static double g_pos, g_dur, g_cache, g_fps;
+static double g_pos, g_dur, g_cache, g_fps, g_rate = 1.0;
+static int g_want_aid, g_want_sid; /* the tracks chosen for this film (0 none chosen, -1 off): a reload chooses them again */
 static int g_w, g_h, g_raw_w, g_raw_h;
 static char g_err[256];
 static char g_hdr[32];
@@ -108,12 +112,22 @@ enum {
 static FormatRawInput g_hud_in;
 static int g_hud_dirty;
 
+/* Profile 8.4: 8 over an HLG picture. mpv tells the profile but not the picture under it (its gamma is the Dolby Vision
+   one, pq): the file's own header does (core/mkvsubs.c), or failing that its name */
+static int is_dv84(void) {
+  if (g_in.dv_profile != 8) return 0;
+  if (g_dv_compat) return g_dv_compat == 4;
+  static const char *const N[] = { "p8.4", "dv8.4", "profile 8.4", "profile%208.4", "profile.8.4", "profile_8.4", "profile8.4" };
+  for (size_t i = 0; i < sizeof N / sizeof *N; i++) if (strcasestr(g_last_url, N[i])) return 1;
+  return 0;
+}
+
 static void hud_push_snapshot(Uint32 now_ms) {
   g_hud_in.dv_profile = g_in.dv_profile;
   snprintf(g_hud_in.el_type, sizeof g_hud_in.el_type, "%s", g_in.el_type);
   snprintf(g_hud_in.colormatrix, sizeof g_hud_in.colormatrix, "%s", g_in.colormatrix);
   snprintf(g_hud_in.primaries, sizeof g_hud_in.primaries, "%s", g_in.primaries);
-  snprintf(g_hud_in.gamma, sizeof g_hud_in.gamma, "%s", g_in.gamma);
+  snprintf(g_hud_in.gamma, sizeof g_hud_in.gamma, "%s", is_dv84() ? "hlg" : g_in.gamma);
   snprintf(g_hud_in.out_gamma, sizeof g_hud_in.out_gamma, "%s", g_in.out_gamma);
   g_hud_in.has_hdr10_plus = g_in.has_hdr10_plus;
   g_hud_in.vf_strip_dv = g_plan_valid ? g_plan.vf_strip_dv : 0;
@@ -243,10 +257,13 @@ static int cfg_dv7_mitigation(void) {
   return strcmp(store_get("winDvElMit", "true"), "false") != 0;
 }
 
+static int g_pg_failed; /* no surface for the page over the film: gpu-next not used */
 static int want_gpu_next_now(void) {
-  /* Never open a child HWND for background silent Home trailers */
-  if (g_start_silent) return 0;
-  if (!g_parent_hwnd) return 0;
+  /* a window of its own for a film only: never for Home's trailers and a channel's preview, which play inside the page.
+     (A film that starts silent, held for its seek previews, is one too: it was left out, and never got its HDR) */
+  extern int player_film(void);
+  if (!player_film()) return 0;
+  if (!g_parent_hwnd || g_pg_failed) return 0;
   int rm = cfg_render_mode();
   if (rm == HDRPIPE_RENDER_GPU_NEXT) return 1;
   if (rm == HDRPIPE_RENDER_LIBMPV) return 0;
@@ -255,11 +272,6 @@ static int want_gpu_next_now(void) {
 }
 
 /* ---- Child HWND for vo=gpu-next ---- */
-static void ov_release(void);
-static void ov_ensure(void);
-static void ov_on_resize(uint32_t w, uint32_t h);
-static Uint32 g_ov_hud_until;
-
 static LRESULT CALLBACK mpv_child_wndproc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
   switch (msg) {
     case WM_KEYDOWN:
@@ -272,10 +284,8 @@ static LRESULT CALLBACK mpv_child_wndproc(HWND hwnd, UINT msg, WPARAM wParam, LP
         return 0;
       }
       break;
-    case WM_LBUTTONDOWN:
-    case WM_RBUTTONDOWN:
-      if (g_parent_hwnd) SetFocus(g_parent_hwnd);
-      break;
+    case WM_NCHITTEST:
+      return HTTRANSPARENT; /* the mouse is the app's window's, as if this one were not there */
     case WM_ERASEBKGND:
       return 1;
     default:
@@ -307,7 +317,7 @@ static HWND ensure_child_hwnd(void) {
   if (ch_ < 16) ch_ = 720;
   g_child_hwnd = CreateWindowExW(
       0, cls, L"",
-      WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
+      WS_CHILD | WS_DISABLED | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
       0, 0, cw_, ch_,
       g_parent_hwnd, NULL, GetModuleHandleW(NULL), NULL);
   if (g_child_hwnd) {
@@ -338,20 +348,9 @@ void video_win_sync_bounds(void) {
   int h = rc.bottom - rc.top;
   if (w > 0 && h > 0) {
     SetWindowPos(g_child_hwnd, HWND_TOP, 0, 0, w, h,
-                 SWP_NOACTIVATE | (g_active && g_vo_gpu_next ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
-    ov_on_resize((uint32_t)w, (uint32_t)h);
+                 SWP_NOACTIVATE); /* (the page's surface over it follows by itself) */
   }
   refresh_display_info(0);
-}
-
-static void show_child_hwnd(int vis) {
-  if (!g_child_hwnd || !IsWindow(g_child_hwnd)) return;
-  if (vis) {
-    video_win_sync_bounds();
-    ShowWindow(g_child_hwnd, SW_SHOWNA);
-  } else {
-    ShowWindow(g_child_hwnd, SW_HIDE);
-  }
 }
 
 /* ---- Subtitle styling ---- */
@@ -640,8 +639,9 @@ static void evaluate_pipeline(int force_apply) {
   g_in.file_loaded_ms_ago = g_loaded_at_ms ? (int32_t)(now - g_loaded_at_ms) : 0;
   g_in.hw_copy_mode = strstr(g_in.hwdec_current, "-copy") != NULL ? 1 : 0;
   g_in.user_dv_mode = cfg_dv_mode();
-  g_in.user_render_mode = cfg_render_mode();
-  g_in.user_gpu_api = cfg_gpu_api();
+  /* (after a fallback: what runs, not what was asked for, or the plan would ask for it again) */
+  g_in.user_render_mode = !g_vo_fallback_stage ? cfg_render_mode() : g_vo_gpu_next ? HDRPIPE_RENDER_GPU_NEXT : HDRPIPE_RENDER_LIBMPV;
+  g_in.user_gpu_api = g_vo_fallback_stage ? g_vo_gpu_api_active : cfg_gpu_api();
   g_in.user_hwdec_pref = cfg_hwdec_pref();
   g_in.dv7_el_mitigation = cfg_dv7_mitigation() ? 1 : 0;
   g_in.cpu_threads = SDL_GetCPUCount();
@@ -649,7 +649,14 @@ static void evaluate_pipeline(int force_apply) {
   if (hp && hp->evaluate && g_hp_ctx) {
     hdrpipe_plan p;
     memset(&p, 0, sizeof p);
-    if (hp->evaluate(g_hp_ctx, &g_disp, &g_in, &p) == 0) {
+    hdrpipe_input in = g_in;
+    int dv84 = is_dv84();
+    if (dv84 && g_vo_gpu_next) copy_str(in.gamma, sizeof in.gamma, "hlg"); /* (libmpv's renderer plays its base layer, as it does 8.1's: only the name of it below) */
+    if (hp->evaluate(g_hp_ctx, &g_disp, &in, &p) == 0) {
+      if (dv84 && p.vf_strip_dv) {
+        char *s3[] = { p.badge, p.short_hdr, p.detail };
+        for (int i = 0; i < 3; i++) { char *h = strstr(s3[i], "HDR10"); if (h) { memcpy(h, "HLG", 3); memmove(h + 3, h + 5, strlen(h + 5) + 1); } }
+      }
       int badgeChanged = strcmp(g_last_badge, p.badge) != 0;
       g_plan = p;
       g_plan_valid = 1;
@@ -701,7 +708,6 @@ static void ensure_render_ctx(void) {
 }
 
 static void destroy_mpv(void) {
-  ov_release();
   if (g_mpv_gl) {
     mpv_render_context_free(g_mpv_gl);
     g_mpv_gl = NULL;
@@ -711,8 +717,6 @@ static void destroy_mpv(void) {
     g_mpv = NULL;
   }
   g_last_vf_dv[0] = 0;
-  ov_release();
-  show_child_hwnd(0);
 }
 
 static int init_mpv_backend_ex(int use_gpu_next, int force_gpu_api) {
@@ -744,6 +748,7 @@ static int init_mpv_backend_ex(int use_gpu_next, int force_gpu_api) {
       int64_t wid = (int64_t)(intptr_t)ch;
       const char *api = (want_api == HDRPIPE_GPU_VULKAN) ? "vulkan" : "d3d11";
       const char *ctx = (want_api == HDRPIPE_GPU_VULKAN) ? "winvk" : "d3d11";
+      if (getenv("SB_VO_BREAK") && strstr(getenv("SB_VO_BREAK"), api)) ctx = want_api == HDRPIPE_GPU_VULKAN ? "d3d11" : "winvk"; /* (development: SB_VO_BREAK=d3d11,vulkan: those fail, to try what comes after) */
       mpv_set_option_string(g_mpv, "vo", "gpu-next");
       mpv_set_option(g_mpv, "wid", MPV_FORMAT_INT64, &wid);
       mpv_set_option_string(g_mpv, "gpu-api", api);
@@ -879,131 +884,117 @@ int video_win_using_gpu_next(void) {
   return g_vo_gpu_next;
 }
 
-/* ---- Blood D3D11/DXGI/DirectComposition HDR overlay (libd3d11_overlay.dll) ---- */
-typedef struct {
-  int32_t (*thread_enter)(void);
-  uint32_t (*version)(void);
-  uint64_t (*create)(uint64_t hwnd, uint32_t w, uint32_t h);
-  void (*destroy)(uint64_t id);
-  int32_t (*is_hdr)(uint64_t id);
-  int32_t (*resize)(uint64_t id, uint32_t w, uint32_t h);
-  void (*set_sdr_white)(uint64_t id, float nits);
-  void (*begin)(uint64_t id, uint32_t clear_argb);
-  int32_t (*end)(uint64_t id);
-  void (*rect)(uint64_t id, float x, float y, float w, float h, uint32_t color);
-  void (*rrect)(uint64_t id, float x, float y, float w, float h, float r, uint32_t color);
-  void (*rrect_h)(uint64_t id, float x, float y, float w, float h, float r, uint32_t left, uint32_t right);
-  void (*ring)(uint64_t id, float x, float y, float w, float h, float r, float thick, uint32_t color);
-  void (*shadow)(uint64_t id, float x, float y, float w, float h, float r, float blur, uint32_t color);
-  void (*glare)(uint64_t id, float x, float y, float w, float h, float r, float pos, uint32_t color);
-  void (*circle)(uint64_t id, float cx, float cy, float r, uint32_t color);
-  void (*image)(uint64_t id, uint32_t tex_id, float x, float y, float w, float h, float r, uint32_t tint, float u0, float v0, float u1, float v1);
-  uint32_t (*tex_create)(uint64_t id, const uint8_t *px, uint32_t w, uint32_t h, uint32_t channels);
-  void (*tex_free)(uint64_t id, uint32_t tex_id);
-} OvApi;
-
-typedef struct {
-  char name[24];
-  uint32_t tex_id;
-  int w, h;
-} OvBadgeTex;
-static OvBadgeTex g_ov_btex[24];
-static int g_ov_nbtex;
-
-static OvApi g_ov;
-static int g_ov_tried;
-static int g_ov_ok;
-static uint64_t g_ov_id;
-
-static int ov_load(void) {
-  if (g_ov_tried) return g_ov_ok;
-  g_ov_tried = 1;
-  const char *names[] = { "libd3d11_overlay.dll", "build\\win\\libd3d11_overlay.dll", "d3d11_overlay.dll" };
-  void *h = NULL;
-  for (int i = 0; i < 3 && !h; i++) h = dlopen(names[i], RTLD_NOW);
-  if (!h) {
-    fprintf(stderr, "[d3d11_ov] libd3d11_overlay.dll not loaded (%s)\n", dlerror());
-    return 0;
+/* the film that plays, opened again with another renderer: from where it was, with the tracks, speed and volume it had */
+static int reload_with(int gpu_next, int api) {
+  double at = g_dur > 0 ? g_pos : 0;
+  if (!init_mpv_backend_ex(gpu_next, api)) return 0;
+  g_active = 1; g_loading = 1; g_has_media = 0; g_playing = 0; g_buffering = 0; g_settling = 0; g_has_frame = 0;
+  g_ended = 0; g_error = 0; g_err[0] = 0;
+  g_track_dv_profile = 0; g_vparam_dv_profile = 0;
+  memset(&g_in, 0, sizeof g_in);
+  if (g_hp && g_hp->reset && g_hp_ctx) g_hp->reset(g_hp_ctx);
+  g_plan_valid = 0;
+  g_loaded_at_ms = 0;
+  if (g_vo_gpu_next) video_win_sync_bounds();
+  double v = vol;
+  mpv_set_property_async(g_mpv, 0, "volume", MPV_FORMAT_DOUBLE, &v);
+  mpv_set_property_async(g_mpv, 0, "speed", MPV_FORMAT_DOUBLE, &g_rate);
+  int64_t t = g_want_aid;
+  if (t > 0) mpv_set_property(g_mpv, "aid", MPV_FORMAT_INT64, &t);
+  t = g_want_sid;
+  if (t > 0) mpv_set_property(g_mpv, "sid", MPV_FORMAT_INT64, &t);
+  else if (t < 0) mpv_set_property_string(g_mpv, "sid", "no");
+  if (at > 1) {
+    char b[32];
+    snprintf(b, sizeof b, "%.3f", at);
+    mpv_set_property_string(g_mpv, "start", b);
   }
-  g_ov.thread_enter = (int32_t (*)(void))dlsym(h, "blood_thread_enter");
-  g_ov.version = (uint32_t (*)(void))dlsym(h, "d3d11_ov_version");
-  g_ov.create = (uint64_t (*)(uint64_t, uint32_t, uint32_t))dlsym(h, "d3d11_ov_create");
-  g_ov.destroy = (void (*)(uint64_t))dlsym(h, "d3d11_ov_destroy");
-  g_ov.is_hdr = (int32_t (*)(uint64_t))dlsym(h, "d3d11_ov_is_hdr");
-  g_ov.resize = (int32_t (*)(uint64_t, uint32_t, uint32_t))dlsym(h, "d3d11_ov_resize");
-  g_ov.set_sdr_white = (void (*)(uint64_t, float))dlsym(h, "d3d11_ov_set_sdr_white");
-  g_ov.begin = (void (*)(uint64_t, uint32_t))dlsym(h, "d3d11_ov_begin");
-  g_ov.end = (int32_t (*)(uint64_t))dlsym(h, "d3d11_ov_end");
-  g_ov.rect = (void (*)(uint64_t, float, float, float, float, uint32_t))dlsym(h, "d3d11_ov_rect");
-  g_ov.rrect = (void (*)(uint64_t, float, float, float, float, float, uint32_t))dlsym(h, "d3d11_ov_rrect");
-  g_ov.rrect_h = (void (*)(uint64_t, float, float, float, float, float, uint32_t, uint32_t))dlsym(h, "d3d11_ov_rrect_h");
-  g_ov.ring = (void (*)(uint64_t, float, float, float, float, float, float, uint32_t))dlsym(h, "d3d11_ov_ring");
-  g_ov.shadow = (void (*)(uint64_t, float, float, float, float, float, float, uint32_t))dlsym(h, "d3d11_ov_shadow");
-  g_ov.glare = (void (*)(uint64_t, float, float, float, float, float, float, uint32_t))dlsym(h, "d3d11_ov_glare");
-  g_ov.circle = (void (*)(uint64_t, float, float, float, uint32_t))dlsym(h, "d3d11_ov_circle");
-  g_ov.image = (void (*)(uint64_t, uint32_t, float, float, float, float, float, uint32_t, float, float, float, float))dlsym(h, "d3d11_ov_image");
-  g_ov.tex_create = (uint32_t (*)(uint64_t, const uint8_t *, uint32_t, uint32_t, uint32_t))dlsym(h, "d3d11_ov_tex_create");
-  g_ov.tex_free = (void (*)(uint64_t, uint32_t))dlsym(h, "d3d11_ov_tex_free");
-  if (!g_ov.version || !g_ov.create || !g_ov.begin || !g_ov.end || !g_ov.destroy) {
-    fprintf(stderr, "[d3d11_ov] missing required exports\n");
-    return 0;
-  }
-  if (g_ov.thread_enter) g_ov.thread_enter();
-  g_ov_ok = 1;
-  fprintf(stderr, "[d3d11_ov] loaded Blood D3D11/DXGI overlay v%u\n", (unsigned)g_ov.version());
+  int flag = g_paused;
+  mpv_set_property(g_mpv, "pause", MPV_FORMAT_FLAG, &flag);
+  const char *cmd[] = { "loadfile", g_last_url, "replace", NULL };
+  mpv_command_async(g_mpv, 0, cmd);
   return 1;
 }
 
-static void ov_ensure(void) {
-  if (!g_child_hwnd || !IsWindow(g_child_hwnd) || !ov_load()) return;
-  RECT rc;
-  GetClientRect(g_child_hwnd, &rc);
-  uint32_t w = (uint32_t)(rc.right - rc.left > 16 ? rc.right - rc.left : 1280);
-  uint32_t h = (uint32_t)(rc.bottom - rc.top > 16 ? rc.bottom - rc.top : 720);
-  if (!g_ov_id) {
-    g_ov_id = g_ov.create((uint64_t)(uintptr_t)g_child_hwnd, w, h);
-    if (g_ov_id) {
-      if (g_ov.set_sdr_white) g_ov.set_sdr_white(g_ov_id, (float)(g_disp.sdr_white_nits > 0 ? g_disp.sdr_white_nits : 160));
-      fprintf(stderr, "[d3d11_ov] attached DirectComposition overlay (%ux%u, scrgb_hdr=%d, sdr_white=%d nits)\n",
-              w, h, g_ov.is_hdr ? (int)g_ov.is_hdr(g_ov_id) : 0, g_disp.sdr_white_nits);
+/* gpu-next did not start: D3D11, then Vulkan, then the renderer inside the page (never a black screen) */
+static int vo_try_fallback(const char *why, int err) {
+  if (!g_vo_gpu_next || !g_last_url[0] || g_vo_fallback_stage >= 2) return 0;
+  int vk = g_vo_fallback_stage == 0 && g_vo_gpu_api_active == HDRPIPE_GPU_D3D11;
+  g_vo_fallback_stage = vk ? 1 : 2; g_vo_gpu_api_bad = cfg_gpu_api();
+  fprintf(stderr, "[video] gpu-next/%s failed (%s, %d): trying %s\n", g_vo_gpu_api_active == HDRPIPE_GPU_VULKAN ? "vulkan" : "d3d11",
+          why, err, vk ? "gpu-next/vulkan" : "libmpv");
+  return reload_with(vk, vk ? HDRPIPE_GPU_VULKAN : -1);
+}
+
+/* ---- The page over the picture (vo=gpu-next) ----
+   gpu-next shows the film in a window of its own, above the app's: the page drawn in the app's window is behind it. So while
+   that window is up the page is drawn to another surface of the same GL context, a DirectComposition one over the film's
+   window (EGL_ANGLE_direct_composition: see-through where the page is, as the TV's page is over its video plane). Every
+   control, menu, message, subtitle and badge comes with it, drawn by the same code; Windows gives it the SDR brightness
+   when HDR is on. The surface changes only between two frames; the film's window comes and goes with a frame ready
+   under or over it, so no black in between */
+#ifndef EGL_DIRECT_COMPOSITION_ANGLE
+#define EGL_DIRECT_COMPOSITION_ANGLE 0x33A5
+#endif
+static EGLDisplay g_pg_dpy;
+static EGLSurface g_pg_surf, g_pg_main; /* over the film; the app's own window */
+static int g_pg_on;
+
+static int pg_attach(void) {
+  if (getenv("SB_PAGE_FAIL")) return 0; /* (development) */
+  g_pg_dpy = eglGetCurrentDisplay();
+  g_pg_main = eglGetCurrentSurface(EGL_DRAW);
+  EGLContext ctx = eglGetCurrentContext();
+  const char *ext = g_pg_dpy ? eglQueryString(g_pg_dpy, EGL_EXTENSIONS) : NULL;
+  if (!ctx || !ext || !strstr(ext, "EGL_ANGLE_direct_composition")) {
+    fprintf(stderr, "[page] no DirectComposition surface here\n");
+    return 0;
+  }
+  LoadLibraryW(L"dcomp.dll"); /* (ANGLE only looks for it among the loaded ones) */
+  EGLint id = 0, n = 0;
+  EGLConfig cfg = NULL;
+  eglQueryContext(g_pg_dpy, ctx, EGL_CONFIG_ID, &id);
+  const EGLint want[] = { EGL_CONFIG_ID, id, EGL_NONE }, attr[] = { EGL_DIRECT_COMPOSITION_ANGLE, EGL_TRUE, EGL_NONE };
+  if (!eglChooseConfig(g_pg_dpy, want, &cfg, 1, &n) || n < 1) {
+    fprintf(stderr, "[page] the context's config was not found (0x%x)\n", (unsigned)eglGetError());
+    return 0;
+  }
+  EGLint alpha = 0;
+  eglGetConfigAttrib(g_pg_dpy, cfg, EGL_ALPHA_SIZE, &alpha);
+  if (!alpha) { /* (it would cover the film) */
+    fprintf(stderr, "[page] the context has no transparency\n");
+    return 0;
+  }
+  g_pg_surf = eglCreateWindowSurface(g_pg_dpy, cfg, (EGLNativeWindowType)g_child_hwnd, attr);
+  if (g_pg_surf == EGL_NO_SURFACE || !eglMakeCurrent(g_pg_dpy, g_pg_surf, g_pg_surf, ctx)) {
+    fprintf(stderr, "[page] no surface over the film (0x%x)\n", (unsigned)eglGetError());
+    if (g_pg_surf != EGL_NO_SURFACE) eglDestroySurface(g_pg_dpy, g_pg_surf);
+    g_pg_surf = EGL_NO_SURFACE;
+    eglMakeCurrent(g_pg_dpy, g_pg_main, g_pg_main, ctx);
+    return 0;
+  }
+  eglSwapInterval(g_pg_dpy, SDL_GL_GetSwapInterval() ? 1 : 0);
+  EGLint w = 0, h = 0;
+  eglQuerySurface(g_pg_dpy, g_pg_surf, EGL_WIDTH, &w);
+  eglQuerySurface(g_pg_dpy, g_pg_surf, EGL_HEIGHT, &h);
+  fprintf(stderr, "[page] drawn over the film's window, %dx%d\n", (int)w, (int)h);
+  return 1;
+}
+
+/* before a frame is drawn: where it goes */
+void video_win_page_begin(void) {
+  int want = g_active && g_vo_gpu_next && g_child_hwnd && IsWindow(g_child_hwnd);
+  if (want && !g_pg_on) {
+    g_pg_on = pg_attach();
+    if (!g_pg_on) { /* a film without its controls is no use: the other renderer, from now on */
+      g_pg_failed = 1;
+      g_vo_fallback_stage = 1;
+      vo_try_fallback("no page over the film", 0);
     }
-  } else if (g_ov.resize) {
-    g_ov.resize(g_ov_id, w, h);
-    if (g_ov.set_sdr_white) g_ov.set_sdr_white(g_ov_id, (float)(g_disp.sdr_white_nits > 0 ? g_disp.sdr_white_nits : 160));
+  } else if (!want && g_pg_on) {
+    g_pg_on = 0;
+    eglMakeCurrent(g_pg_dpy, g_pg_main, g_pg_main, eglGetCurrentContext());
   }
-}
-
-static void ov_release(void) {
-  g_ov_nbtex = 0;
-  memset(g_ov_btex, 0, sizeof g_ov_btex);
-  if (g_ov_id && g_ov.destroy) {
-    g_ov.destroy(g_ov_id);
-    g_ov_id = 0;
-  }
-}
-
-static const OvBadgeTex *ov_get_badge(const char *name) {
-  if (!g_ov_id || !g_ov.tex_create || !name || !*name) return NULL;
-  for (int i = 0; i < g_ov_nbtex; i++) {
-    if (!strcmp(g_ov_btex[i].name, name)) return g_ov_btex[i].tex_id ? &g_ov_btex[i] : NULL;
-  }
-  if (g_ov_nbtex >= 24) return NULL;
-  OvBadgeTex *bt = &g_ov_btex[g_ov_nbtex++];
-  memset(bt, 0, sizeof *bt);
-  snprintf(bt->name, sizeof bt->name, "%s", name);
-  int w = 0, h = 0;
-  unsigned char *px = format_hud_load_png(name, &w, &h);
-  if (px) {
-    bt->tex_id = g_ov.tex_create(g_ov_id, px, (uint32_t)w, (uint32_t)h, 4);
-    bt->w = w;
-    bt->h = h;
-    format_hud_free_png(px);
-  }
-  return bt->tex_id ? bt : NULL;
-}
-
-static void ov_on_resize(uint32_t w, uint32_t h) {
-  if (g_ov_id && g_ov.resize) g_ov.resize(g_ov_id, w, h);
 }
 
 /* the surface drawn to is not yet the window's size (it follows at the next swap): that frame is drawn twice */
@@ -1013,84 +1004,29 @@ int video_win_page_stale(int w, int h) {
   eglQuerySurface(d, s, EGL_WIDTH, &sw); eglQuerySurface(d, s, EGL_HEIGHT, &sh); return sw != w || sh != h;
 }
 
-void video_win_overlay_tick(int active_player) {
-  if (!g_vo_gpu_next || !g_active || !active_player) return;
-  ov_ensure();
-  if (!g_ov_id) return;
-  Uint32 now = SDL_GetTicks();
-  int en_hud = strcmp(store_get("showFormatHudOnStart", "true"), "false") != 0;
-  int sdr_hud = !strcmp(store_get("showFormatHudSdr", "false"), "true");
-  format_hud_tick(now, en_hud, sdr_hud);
-  float ha = 0.0f, hsx = 0.0f;
-  MediaBadgeState hst;
-  int show_badge = format_hud_anim_state(now, &ha, &hsx, &hst);
-  int show_hud = g_paused || g_buffering || g_settling || (now < g_ov_hud_until);
-
-  g_ov.begin(g_ov_id, 0x00000000u);
-  if (show_badge && ha > 0.01f && g_ov.image) {
-    const OvBadgeTex *tr = (hst.video != VB_NONE && hst.res_png[0]) ? ov_get_badge(hst.res_png) : NULL;
-    const OvBadgeTex *tv = (hst.video != VB_NONE && hst.video_png[0]) ? ov_get_badge(hst.video_png) : NULL;
-    const OvBadgeTex *ta = (hst.audio != AB_NONE && hst.audio_png[0]) ? ov_get_badge(hst.audio_png) : NULL;
-    const OvBadgeTex *tc = (hst.audio != AB_NONE && hst.ch_png[0]) ? ov_get_badge(hst.ch_png) : NULL;
-    const float PAD = 20.0f, GAP = 14.0f, DG = 16.0f, IH = 26.0f, RH = 28.0f, CH = 24.0f;
-    float rw = tr && tr->h > 0 ? RH * (float)tr->w / (float)tr->h : 0.0f;
-    float vw = tv && tv->h > 0 ? IH * (float)tv->w / (float)tv->h : 0.0f;
-    float aw = ta && ta->h > 0 ? IH * (float)ta->w / (float)ta->h : 0.0f;
-    float cw_ = tc && tc->h > 0 ? CH * (float)tc->w / (float)tc->h : 0.0f;
-    float vb = (rw > 0 ? rw + GAP : 0) + vw;
-    float ab = aw + (cw_ > 0 ? GAP + cw_ : 0);
-    float card_w = PAD * 2.0f + vb + ab + (vb > 0 && ab > 0 ? DG * 2.0f + 1.0f : 0.0f);
-    if (card_w > PAD * 2.0f) {
-      float card_h = 52.0f;
-      float cx = 1920.0f - 24.0f - card_w + hsx;
-      float cy = 44.0f;
-      uint32_t bgA = ((uint32_t)(212.0f * ha) << 24) | 0x111111u;
-      uint32_t bdA = ((uint32_t)(68.0f * ha) << 24) | 0xFFCC55u;
-      uint32_t tin = ((uint32_t)(255.0f * ha) << 24) | 0xFFFFFFu;
-      g_ov.rrect(g_ov_id, cx, cy, card_w, card_h, 8.0f, bgA);
-      g_ov.ring(g_ov_id, cx, cy, card_w, card_h, 8.0f, 1.0f, bdA);
-      float px_ = cx + PAD;
-      if (tr) { g_ov.image(g_ov_id, tr->tex_id, px_, cy + (card_h - RH) * 0.5f, rw, RH, 0, tin, 0, 0, 1, 1); px_ += rw + GAP; }
-      if (tv) { g_ov.image(g_ov_id, tv->tex_id, px_, cy + (card_h - IH) * 0.5f, vw, IH, 0, tin, 0, 0, 1, 1); px_ += vw; }
-      if (vb > 0 && ab > 0) { px_ += DG; g_ov.rect(g_ov_id, px_, cy + 12.0f, 1.0f, card_h - 24.0f, bdA); px_ += 1.0f + DG; }
-      if (ta) { g_ov.image(g_ov_id, ta->tex_id, px_, cy + (card_h - IH) * 0.5f, aw, IH, 0, tin, 0, 0, 1, 1); px_ += aw; }
-      if (tc) { px_ += GAP; g_ov.image(g_ov_id, tc->tex_id, px_, cy + (card_h - CH) * 0.5f, cw_, CH, 0, tin, 0, 0, 1, 1); }
+/* the frame is drawn: shown, and the film's window with it, or taken away */
+void video_win_page_swap(SDL_Window *w) {
+  if (g_pg_on) {
+    if (!eglSwapBuffers(g_pg_dpy, g_pg_surf)) {
+      static int said;
+      if (!said++) fprintf(stderr, "[page] swap failed (0x%x)\n", (unsigned)eglGetError());
     }
+  } else {
+    SDL_GL_SwapWindow(w);
   }
-  if (show_hud) {
-    if (g_ov.shadow) g_ov.shadow(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 12.0f, 0x66000000u);
-    if (g_ov.rrect) g_ov.rrect(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 0x99101218u);
-    if (g_ov.ring) g_ov.ring(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 1.5f, 0x4DFFFFFFu);
-    if (g_ov.glare) g_ov.glare(g_ov_id, 36.0f, 34.0f, 210.0f, 44.0f, 22.0f, 0.35f, 0x28FFFFFFu);
-    uint32_t dotCol = (g_plan_valid && g_plan.format >= 4) ? 0xFFFFB020u : (g_plan_valid && g_plan.format >= 1) ? 0xFF38BDF8u : 0xFF94A3B8u;
-    g_ov.circle(g_ov_id, 60.0f, 56.0f, 6.0f, dotCol);
-
-    if (g_dur > 0.5) {
-      float bx = 80.0f, by = 1020.0f, bw = 1760.0f, bh = 8.0f;
-      float frac = (float)(g_pos / g_dur);
-      if (frac < 0.0f) frac = 0.0f;
-      if (frac > 1.0f) frac = 1.0f;
-      float bufFrac = (float)((g_pos + g_cache) / g_dur);
-      if (bufFrac < frac) bufFrac = frac;
-      if (bufFrac > 1.0f) bufFrac = 1.0f;
-      g_ov.rrect(g_ov_id, bx, by, bw, bh, 4.0f, 0x55FFFFFFu);
-      if (bufFrac > 0.002f) g_ov.rrect(g_ov_id, bx, by, bw * bufFrac, bh, 4.0f, 0x66FFFFFFu);
-      if (frac > 0.002f && g_ov.rrect_h) g_ov.rrect_h(g_ov_id, bx, by, bw * frac, bh, 4.0f, 0xFF8B5CF6u, 0xFF38BDF8u);
-      g_ov.circle(g_ov_id, bx + bw * frac, by + bh * 0.5f, 9.0f, 0xFFFFFFFFu);
-    }
+  if (g_child_shown != g_pg_on) {
+    g_child_shown = g_pg_on;
+    if (g_child_hwnd && IsWindow(g_child_hwnd)) ShowWindow(g_child_hwnd, g_pg_on ? SW_SHOWNA : SW_HIDE);
   }
-  g_ov.end(g_ov_id);
+  if (!g_pg_on && g_pg_surf) {
+    eglDestroySurface(g_pg_dpy, g_pg_surf);
+    g_pg_surf = EGL_NO_SURFACE;
+  }
 }
 
-int video_win_overlay_is_hdr(void) {
-  return (g_ov_id && g_ov.is_hdr) ? (int)g_ov.is_hdr(g_ov_id) : 0;
-}
-
-/* ---- core/video.h interface ---- */
 int video_init(const char *appId) {
   (void)appId;
   hp_load();
-  ov_load();
   refresh_display_info(1);
   return init_mpv_backend(0); /* Start in lightweight vo=libmpv; upgrade to gpu-next on HDR load */
 }
@@ -1108,11 +1044,13 @@ void video_load(const char *url) {
   g_vo_fallback_stage = 0;
   g_vo_init_failed = 0;
   g_vo_dv5_upgraded = 0;
+  g_dv_compat = 0;
+  g_want_aid = g_want_sid = 0;
   g_track_dv_profile = 0;
   g_vparam_dv_profile = 0;
   refresh_display_info(1);
   int need_gn = want_gpu_next_now();
-  if (!g_mpv || g_vo_gpu_next != need_gn) {
+  if (!g_mpv || g_vo_gpu_next != need_gn || (need_gn && g_vo_gpu_api_active != cfg_gpu_api() && g_vo_gpu_api_bad != cfg_gpu_api())) { /* (the API too: chosen in Settings, it waited for a trailer or a restart) */
     if (!init_mpv_backend(need_gn) && !init_mpv_backend(0)) return;
   } else if (!g_vo_gpu_next) {
     ensure_render_ctx();
@@ -1124,8 +1062,7 @@ void video_load(const char *url) {
   g_hud_dirty = 0;
   format_hud_reset();
   g_dv_error_seen = 0;
-  g_loaded_at_ms = 0;
-  g_last_vf_dv[0] = 0;
+  g_loaded_at_ms = 0; /* (g_last_vf_dv stays: the filter does too, in the same mpv, and has to be taken out) */
   g_last_badge[0] = 0;
   g_last_detail[0] = 0;
   g_plan_valid = 0;
@@ -1157,14 +1094,8 @@ void video_load(const char *url) {
   crop_on = 0;
   mpv_set_property_string(g_mpv, "video-crop", "");
 
-  if (g_vo_gpu_next) {
-    show_child_hwnd(1);
-    g_ov_hud_until = SDL_GetTicks() + 4000u;
-    ov_ensure();
-  } else {
-    show_child_hwnd(0);
-    ov_release();
-  }
+  if (g_vo_gpu_next) video_win_sync_bounds();
+  mpv_set_property_string(g_mpv, "start", "none"); /* (a reload leaves its own there) */
 
   if (g_start_silent) {
     double z = 0.0;
@@ -1189,8 +1120,6 @@ void video_unload(void) {
     const char *cmd[] = { "stop", NULL };
     mpv_command_async(g_mpv, 0, cmd);
   }
-  ov_release();
-  show_child_hwnd(0);
   format_hud_reset();
   g_active = 0;
   g_loading = 0;
@@ -1225,6 +1154,7 @@ void video_set_rate(float rate) {
   double r = (double)rate;
   if (r < 0.25) r = 0.25;
   if (r > 4.0) r = 4.0;
+  g_rate = r;
   mpv_set_property_async(g_mpv, 0, "speed", MPV_FORMAT_DOUBLE, &r);
 }
 
@@ -1304,6 +1234,7 @@ void video_select_audio(int idx) {
   if (!g_mpv || idx < 0 || idx >= g_n_audio) return;
   g_audio_cur = idx;
   int64_t tid = g_audio_ids[idx];
+  g_want_aid = (int)tid;
   mpv_set_property_async(g_mpv, 0, "aid", MPV_FORMAT_INT64, &tid);
   /* Mitigation for mpv demuxer-lavf DV7 EL stream-splitting audio-switch delay */
   if (g_plan_valid && g_plan.refresh_seek_on_audio) {
@@ -1324,10 +1255,12 @@ void video_select_text(int idx) {
   if (!g_mpv) return;
   if (idx < 0) {
     g_sub_cur = -1;
+    g_want_sid = -1;
     mpv_set_property_string(g_mpv, "sid", "no");
   } else if (idx < g_n_sub) {
     g_sub_cur = idx;
     int64_t tid = g_sub_ids[idx];
+    g_want_sid = (int)tid;
     mpv_set_property_async(g_mpv, 0, "sid", MPV_FORMAT_INT64, &tid);
     video_win_sub_style(g_sub_delay);
   }
@@ -1434,33 +1367,7 @@ void video_pump(void) {
         if (ef && ef->reason == MPV_END_FILE_REASON_EOF) {
           g_ended = 1;
         } else if (ef && ef->reason == MPV_END_FILE_REASON_ERROR) {
-          /* Automatic VO fallback: gpu-next/d3d11 -> gpu-next/vulkan -> libmpv (Never Black-Screens) */
-          if (g_vo_gpu_next && !g_has_media && g_last_url[0] &&
-              (g_vo_init_failed || ef->error == -16) && g_vo_fallback_stage < 2) {
-            char retry_url[2048];
-            snprintf(retry_url, sizeof retry_url, "%s", g_last_url);
-            int next_gn = 0, next_api = HDRPIPE_GPU_VULKAN;
-            if (g_vo_fallback_stage == 0 && g_vo_gpu_api_active == HDRPIPE_GPU_D3D11) {
-              g_vo_fallback_stage = 1;
-              next_gn = 1;
-              next_api = HDRPIPE_GPU_VULKAN;
-              fprintf(stderr, "[video] gpu-next/d3d11 failed (%d); retrying with gpu-next/vulkan...\n", ef->error);
-            } else {
-              g_vo_fallback_stage = 2;
-              next_gn = 0;
-              fprintf(stderr, "[video] gpu-next failed (%d); falling back to vo=libmpv...\n", ef->error);
-            }
-            if (init_mpv_backend_ex(next_gn, next_api)) {
-              g_active = 1; g_loading = 1; g_ended = 0; g_error = 0; g_err[0] = 0;
-              if (g_vo_gpu_next) { show_child_hwnd(1); g_ov_hud_until = SDL_GetTicks() + 4000u; ov_ensure(); }
-              else { ov_release(); show_child_hwnd(0); }
-              int flag = 0;
-              mpv_set_property(g_mpv, "pause", MPV_FORMAT_FLAG, &flag);
-              const char *rcmd[] = { "loadfile", retry_url, "replace", NULL };
-              mpv_command_async(g_mpv, 0, rcmd);
-              return;
-            }
-          }
+          if (!g_has_media && (g_vo_init_failed || ef->error == -16) && vo_try_fallback("end of file", ef->error)) return;
           g_error = 1;
           snprintf(g_err, sizeof g_err, "%s", mpv_error_string(ef->error));
           fprintf(stderr, "[video] end error %d: %s\n", ef->error, g_err);
@@ -1574,6 +1481,9 @@ void video_pump(void) {
     }
   }
 
+  /* a film with sound goes on playing it without a picture, and no END_FILE comes: mpv's log tells it */
+  if (g_active && g_vo_gpu_next && g_vo_init_failed && vo_try_fallback("no picture", 0)) return;
+
   /* Run fallback state machine on metadata change or every 500 ms while active */
   if (g_active && g_has_media && (dirty_eval || !g_last_eval_ms || now - g_last_eval_ms >= 500)) {
     g_last_eval_ms = now;
@@ -1581,34 +1491,30 @@ void video_pump(void) {
     evaluate_pipeline(0);
     /* Auto-upgrade DV Profile 5 (or unknown DV without EL) to vo=gpu-next even with Windows HDR off,
        since vo=libmpv (ANGLE GLES) cannot reliably reshape IPTPQc2 without libplacebo/gpu-next. */
-    if (!g_vo_gpu_next && !g_start_silent && g_parent_hwnd && !g_vo_dv5_upgraded &&
+    extern int player_film(void);
+    if (!g_vo_gpu_next && player_film() && g_parent_hwnd && !g_pg_failed && !g_vo_dv5_upgraded &&
         g_vo_fallback_stage == 0 && cfg_render_mode() == HDRPIPE_RENDER_AUTO && g_last_url[0] &&
         (g_in.dv_profile == 5 ||
          (g_in.dv_profile == 0 && !strcasecmp(g_in.colormatrix, "dolbyvision") && !g_in.has_dv_el_track))) {
-      char retry_url[2048];
-      snprintf(retry_url, sizeof retry_url, "%s", g_last_url);
       g_vo_dv5_upgraded = 1;
       fprintf(stderr, "[video] DV Profile %s detected on SDR display; upgrading auto renderer to vo=gpu-next...\n",
               g_in.dv_profile == 5 ? "5" : "(unknown)");
-      if (init_mpv_backend_ex(1, -1)) {
-        g_active = 1; g_loading = 1; g_has_media = 0; g_ended = 0; g_error = 0; g_err[0] = 0;
-        g_track_dv_profile = 0; g_vparam_dv_profile = 0;
-        memset(&g_in, 0, sizeof g_in);
-        show_child_hwnd(1);
-        g_ov_hud_until = SDL_GetTicks() + 4000u;
-        ov_ensure();
-        int flag = 0;
-        mpv_set_property(g_mpv, "pause", MPV_FORMAT_FLAG, &flag);
-        const char *rcmd[] = { "loadfile", retry_url, "replace", NULL };
-        mpv_command_async(g_mpv, 0, rcmd);
-        return;
-      }
+      if (reload_with(1, -1)) return;
     }
   }
   if (g_active && g_has_media && g_hud_dirty) {
     g_hud_dirty = 0;
     hud_push_snapshot(now);
   }
+}
+
+/* the file's header, read by the player for the subtitles: what its Dolby Vision lies over */
+void video_win_dv_compat(int id) {
+  if (id <= 0 || id == g_dv_compat) return;
+  g_dv_compat = id;
+  g_last_eval_ms = 0;
+  g_hud_dirty = 1;
+  fprintf(stderr, "[video] Dolby Vision over base layer %d (%s)\n", id, id == 1 ? "HDR10" : id == 2 ? "SDR" : id == 4 ? "HLG" : "?");
 }
 
 /* ---- OpenGL ES FBO rendering (vo=libmpv only) ---- */
@@ -1715,8 +1621,9 @@ void video_win_underlay(void) {
   gfx_image(g_mpv_tex, wx, wy, ww, wh, 0, 0xffffffffu, u0, v0, u1, v1);
 }
 
-void video_win_hole(float x, float y, float w, float h, float r, float a) {
-  if (!g_active || g_vo_gpu_next || !g_has_frame || !g_mpv_tex || ww <= 0 || wh <= 0) return;
+int video_win_hole(float x, float y, float w, float h, float r, float a) {
+  if (g_pg_on) return 0; /* (the film is under the page's surface: gfx_hole clears it there) */
+  if (!g_active || g_vo_gpu_next || !g_has_frame || !g_mpv_tex || ww <= 0 || wh <= 0) return 1;
   float u0, v0, u1, v1;
   frame_uv(&u0, &v0, &u1, &v1);
   float fu = (x - wx) / ww, fv = (y - wy) / wh;
@@ -1725,6 +1632,7 @@ void video_win_hole(float x, float y, float w, float h, float r, float a) {
             ((unsigned)(255 * (a > 1 ? 1 : a)) << 24) | 0xffffffu,
             u0 + (u1 - u0) * fu, v0 + (v1 - v0) * fv,
             u0 + (u1 - u0) * gu, v0 + (v1 - v0) * gv);
+  return 1;
 }
 
 int video_win_real(void) {
