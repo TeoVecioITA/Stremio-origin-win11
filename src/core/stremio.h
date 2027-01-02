@@ -180,4 +180,6 @@ int  sb_src_bad(const char *vid, const Stream *s);
 void sb_src_bad_add(const char *vid, const Stream *s);
 int  sb_src_bad_count(void);
 void sb_src_bad_clear(void);
+int  sb_disc_cat_ok(const cJSON *cat);                   /* a catalog Discover offers (titles, and nothing needed that is not chosen for it) */
+int  sb_disc_def_at(int ai, int ci, const char *genre, CatalogDef *d); /* a catalog by its places in the addon list and in the addon (0: gone, or its addon off) */
 #endif

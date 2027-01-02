@@ -473,6 +473,7 @@ void whos_person_refresh(void) {
      what the one before had loaded kept (their titles stayed on a Kids profile) */
   static unsigned sig; static int had; unsigned s = (sb_addons_sig() ^ (unsigned)(kids_on() + 1)) * 16777619u;
   if (hide_watched_on()) { s = (s ^ 1u) * 16777619u; for (const char *p = profiles_active(); *p; p++) s = (s ^ (unsigned char)*p) * 16777619u; }
+  { extern void folders_again(void); folders_again(); } /* (Discover's folders with what this person does not want left out) */
   if (had && s == sig) { app_refresh_boards(); return; } had = 1; sig = s;
   extern void board_addons_changed(void), board_refresh_current(void); board_addons_changed(); app_person_pages(kids_on()); if (app_is_board(SCR)) board_refresh_current();
   fprintf(stderr, "[profiles] this profile's rows differ: Home and Discover made again\n"); }
