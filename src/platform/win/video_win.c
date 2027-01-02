@@ -365,6 +365,13 @@ static int parse_rgb_hex(const char *s, int *r, int *g, int *b) {
   return 1;
 }
 
+static double g_sub_up; /* where the page wants the lines' bottom now, % of the screen: the Position setting, more while the controls show */
+static double sub_pos(void) { int pct = atoi(store_get("subsPosPct", "8")); if (pct < 0) pct = 0; if (pct > 50) pct = 50; return 100 - (g_sub_up > pct ? g_sub_up : pct); }
+void video_win_sub_lift(double pct) {
+  double was = sub_pos(); g_sub_up = pct; double pos = sub_pos();
+  if (g_mpv && g_sub_cur >= 0 && pos != was) mpv_set_property_async(g_mpv, 0, "sub-pos", MPV_FORMAT_DOUBLE, &pos);
+}
+
 void video_win_sub_style(double delaySec) {
   g_sub_delay = delaySec;
   if (!g_mpv) return;
@@ -409,10 +416,7 @@ void video_win_sub_style(double delaySec) {
   double so = !strcmp(sh, "off") ? 0.0 : !strcmp(sh, "light") ? 1.0 : !strcmp(sh, "strong") ? 3.5 : 2.0;
   mpv_set_property_async(g_mpv, 0, "sub-shadow-offset", MPV_FORMAT_DOUBLE, &so);
 
-  int pct = atoi(store_get("subsPosPct", "8"));
-  if (pct < 0) pct = 0;
-  if (pct > 50) pct = 50;
-  double pos = (double)(100 - pct);
+  double pos = sub_pos();
   mpv_set_property_async(g_mpv, 0, "sub-pos", MPV_FORMAT_DOUBLE, &pos);
 
   mpv_set_property_async(g_mpv, 0, "sub-delay", MPV_FORMAT_DOUBLE, &g_sub_delay);
