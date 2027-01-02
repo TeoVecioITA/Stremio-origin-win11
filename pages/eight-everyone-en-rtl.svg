@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" fill="rgb(0,0,0)" fill-opacity="0.667"/>
+<g transform="translate(0.0 0.0)">
+<rect x="490.0" y="311.0" width="940.0" height="458.0" rx="40.0" fill="rgb(18,16,28)" fill-opacity="0.965"/>
+<rect x="490.5" y="311.5" width="939.0" height="457.0" rx="39.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.141"/>
+<text x="1380.0" y="393.1" font-size="42" font-weight="800" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="1.000">Add to a list</text>
+<text x="1380.0" y="436.3" font-size="26" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.667">Dune</text>
+<rect x="526.0" y="467.0" width="868.0" height="74.0" rx="22.0" fill="rgb(123,91,245)" fill-opacity="1.000"/>
+<path d="M1351.1 505.7l8.5 8.5l15.3 -18.7" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<text x="550.0" y="513.2" font-size="25" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.702">1</text>
+<text x="1326.0" y="515.0" font-size="29" font-weight="650" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="1.000">Everyone’s list</text>
+<rect x="1350.0" y="573.0" width="26.0" height="26.0" rx="13.0" fill="none" stroke-width="2.0" stroke="rgb(255,255,255)" stroke-opacity="0.553"/>
+<text x="628.0" y="595.2" font-size="25" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.647">0</text>
+<text x="1326.0" y="597.0" font-size="29" font-weight="650" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.922">Per dopo</text>
+<path d="M552.5 587.5l7.5 7.5l13.5 -16.5" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="0.353"/>
+<path d="M1351.1 669.7l8.5 8.5l15.3 -18.7" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="0.922"/>
+<text x="1326.0" y="679.0" font-size="29" font-weight="650" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.922">New list</text>
+</g>
+</g>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<text x="62.0" y="170.3" font-size="46" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Prime Video</text>
+<clipPath id="c2535"><rect x="0.0" y="188.0" width="1920.0" height="892.0"/></clipPath><g clip-path="url(#c2535)">
+<g opacity="1.000">
+<g transform="translate(0.0 214.0)">
+<linearGradient id="g6394" x2="0" y2="1"><stop offset="0" stop-color="rgb(33,13,75)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(43,61,3)" stop-opacity="1.000"/></linearGradient>
+<rect x="517.0" y="0.0" width="431.0" height="242.4" rx="14.0" fill="url(#g6394)"/>
+<text x="529.0" y="227.6" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 2</text>
+<linearGradient id="g6395" x2="0" y2="1"><stop offset="0" stop-color="rgb(63,68,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(43,36,17)" stop-opacity="1.000"/></linearGradient>
+<rect x="972.0" y="0.0" width="431.0" height="242.4" rx="14.0" fill="url(#g6395)"/>
+<text x="984.0" y="227.6" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 3</text>
+<linearGradient id="g6396" x2="0" y2="1"><stop offset="0" stop-color="rgb(93,124,62)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,12,31)" stop-opacity="1.000"/></linearGradient>
+<rect x="1427.0" y="0.0" width="431.0" height="242.4" rx="14.0" fill="url(#g6396)"/>
+<text x="1439.0" y="227.6" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 5</text>
+<linearGradient id="g6397" x2="0" y2="1"><stop offset="0" stop-color="rgb(93,124,62)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,12,31)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="266.4" width="431.0" height="242.4" rx="14.0" fill="url(#g6397)"/>
+<text x="74.0" y="494.1" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 6</text>
+<linearGradient id="g6398" x2="0" y2="1"><stop offset="0" stop-color="rgb(124,51,56)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,51,44)" stop-opacity="1.000"/></linearGradient>
+<rect x="517.0" y="266.4" width="431.0" height="242.4" rx="14.0" fill="url(#g6398)"/>
+<text x="529.0" y="494.1" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 7</text>
+<linearGradient id="g6399" x2="0" y2="1"><stop offset="0" stop-color="rgb(124,51,56)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,51,44)" stop-opacity="1.000"/></linearGradient>
+<rect x="972.0" y="266.4" width="431.0" height="242.4" rx="14.0" fill="url(#g6399)"/>
+<text x="984.0" y="494.1" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 8</text>
+<linearGradient id="g6400" x2="0" y2="1"><stop offset="0" stop-color="rgb(26,107,50)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,27,58)" stop-opacity="1.000"/></linearGradient>
+<rect x="1427.0" y="266.4" width="431.0" height="242.4" rx="14.0" fill="url(#g6400)"/>
+<text x="1439.0" y="494.1" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 9</text>
+<linearGradient id="g6401" x2="0" y2="1"><stop offset="0" stop-color="rgb(32,15,105)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(13,15,44)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="532.9" width="431.0" height="242.4" rx="14.0" fill="url(#g6401)"/>
+<text x="74.0" y="760.5" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 10</text>
+<linearGradient id="g6402" x2="0" y2="1"><stop offset="0" stop-color="rgb(32,15,105)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(13,15,44)" stop-opacity="1.000"/></linearGradient>
+<rect x="517.0" y="532.9" width="431.0" height="242.4" rx="14.0" fill="url(#g6402)"/>
+<text x="529.0" y="760.5" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 11</text>
+<linearGradient id="g6403" x2="0" y2="1"><stop offset="0" stop-color="rgb(62,70,99)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(13,54,57)" stop-opacity="1.000"/></linearGradient>
+<rect x="972.0" y="532.9" width="431.0" height="242.4" rx="14.0" fill="url(#g6403)"/>
+<text x="984.0" y="760.5" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 12</text>
+<linearGradient id="g6404" x2="0" y2="1"><stop offset="0" stop-color="rgb(62,70,99)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(13,54,57)" stop-opacity="1.000"/></linearGradient>
+<rect x="1427.0" y="532.9" width="431.0" height="242.4" rx="14.0" fill="url(#g6404)"/>
+<text x="1439.0" y="760.5" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 13</text>
+<linearGradient id="g6405" x2="0" y2="1"><stop offset="0" stop-color="rgb(92,126,92)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(13,30,7)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="799.3" width="431.0" height="242.4" rx="14.0" fill="url(#g6405)"/>
+<text x="74.0" y="1026.9" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 14</text>
+<linearGradient id="g6406" x2="0" y2="1"><stop offset="0" stop-color="rgb(92,126,92)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(13,30,7)" stop-opacity="1.000"/></linearGradient>
+<rect x="517.0" y="799.3" width="431.0" height="242.4" rx="14.0" fill="url(#g6406)"/>
+<text x="529.0" y="1026.9" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 15</text>
+<linearGradient id="g6407" x2="0" y2="1"><stop offset="0" stop-color="rgb(122,53,86)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(13,5,21)" stop-opacity="1.000"/></linearGradient>
+<rect x="972.0" y="799.3" width="431.0" height="242.4" rx="14.0" fill="url(#g6407)"/>
+<text x="984.0" y="1026.9" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 16</text>
+<rect x="59.5" y="-2.5" width="436.0" height="247.4" rx="16.5" fill="none" stroke-width="5.0" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<linearGradient id="g6408" x2="0" y2="1"><stop offset="0" stop-color="rgb(33,13,75)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(43,61,3)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="0.0" width="431.0" height="242.4" rx="14.0" fill="url(#g6408)"/>
+<text x="74.0" y="227.6" font-size="24" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Titolo 1</text>
+</g>
+</g>
+</g>
+</svg>

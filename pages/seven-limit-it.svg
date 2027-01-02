@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" fill="rgb(0,0,0)" fill-opacity="0.725"/>
+<g transform="translate(0.0 0.0)">
+<rect x="520.0" y="293.0" width="880.0" height="494.0" rx="40.0" fill="rgb(18,16,28)" fill-opacity="0.965"/>
+<rect x="520.5" y="293.5" width="879.0" height="493.0" rx="39.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.141"/>
+<circle cx="960.0" cy="397.0" r="53.0" fill="rgb(123,91,245)" fill-opacity="0.141"/>
+<circle cx="960.0" cy="397.0" r="48.0" fill="rgb(123,91,245)" fill-opacity="0.302"/>
+<rect x="933.0" y="370.0" width="54.0" height="54.0" rx="27.0" fill="none" stroke-width="4.0" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<circle cx="960.0" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="958.5" cy="396.8" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="957.0" cy="396.6" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="955.5" cy="396.4" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="954.1" cy="396.2" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="952.6" cy="396.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="951.1" cy="395.8" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="949.6" cy="395.6" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="948.1" cy="395.4" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="960.0" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="961.5" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="963.0" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="964.5" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="966.0" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="967.5" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="969.0" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="970.5" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="972.0" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="973.5" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="975.0" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="976.5" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<circle cx="978.0" cy="397.0" r="2.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<text x="960.0" y="515.2" font-size="44" font-weight="800" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Per oggi basta</text>
+<text x="960.0" y="562.5" font-size="30" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.784">Il tempo di oggi per film e serie (1h 30min) è finito.</text>
+<text x="960.0" y="604.5" font-size="30" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.784">Domani ce n’è altrettanto.</text>
+<rect x="689.8" y="655.0" width="299.8" height="76.0" rx="38.0" fill="rgb(214,48,63)" fill-opacity="0.502"/>
+<rect x="1007.6" y="655.0" width="222.6" height="76.0" rx="38.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<rect x="1007.6" y="655.0" width="222.6" height="76.0" rx="38.0" fill="rgb(123,91,245)" fill-opacity="1.000"/>
+<path d="M730.3 694.5l7.5 7.5l13.5 -16.5" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="0.941"/>
+<text x="860.7" y="703.4" font-size="28" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.941">Altri 30 minuti</text>
+<path d="M1048.1 694.5l7.5 7.5l13.5 -16.5" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<text x="1139.9" y="703.4" font-size="28" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Va bene</text>
+</g>
+</g>
+</svg>

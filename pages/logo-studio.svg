@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<linearGradient id="g1115" x2="0" y2="1"><stop offset="0" stop-color="rgb(193,61,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(67,2,6)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="40.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1115)"/>
+<rect x="62.5" y="40.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="80.0" y="235.4" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix</text>
+<path transform="translate(62.00 40.00) scale(1.38815)" d="M14 0H135L0 85V14A14 14 0 0 1 14 0Z" fill="rgb(255,255,255)" fill-opacity="0.275"/>
+<path transform="translate(62.00 40.00) scale(1.35111)" d="M14 0H135L0 85V14A14 14 0 0 1 14 0Z" fill="rgb(12,12,14)" fill-opacity="1.000"/>
+<path transform="translate(70.44 53.78) scale(0.05972)" d="M225 0L573 983C670 986 775 1000 775 1000L421 0L225 0ZM579 0L579 382L775 938L775 0L579 0ZM225 62L225 1000C303 991 342 987 421 983L421 618L225 62Z" fill="rgb(229,9,20)" fill-opacity="1.000"/>
+</g>
+<g opacity="1.000">
+<linearGradient id="g1116" x2="0" y2="1"><stop offset="0" stop-color="rgb(193,61,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(67,2,6)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="280.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1116)"/>
+<rect x="62.5" y="280.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="80.0" y="475.3" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix</text>
+<path transform="translate(62.00 280.00) scale(1.38815)" d="M14 0H135L0 85V14A14 14 0 0 1 14 0Z" fill="rgb(255,255,255)" fill-opacity="0.275"/>
+<path transform="translate(62.00 280.00) scale(1.35111)" d="M14 0H135L0 85V14A14 14 0 0 1 14 0Z" fill="rgb(12,12,14)" fill-opacity="1.000"/>
+<path transform="translate(70.44 293.78) scale(0.05972)" d="M225 0L573 983C670 986 775 1000 775 1000L421 0L225 0ZM579 0L579 382L775 938L775 0L579 0ZM225 62L225 1000C303 991 342 987 421 983L421 618L225 62Z" fill="rgb(229,9,20)" fill-opacity="1.000"/>
+</g>
+<g opacity="1.000">
+<linearGradient id="g1117" x2="0" y2="1"><stop offset="0" stop-color="rgb(193,61,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(67,2,6)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="520.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1117)"/>
+<rect x="62.5" y="520.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="80.0" y="715.3" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix</text>
+<path transform="translate(62.00 520.00) scale(1.38815)" d="M14 0H135L0 85V14A14 14 0 0 1 14 0Z" fill="rgb(255,255,255)" fill-opacity="0.275"/>
+<path transform="translate(62.00 520.00) scale(1.35111)" d="M14 0H135L0 85V14A14 14 0 0 1 14 0Z" fill="rgb(12,12,14)" fill-opacity="1.000"/>
+<path transform="translate(70.44 533.78) scale(0.05972)" d="M225 0L573 983C670 986 775 1000 775 1000L421 0L225 0ZM579 0L579 382L775 938L775 0L579 0ZM225 62L225 1000C303 991 342 987 421 983L421 618L225 62Z" fill="rgb(229,9,20)" fill-opacity="1.000"/>
+</g>
+<g opacity="1.000">
+<linearGradient id="g1118" x2="0" y2="1"><stop offset="0" stop-color="rgb(193,61,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(67,2,6)" stop-opacity="1.000"/></linearGradient>
+<rect x="482.0" y="40.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1118)"/>
+<rect x="482.5" y="40.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="500.0" y="235.4" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix</text>
+<g opacity="0.000">
+<linearGradient id="g1119" x2="0" y2="1"><stop offset="0" stop-color="rgb(29,29,31)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(7,7,8)" stop-opacity="1.000"/></linearGradient>
+<rect x="482.0" y="40.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1119)"/>
+<rect x="482.5" y="40.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+</g>
+</g>
+<g opacity="1.000">
+<linearGradient id="g1120" x2="0" y2="1"><stop offset="0" stop-color="rgb(193,61,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(67,2,6)" stop-opacity="1.000"/></linearGradient>
+<rect x="482.0" y="280.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1120)"/>
+<rect x="482.5" y="280.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="500.0" y="475.3" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix</text>
+<g opacity="1.000">
+<linearGradient id="g1121" x2="0" y2="1"><stop offset="0" stop-color="rgb(29,29,31)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(7,7,8)" stop-opacity="1.000"/></linearGradient>
+<rect x="482.0" y="280.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1121)"/>
+<rect x="482.5" y="280.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<g opacity="1.000">
+<g transform="translate(116.86 77.96) scale(0.7986 0.7986)">
+<path transform="translate(526.58 333.50) scale(0.10700)" d="M225 0L573 983C670 986 775 1000 775 1000L421 0L225 0ZM579 0L579 382L775 938L775 0L579 0ZM225 62L225 1000C303 991 342 987 421 983L421 618L225 62Z" fill="rgb(229,9,20)" fill-opacity="1.000"/>
+</g>
+</g>
+</g>
+</g>
+<g opacity="1.000">
+<linearGradient id="g1122" x2="0" y2="1"><stop offset="0" stop-color="rgb(193,61,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(67,2,6)" stop-opacity="1.000"/></linearGradient>
+<rect x="482.0" y="520.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1122)"/>
+<rect x="482.5" y="520.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="500.0" y="715.3" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix</text>
+<g opacity="1.000">
+<linearGradient id="g1123" x2="0" y2="1"><stop offset="0" stop-color="rgb(29,29,31)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(7,7,8)" stop-opacity="1.000"/></linearGradient>
+<rect x="482.0" y="520.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1123)"/>
+<rect x="482.5" y="520.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<path transform="translate(520.00 475.00) scale(0.30400)" d="M138 618C122 620 107 621 91 623L43 482L43 629C28 631 14 633 0 635L0 365L40 365L95 518L95 365L138 365L138 618ZM221 464C237 464 262 463 277 463L277 505C258 505 236 505 221 506L221 569C245 567 270 565 295 564L295 605L178 614L178 365L295 365L295 407L221 407L221 464ZM452 407L409 407L409 601C394 601 380 601 366 602L366 407L323 407L323 365L452 365L452 407ZM521 461L579 461L579 503L521 503L521 599L480 599L480 365L598 365L598 407L521 407L521 461ZM666 562C690 563 714 564 738 566L738 607C700 605 662 603 624 602L624 365L666 365L666 562ZM774 610C787 611 801 612 815 613L815 365L774 365L774 610ZM1000 365L946 493L1000 635C984 633 968 630 952 627L922 549L891 621C876 619 861 618 846 616L900 492L851 365L897 365L924 436L954 365L1000 365Z" fill="rgb(229,9,20)" fill-opacity="1.000"/>
+</g>
+</g>
+<g opacity="1.000">
+<linearGradient id="g1124" x2="0" y2="1"><stop offset="0" stop-color="rgb(193,61,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(67,2,6)" stop-opacity="1.000"/></linearGradient>
+<rect x="902.0" y="40.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1124)"/>
+<rect x="902.5" y="40.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="920.0" y="235.4" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix</text>
+</g>
+<g opacity="1.000">
+<linearGradient id="g1125" x2="0" y2="1"><stop offset="0" stop-color="rgb(193,61,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(67,2,6)" stop-opacity="1.000"/></linearGradient>
+<rect x="902.0" y="280.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1125)"/>
+<rect x="902.5" y="280.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="920.0" y="475.3" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix</text>
+</g>
+<g opacity="1.000">
+<linearGradient id="g1126" x2="0" y2="1"><stop offset="0" stop-color="rgb(193,61,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(67,2,6)" stop-opacity="1.000"/></linearGradient>
+<rect x="902.0" y="520.0" width="380.0" height="214.0" rx="14.0" fill="url(#g1126)"/>
+<rect x="902.5" y="520.5" width="379.0" height="213.0" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="920.0" y="715.3" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix</text>
+</g>
+<path transform="translate(1500.00 60.00) scale(5.00000)" d="M5 4.5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M3 14L14.5 4.5" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+</svg>

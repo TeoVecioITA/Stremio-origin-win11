@@ -1,0 +1,12 @@
+[streams] : 3 of 7 not clean, passed over
+77 checks, 0 failed
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/nightcard.c:42:91: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/nightcard.c:42:197: runtime error: left shift of 130 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/nightcard.c:42:238: runtime error: left shift of 246 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/nightcard.c:43:57: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/nightcard.c:44:199: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/nightcard.c:47:129: runtime error: left shift of 235 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/nightcard.c:53:237: runtime error: left shift of 200 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/nightcard.c:50:75: runtime error: left shift of 200 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/build/four/filters.h:18:32: runtime error: left shift of 200 by 24 places cannot be represented in type 'int'
+4214 checks, 0 failed

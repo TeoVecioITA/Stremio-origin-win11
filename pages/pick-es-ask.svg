@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" fill="rgb(0,0,0)" fill-opacity="0.667"/>
+<g transform="translate(0.0 0.0)">
+<rect x="340.0" y="142.0" width="1240.0" height="796.0" rx="40.0" fill="rgb(18,16,28)" fill-opacity="0.957"/>
+<g opacity="1.000">
+<rect x="340.5" y="142.5" width="1239.0" height="795.0" rx="39.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.141"/>
+<text x="396.0" y="232.3" font-size="46" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Elige por mí</text>
+<text x="396.0" y="277.3" font-size="26" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.667">Di cuánto tiempo tienes: te propongo un título que no has visto.</text>
+<text x="396.0" y="341.1" font-size="22" font-weight="650" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.588">Película o serie</text>
+<text x="396.0" y="461.1" font-size="22" font-weight="650" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.588">Tiempo disponible</text>
+<text x="396.0" y="581.1" font-size="22" font-weight="650" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.588">Género</text>
+<rect x="396.0" y="356.0" width="150.3" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="471.1" y="393.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Da igual</text>
+<rect x="558.3" y="356.0" width="171.1" height="56.0" rx="28.0" fill="rgb(123,91,245)" fill-opacity="1.000"/>
+<rect x="554.8" y="352.5" width="178.1" height="63.0" rx="31.5" fill="none" stroke-width="3.0" stroke="rgb(255,255,255)" stroke-opacity="0.863"/>
+<text x="643.8" y="393.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Películas</text>
+<rect x="741.4" y="356.0" width="134.7" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="808.7" y="393.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Series</text>
+<rect x="396.0" y="476.0" width="165.9" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.871"/>
+<text x="478.9" y="513.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(24,20,36)" fill-opacity="1.000">Sin límite</text>
+<rect x="573.9" y="476.0" width="153.4" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="650.6" y="513.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">1h 30min</text>
+<rect x="739.3" y="476.0" width="80.6" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="779.6" y="513.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">2h</text>
+<rect x="831.9" y="476.0" width="153.4" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="908.6" y="513.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">2h 30min</text>
+<rect x="396.0" y="596.0" width="185.4" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="488.7" y="633.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Cualquiera</text>
+<rect x="593.4" y="596.0" width="134.7" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.871"/>
+<text x="660.7" y="633.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(24,20,36)" fill-opacity="1.000">Acción</text>
+<rect x="740.1" y="596.0" width="149.0" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="814.5" y="633.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Comedia</text>
+<rect x="901.0" y="596.0" width="141.2" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="971.6" y="633.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Terror</text>
+<rect x="1054.2" y="596.0" width="237.4" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="1172.9" y="633.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Ciencia ficción</text>
+<rect x="1303.6" y="596.0" width="169.8" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="1388.5" y="633.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Suspense</text>
+<rect x="396.0" y="664.0" width="126.9" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="459.4" y="701.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Drama</text>
+<rect x="534.9" y="664.0" width="171.1" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="620.4" y="701.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Animación</text>
+<rect x="718.0" y="664.0" width="163.3" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="799.6" y="701.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Aventura</text>
+<rect x="893.2" y="664.0" width="185.4" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="985.9" y="701.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Policíacas</text>
+<rect x="1090.6" y="664.0" width="163.3" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="1172.3" y="701.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Fantasía</text>
+<rect x="1265.9" y="664.0" width="150.3" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="1341.0" y="701.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Misterio</text>
+<rect x="396.0" y="732.0" width="178.9" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="485.4" y="769.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Familiares</text>
+<rect x="586.9" y="732.0" width="155.5" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="664.6" y="769.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Romance</text>
+<rect x="754.4" y="732.0" width="128.2" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="818.4" y="769.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Bélico</text>
+<rect x="894.5" y="732.0" width="185.4" height="56.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="987.2" y="769.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Documental</text>
+<rect x="396.0" y="822.0" width="287.7" height="68.0" rx="34.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<text x="539.8" y="865.8" font-size="26" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Buscar un título</text>
+</g>
+</g>
+</g>
+</svg>

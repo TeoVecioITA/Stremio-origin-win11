@@ -1,0 +1,36 @@
+[calendar] asking cine about 1 series
+[calendar] 1 episodes in the window
+[calendar] asking cine about 2 series
+[calendar] 2 episodes in the window
+[calendar] asking cine about 2 series
+[calendar] 2 episodes in the window
+[calendar] asking cine about 2 series
+[calendar] 2 episodes in the window
+[calendar] asking cine about 2 series
+[calendar] 2 episodes in the window
+[calendar] asking cine about 2 series
+[calendar] 2 episodes in the window
+[calendar] asking cine about 2 series
+[calendar] 2 episodes in the window
+[calendar] asking cine about 1 series
+[calendar] 1 episodes in the window
+17 checks, 0 failed
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:135:69: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:137:41: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:139:181: runtime error: left shift of 220 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:144:70: runtime error: left shift of 190 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:115:35: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:115:114: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:150:137: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:159:70: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:127:49: runtime error: left shift of 150 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:129:35: runtime error: left shift of 215 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:167:41: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:184:42: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:185:46: runtime error: left shift of 190 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:182:276: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:151:59: runtime error: left shift of 160 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:157:265: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:190:227: runtime error: left shift of 150 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/cal.c:172:163: runtime error: left shift of 160 by 24 places cannot be represented in type 'int'
+16915 checks, 0 failed

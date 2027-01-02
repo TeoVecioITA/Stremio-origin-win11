@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g transform="translate(0.0 60.0)">
+<rect x="411.3" y="11.0" width="1097.4" height="78.0" rx="39.0" fill="rgb(255,255,255)" fill-opacity="0.094"/>
+<rect x="619.1" y="19.0" width="157.5" height="62.0" rx="31.0" fill="rgb(123,91,245)" fill-opacity="0.502"/>
+<text x="510.2" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Scopri</text>
+<text x="697.8" y="62.1" font-size="32" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Home</text>
+<text x="899.1" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Libreria</text>
+<text x="1143.7" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Calendario</text>
+<text x="1392.2" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Download</text>
+</g>
+<g transform="translate(0.0 190.0)">
+<rect x="631.0" y="11.0" width="658.0" height="78.0" rx="39.0" fill="rgb(255,255,255)" fill-opacity="0.094"/>
+<rect x="771.0" y="19.0" width="114.0" height="62.0" rx="31.0" fill="rgb(123,91,245)" fill-opacity="0.502"/>
+<g transform="translate(679.0 33.0) scale(1.4167)"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18 M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<g transform="translate(811.0 33.0) scale(1.4167)"><path d="M3.2 11.2L12 3.6l8.8 7.6 M5.8 9.2V18.8a1.4 1.4 0 0 0 1.4 1.4h9.6a1.4 1.4 0 0 0 1.4-1.4V9.2 M9.8 20v-5.6h4.4v5.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="1.000"/></g>
+<g transform="translate(943.0 33.0) scale(1.4167)"><path d="M4.2 4.2v15.6 M8.6 8v11.8 M13 5.8v14 M17 6l3.8 13.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<g transform="translate(1075.0 33.0) scale(1.4167)"><path d="M5.5 5.4h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M3.5 10.2h17 M8 3v4.2 M16 3v4.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<g transform="translate(1207.0 33.0) scale(1.4167)"><path d="M12 3.6v11.2 M7.2 10.4l4.8 4.8 4.8-4.8 M4.4 19.6h15.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+</g>
+<g transform="translate(0.0 320.0)">
+<rect x="296.3" y="11.0" width="1327.4" height="78.0" rx="39.0" fill="rgb(255,255,255)" fill-opacity="0.094"/>
+<rect x="550.1" y="19.0" width="203.5" height="62.0" rx="31.0" fill="rgb(123,91,245)" fill-opacity="0.502"/>
+<g transform="translate(344.3 33.0) scale(1.4167)"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18 M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="441.2" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Scopri</text>
+<g transform="translate(590.1 33.0) scale(1.4167)"><path d="M3.2 11.2L12 3.6l8.8 7.6 M5.8 9.2V18.8a1.4 1.4 0 0 0 1.4 1.4h9.6a1.4 1.4 0 0 0 1.4-1.4V9.2 M9.8 20v-5.6h4.4v5.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="1.000"/></g>
+<text x="674.8" y="62.1" font-size="32" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Home</text>
+<g transform="translate(811.6 33.0) scale(1.4167)"><path d="M4.2 4.2v15.6 M8.6 8v11.8 M13 5.8v14 M17 6l3.8 13.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="922.1" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Libreria</text>
+<g transform="translate(1084.6 33.0) scale(1.4167)"><path d="M5.5 5.4h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M3.5 10.2h17 M8 3v4.2 M16 3v4.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="1212.7" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Calendario</text>
+<g transform="translate(1392.7 33.0) scale(1.4167)"><path d="M12 3.6v11.2 M7.2 10.4l4.8 4.8 4.8-4.8 M4.4 19.6h15.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="1507.2" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Download</text>
+</g>
+<g transform="translate(0.0 500.0)">
+<rect x="292.0" y="11.0" width="1336.0" height="78.0" rx="39.0" fill="rgb(255,255,255)" fill-opacity="0.094"/>
+<rect x="1128.0" y="19.0" width="266.2" height="62.0" rx="31.0" fill="rgb(123,91,245)" fill-opacity="0.502"/>
+<g transform="translate(1549.1 33.0) scale(1.4167)"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18 M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="1493.1" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">اكتشف</text>
+<g transform="translate(1323.3 33.0) scale(1.4167)"><path d="M3.2 11.2L12 3.6l8.8 7.6 M5.8 9.2V18.8a1.4 1.4 0 0 0 1.4 1.4h9.6a1.4 1.4 0 0 0 1.4-1.4V9.2 M9.8 20v-5.6h4.4v5.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="1.000"/></g>
+<text x="1238.1" y="62.1" font-size="32" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">الرئيسية</text>
+<g transform="translate(1039.1 33.0) scale(1.4167)"><path d="M4.2 4.2v15.6 M8.6 8v11.8 M13 5.8v14 M17 6l3.8 13.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="965.5" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">المكتبة</text>
+<g transform="translate(778.2 33.0) scale(1.4167)"><path d="M5.5 5.4h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M3.5 10.2h17 M8 3v4.2 M16 3v4.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="697.7" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Calendar</text>
+<g transform="translate(503.4 33.0) scale(1.4167)"><path d="M12 3.6v11.2 M7.2 10.4l4.8 4.8 4.8-4.8 M4.4 19.6h15.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="414.2" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Downloads</text>
+</g>
+<g transform="translate(0.0 630.0)">
+<rect x="292.0" y="11.0" width="1336.0" height="78.0" rx="39.0" fill="rgb(255,255,255)" fill-opacity="0.094"/>
+<rect x="587.8" y="19.0" width="194.4" height="62.0" rx="31.0" fill="rgb(123,91,245)" fill-opacity="0.502"/>
+<g transform="translate(334.6 33.0) scale(1.4167)"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18 M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="457.9" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Entdecken</text>
+<g transform="translate(622.4 33.0) scale(1.4167)"><path d="M3.2 11.2L12 3.6l8.8 7.6 M5.8 9.2V18.8a1.4 1.4 0 0 0 1.4 1.4h9.6a1.4 1.4 0 0 0 1.4-1.4V9.2 M9.8 20v-5.6h4.4v5.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="1.000"/></g>
+<text x="708.0" y="62.1" font-size="32" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Start</text>
+<g transform="translate(834.8 33.0) scale(1.4167)"><path d="M4.2 4.2v15.6 M8.6 8v11.8 M13 5.8v14 M17 6l3.8 13.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="954.1" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Mediathek</text>
+<g transform="translate(1114.6 33.0) scale(1.4167)"><path d="M5.5 5.4h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M3.5 10.2h17 M8 3v4.2 M16 3v4.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="1229.1" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Kalender</text>
+<g transform="translate(1384.8 33.0) scale(1.4167)"><path d="M12 3.6v11.2 M7.2 10.4l4.8 4.8 4.8-4.8 M4.4 19.6h15.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="1508.1" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Downloads</text>
+</g>
+<g transform="translate(0.0 760.0)">
+<rect x="292.0" y="11.0" width="1336.0" height="78.0" rx="39.0" fill="rgb(255,255,255)" fill-opacity="0.094"/>
+<rect x="578.4" y="19.0" width="203.3" height="62.0" rx="31.0" fill="rgb(123,91,245)" fill-opacity="0.502"/>
+<g transform="translate(329.9 33.0) scale(1.4167)"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18 M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="453.2" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Descubrir</text>
+<g transform="translate(608.3 33.0) scale(1.4167)"><path d="M3.2 11.2L12 3.6l8.8 7.6 M5.8 9.2V18.8a1.4 1.4 0 0 0 1.4 1.4h9.6a1.4 1.4 0 0 0 1.4-1.4V9.2 M9.8 20v-5.6h4.4v5.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="1.000"/></g>
+<text x="703.0" y="62.1" font-size="32" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Inicio</text>
+<g transform="translate(829.6 33.0) scale(1.4167)"><path d="M4.2 4.2v15.6 M8.6 8v11.8 M13 5.8v14 M17 6l3.8 13.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="949.7" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Biblioteca</text>
+<g transform="translate(1101.6 33.0) scale(1.4167)"><path d="M5.5 5.4h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M3.5 10.2h17 M8 3v4.2 M16 3v4.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="1229.6" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Calendario</text>
+<g transform="translate(1389.5 33.0) scale(1.4167)"><path d="M12 3.6v11.2 M7.2 10.4l4.8 4.8 4.8-4.8 M4.4 19.6h15.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="1512.8" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Downloads</text>
+</g>
+<g transform="translate(0.0 890.0)">
+<rect x="292.0" y="11.0" width="1336.0" height="78.0" rx="39.0" fill="rgb(255,255,255)" fill-opacity="0.094"/>
+<rect x="567.7" y="19.0" width="210.9" height="62.0" rx="31.0" fill="rgb(123,91,245)" fill-opacity="0.502"/>
+<g transform="translate(324.6 33.0) scale(1.4167)"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18 M15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="447.8" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Découvrir</text>
+<g transform="translate(592.2 33.0) scale(1.4167)"><path d="M3.2 11.2L12 3.6l8.8 7.6 M5.8 9.2V18.8a1.4 1.4 0 0 0 1.4 1.4h9.6a1.4 1.4 0 0 0 1.4-1.4V9.2 M9.8 20v-5.6h4.4v5.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="1.000"/></g>
+<text x="696.1" y="62.1" font-size="32" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Accueil</text>
+<g transform="translate(821.1 33.0) scale(1.4167)"><path d="M4.2 4.2v15.6 M8.6 8v11.8 M13 5.8v14 M17 6l3.8 13.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="958.8" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Bibliothèque</text>
+<g transform="translate(1117.6 33.0) scale(1.4167)"><path d="M5.5 5.4h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M3.5 10.2h17 M8 3v4.2 M16 3v4.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="1245.7" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Calendrier</text>
+<g transform="translate(1394.9 33.0) scale(1.4167)"><path d="M12 3.6v11.2 M7.2 10.4l4.8 4.8 4.8-4.8 M4.4 19.6h15.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.10" stroke="rgb(255,255,255)" stroke-opacity="0.722"/></g>
+<text x="1518.2" y="62.1" font-size="32" font-weight="400" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.722">Downloads</text>
+</g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" fill="rgb(20,18,30)" fill-opacity="1.000"/>
+<clipPath id="c3002"><rect x="596.0" y="270.0" width="708.0" height="54.0"/></clipPath><g clip-path="url(#c3002)">
+<rect x="600.0" y="274.0" width="111.4" height="46.0" rx="23.0" fill="rgb(123,91,245)" fill-opacity="0.969"/>
+<text x="616.0" y="305.0" font-size="21" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Italiano</text>
+<rect x="719.4" y="274.0" width="194.3" height="46.0" rx="23.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="719.9" y="274.5" width="193.3" height="45.0" rx="22.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.133"/>
+<text x="735.4" y="305.0" font-size="21" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.784">Qualsiasi qualità</text>
+<rect x="921.7" y="274.0" width="234.2" height="46.0" rx="23.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="922.2" y="274.5" width="233.2" height="45.0" rx="22.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.133"/>
+<text x="937.7" y="305.0" font-size="21" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.784">Qualsiasi dimensione</text>
+<rect x="1163.9" y="274.0" width="169.8" height="46.0" rx="23.0" fill="rgb(123,91,245)" fill-opacity="0.400"/>
+<rect x="1164.4" y="274.5" width="168.8" height="45.0" rx="22.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.235"/>
+<path d="M1182.9 298.0l5.0 5.0l9.0 -11.0" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<text x="1207.9" y="305.0" font-size="21" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Fonti pulite</text>
+</g>
+</svg>

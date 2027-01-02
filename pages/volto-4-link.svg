@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<rect x="330.0" y="298.0" width="380.0" height="380.0" rx="190.0" fill="rgb(0,0,0)" fill-opacity="0.392" style="filter:blur(27.5px)"/>
+<g opacity="1.000">
+<circle cx="520.0" cy="470.0" r="189.0" fill="rgb(24,22,32)" fill-opacity="1.000"/>
+<clipPath id="c66"><rect x="330.0" y="280.0" width="380.0" height="380.0" rx="0.0"/></clipPath><image clip-path="url(#c66)" href="picture.jpg" x="330.0" y="280.0" width="380.0" height="380.0" preserveAspectRatio="none"/>
+</g>
+<g opacity="1.000">
+<text x="500.0" y="747.0" font-size="40" font-weight="800" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Teo</text>
+<path d="M580.2 733.4l7.0 7.0l12.6 -15.4" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="0.588"/>
+</g>
+<g opacity="1.000">
+<rect x="1048.1" y="122.0" width="185.4" height="58.0" rx="29.0" fill="rgb(255,255,255)" fill-opacity="0.047"/>
+<text x="1140.8" y="161.4" font-size="28" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.667">Disegnate</text>
+<rect x="1245.5" y="122.0" width="146.1" height="58.0" rx="29.0" fill="rgb(255,255,255)" fill-opacity="0.047"/>
+<text x="1318.5" y="161.4" font-size="28" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.667">Oggetti</text>
+<rect x="1403.6" y="122.0" width="188.3" height="58.0" rx="29.0" fill="rgb(140,140,140)" fill-opacity="0.341"/>
+<rect x="1404.3" y="122.8" width="186.8" height="56.5" rx="28.2" fill="none" stroke-width="1.5" stroke="rgb(140,140,140)" stroke-opacity="1.000"/>
+<text x="1497.7" y="161.4" font-size="28" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Il tuo link</text>
+<rect x="1140.0" y="250.0" width="360.0" height="360.0" rx="28.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<text x="1320.0" y="651.1" font-size="22" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.471">http://tv.local:8099/t/abc/pic</text>
+<text x="1320.0" y="711.5" font-size="30" font-weight="600" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.922">Inquadra con il telefono e incolla il link</text>
+</g>
+</svg>

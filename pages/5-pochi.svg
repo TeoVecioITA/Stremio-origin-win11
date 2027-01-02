@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" fill="rgb(12,11,17)" fill-opacity="0.965"/>
+<g transform="translate(0.0 0.0)">
+<text x="96.0" y="146.6" font-size="52" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Cataloghi</text>
+<text x="1824.0" y="141.6" font-size="32" font-weight="600" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.471">5</text>
+<clipPath id="c219"><rect x="82.0" y="182.0" width="1756.0" height="812.0"/></clipPath><g clip-path="url(#c219)">
+<rect x="96.0" y="196.0" width="418.5" height="80.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="96.5" y="196.5" width="417.5" height="79.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="120.0" y="246.4" font-size="28" font-weight="700" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.961">Popular</text>
+<rect x="532.5" y="196.0" width="418.5" height="80.0" rx="22.0" fill="rgb(123,91,245)" fill-opacity="1.000"/>
+<text x="556.5" y="246.4" font-size="28" font-weight="700" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">New</text>
+<path d="M907.2 237.4l7.0 7.0l12.6 -15.4" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<rect x="969.0" y="196.0" width="418.5" height="80.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="969.5" y="196.5" width="417.5" height="79.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="993.0" y="246.4" font-size="28" font-weight="700" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.961">Featured</text>
+<rect x="1405.5" y="196.0" width="418.5" height="80.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="1406.0" y="196.5" width="417.5" height="79.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="1429.5" y="246.4" font-size="28" font-weight="700" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.961">Netflix · Top 10</text>
+<rect x="96.0" y="294.0" width="418.5" height="80.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="96.5" y="294.5" width="417.5" height="79.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="120.0" y="344.4" font-size="28" font-weight="700" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.961">Prime Video</text>
+</g>
+<circle cx="113.0" cy="1032.0" r="17.0" fill="rgb(255,255,255)" fill-opacity="0.157"/>
+<text x="113.0" y="1037.8" font-size="15" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.902">OK</text>
+<text x="140.0" y="1040.1" font-size="22" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.667">Scegli</text>
+<circle cx="265.5" cy="1032.0" r="17.0" fill="rgb(255,255,255)" fill-opacity="0.157"/>
+<text x="265.5" y="1037.8" font-size="15" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.902">↩</text>
+<text x="292.5" y="1040.1" font-size="22" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.667">Chiudi</text>
+<circle cx="417.9" cy="1032.0" r="17.0" fill="rgb(255,255,255)" fill-opacity="0.157"/>
+<text x="417.9" y="1037.8" font-size="15" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.902">CH</text>
+<text x="444.9" y="1040.1" font-size="22" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.667">In Scopri: catalogo successivo o precedente</text>
+</g>
+</g>
+</svg>

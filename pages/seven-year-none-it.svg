@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" fill="rgb(0,0,0)" fill-opacity="0.725"/>
+<g transform="translate(0.0 0.0)">
+<rect x="180.0" y="115.0" width="1560.0" height="850.0" rx="44.0" fill="rgb(18,16,28)" fill-opacity="0.973"/>
+<linearGradient id="v33" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000"/></linearGradient><rect x="180.0" y="115.0" width="1560.0" height="425.0" rx="44.0" fill="rgb(123,91,245)" fill-opacity="0.067"/>
+<rect x="180.5" y="115.5" width="1559.0" height="849.0" rx="43.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.141"/>
+<text x="244.0" y="217.7" font-size="54" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Il tuo 2027</text>
+<text x="244.0" y="450.7" font-size="34" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.824">Ancora niente: da adesso l’app tiene il conto di quello che guardi su questo PC, per</text>
+<text x="244.0" y="498.7" font-size="34" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.824">questo profilo.</text>
+</g>
+</g>
+</svg>

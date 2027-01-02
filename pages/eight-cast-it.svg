@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<linearGradient id="g97" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#000"/></linearGradient><rect x="0.0" y="428.0" width="1920.0" height="200.0" rx="0.0" fill="rgb(0,0,0)" fill-opacity="0.482"/>
+<rect x="0.0" y="628.0" width="1920.0" height="452.0" fill="rgb(0,0,0)" fill-opacity="0.804"/>
+<text x="96.0" y="664.0" font-size="40" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Chi c’è</text>
+<text x="96.0" y="701.2" font-size="24" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.647">S1 E5  ·  La lettera</text>
+<g transform="translate(0.0 0.0)">
+<clipPath id="c182"><rect x="96.0" y="732.0" width="176.0" height="176.0" rx="88.0"/></clipPath><image clip-path="url(#c182)" href="picture.jpg" x="96.0" y="732.0" width="176.0" height="176.0" preserveAspectRatio="none"/>
+<rect x="91.0" y="727.0" width="186.0" height="186.0" rx="93.0" fill="none" stroke-width="4.0" stroke="rgb(164,139,255)" stroke-opacity="1.000"/>
+<text x="184.0" y="947.2" font-size="24" font-weight="750" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Mario Rossi</text>
+<text x="184.0" y="978.0" font-size="21" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.627">Personaggio 2</text>
+<text x="184.0" y="1009.0" font-size="20" font-weight="700" text-anchor="middle" fill="rgb(164,139,255)" fill-opacity="1.000">Ha appena parlato</text>
+<clipPath id="c183"><rect x="332.0" y="732.0" width="176.0" height="176.0" rx="88.0"/></clipPath><image clip-path="url(#c183)" href="picture.jpg" x="332.0" y="732.0" width="176.0" height="176.0" preserveAspectRatio="none"/>
+<text x="420.0" y="947.2" font-size="24" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.863">Sara Blu</text>
+<text x="420.0" y="978.0" font-size="21" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.627">Personaggio 6</text>
+<text x="420.0" y="1009.0" font-size="20" font-weight="700" text-anchor="middle" fill="rgb(164,139,255)" fill-opacity="1.000">Ha appena parlato</text>
+<clipPath id="c184"><rect x="568.0" y="732.0" width="176.0" height="176.0" rx="88.0"/></clipPath><image clip-path="url(#c184)" href="picture.jpg" x="568.0" y="732.0" width="176.0" height="176.0" preserveAspectRatio="none"/>
+<text x="656.0" y="947.2" font-size="24" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.863">Anna Bianchi</text>
+<text x="656.0" y="978.0" font-size="21" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.627">Personaggio 1</text>
+<circle cx="892.0" cy="820.0" r="88.0" fill="rgb(36,33,46)" fill-opacity="1.000"/>
+<circle cx="892.0" cy="800.6" r="29.9" fill="rgb(255,255,255)" fill-opacity="0.161"/>
+<clipPath id="c185"><rect x="804.0" y="732.0" width="176.0" height="158.4"/></clipPath><g clip-path="url(#c185)">
+<rect x="835.7" y="842.9" width="112.6" height="98.6" rx="52.8" fill="rgb(255,255,255)" fill-opacity="0.161"/>
+</g>
+<text x="892.0" y="947.2" font-size="24" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.863">Luca Verdi</text>
+<text x="892.0" y="978.0" font-size="21" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.627">Personaggio 3</text>
+<circle cx="1128.0" cy="820.0" r="88.0" fill="rgb(36,33,46)" fill-opacity="1.000"/>
+<circle cx="1128.0" cy="800.6" r="29.9" fill="rgb(255,255,255)" fill-opacity="0.161"/>
+<clipPath id="c186"><rect x="1040.0" y="732.0" width="176.0" height="158.4"/></clipPath><g clip-path="url(#c186)">
+<rect x="1071.7" y="842.9" width="112.6" height="98.6" rx="52.8" fill="rgb(255,255,255)" fill-opacity="0.161"/>
+</g>
+<text x="1128.0" y="947.2" font-size="24" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.863">Giulia Neri</text>
+<text x="1128.0" y="978.0" font-size="21" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.627">Personaggio 4</text>
+<clipPath id="c187"><rect x="1276.0" y="732.0" width="176.0" height="176.0" rx="88.0"/></clipPath><image clip-path="url(#c187)" href="picture.jpg" x="1276.0" y="732.0" width="176.0" height="176.0" preserveAspectRatio="none"/>
+<text x="1364.0" y="947.2" font-size="24" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.863">Un Nome Davvero…</text>
+<text x="1364.0" y="978.0" font-size="21" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.627">Personaggio 5</text>
+<clipPath id="c188"><rect x="1512.0" y="732.0" width="176.0" height="176.0" rx="88.0"/></clipPath><image clip-path="url(#c188)" href="picture.jpg" x="1512.0" y="732.0" width="176.0" height="176.0" preserveAspectRatio="none"/>
+<text x="1600.0" y="947.2" font-size="24" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.863">Paolo Viola</text>
+<text x="1600.0" y="978.0" font-size="21" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.627">Personaggio 7</text>
+<clipPath id="c189"><rect x="1748.0" y="732.0" width="176.0" height="176.0" rx="88.0"/></clipPath><image clip-path="url(#c189)" href="picture.jpg" x="1748.0" y="732.0" width="176.0" height="176.0" preserveAspectRatio="none"/>
+<text x="1836.0" y="947.2" font-size="24" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.863">Elena Rosa</text>
+<text x="1836.0" y="978.0" font-size="21" font-weight="500" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.627">Personaggio 8</text>
+</g>
+<circle cx="1807.0" cy="646.0" r="17.0" fill="rgb(255,255,255)" fill-opacity="0.157"/>
+<text x="1807.0" y="651.8" font-size="15" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.902">OK</text>
+<text x="1509.6" y="654.1" font-size="22" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.745">Altri titoli con Mario Rossi</text>
+</g>
+</svg>

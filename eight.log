@@ -1,0 +1,139 @@
+In file included from /home/runner/work/Stremio-origin-win11/Stremio-origin-win11/tests/eight/test_cards.c:34:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/ui/btnrow.c:12: warning: "GAP" redefined
+   12 | #define GAP 18.0f
+      | 
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/tests/eight/test_cards.c:32: note: this is the location of the previous definition
+   32 | #define GAP BGAP
+      | 
+110 checks, 0 failed
+[recap] shown for 27 s
+[recap] shown for 27 s
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/recap.c:32:51: runtime error: left shift of 165 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/recap.c:33:39: runtime error: left shift of 130 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/recap.c:33:80: runtime error: left shift of 240 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/recap.c:34:51: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/recap.c:35:53: runtime error: left shift of 225 by 24 places cannot be represented in type 'int'
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/recap.c:36:60: runtime error: left shift of 165 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/ui/btnrow.c:30:95: runtime error: left shift of 240 by 24 places cannot be represented in type 'int'
+[recap] shown for 15 s
+[recap] shown for 45 s
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/slowcard.c:26:115: runtime error: left shift of 130 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/slowcard.c:26:156: runtime error: left shift of 238 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/slowcard.c:27:60: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/slowcard.c:27:147: runtime error: left shift of 195 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/slowcard.c:28:102: runtime error: left shift of 245 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/slowcard.c:28:168: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/castrow.c:36:74: runtime error: left shift of 205 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/castrow.c:36:114: runtime error: left shift of 205 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/castrow.c:37:87: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/castrow.c:37:168: runtime error: left shift of 165 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/castrow.c:43:173: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/castrow.c:45:51: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/castrow.c:45:161: runtime error: left shift of 160 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/castrow.c:33:80: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/castrow.c:48:150: runtime error: left shift of 190 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/tests/svg/svg.h:46:376: runtime error: left shift of 230 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/castrow.c:40:88: runtime error: left shift of 200 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/epcard.c:43:51: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/epcard.c:43:159: runtime error: left shift of 130 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/epcard.c:43:202: runtime error: left shift of 246 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/epcard.c:44:96: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/epcard.c:47:148: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/epcard.c:49:88: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/epcard.c:49:256: runtime error: left shift of 200 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/epcard.c:55:300: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/epcard.c:56:98: runtime error: left shift of 210 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/epcard.c:53:107: runtime error: left shift of 150 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/listcard.c:54:91: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/listcard.c:54:197: runtime error: left shift of 130 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/listcard.c:54:238: runtime error: left shift of 246 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/listcard.c:55:77: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/listcard.c:55:204: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/listcard.c:60:246: runtime error: left shift of 235 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/listcard.c:64:52: runtime error: left shift of 200 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/listcard.c:56:276: runtime error: left shift of 255 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/ui/osk.c:46:120: runtime error: left shift of 219 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/ui/phonetype.c:24:55: runtime error: left shift of 235 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/ui/phonetype.c:24:131: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+[recap] shown for 27 s
+[recap] shown for 15 s
+[recap] shown for 45 s
+3603 checks, 0 failed

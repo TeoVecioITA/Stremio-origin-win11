@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" fill="rgb(0,0,0)" fill-opacity="0.667"/>
+<g transform="translate(0.0 0.0)">
+<rect x="370.0" y="260.0" width="1180.0" height="560.0" rx="40.0" fill="rgb(18,16,28)" fill-opacity="0.965"/>
+<rect x="370.5" y="260.5" width="1179.0" height="559.0" rx="39.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.141"/>
+<text x="418.0" y="340.1" font-size="42" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Episodio a caso</text>
+<g opacity="1.000">
+<rect x="418.0" y="374.0" width="480.0" height="270.0" rx="22.0" fill="rgb(90,74,106)" fill-opacity="1.000"/>
+<text x="934.0" y="401.3" font-size="26" font-weight="700" text-anchor="start" fill="rgb(164,139,255)" fill-opacity="1.000">S1 E2</text>
+<text x="934.0" y="449.8" font-size="36" font-weight="750" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Episodio numero 2</text>
+<text x="934.0" y="493.2" font-size="24" font-weight="450" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.784">Mentre la città si prepara alla festa, Anna scopre</text>
+<text x="934.0" y="526.2" font-size="24" font-weight="450" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.784">una lettera nascosta che cambia tutto quello che</text>
+<text x="934.0" y="559.2" font-size="24" font-weight="450" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.784">credeva di sapere su suo padre; Mario intanto</text>
+<text x="934.0" y="592.2" font-size="24" font-weight="450" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.784">accetta un lavoro che non avrebbe mai dovuto</text>
+<text x="934.0" y="625.2" font-size="24" font-weight="450" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.784">accettare, e quando la notte finisce uno dei due …</text>
+</g>
+<rect x="418.0" y="704.0" width="247.4" height="76.0" rx="38.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<rect x="683.4" y="704.0" width="224.1" height="76.0" rx="38.0" fill="rgb(255,255,255)" fill-opacity="0.086"/>
+<rect x="683.4" y="704.0" width="224.1" height="76.0" rx="38.0" fill="rgb(123,91,245)" fill-opacity="1.000"/>
+<path d="M458.5 743.5l7.5 7.5l13.5 -16.5" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="0.941"/>
+<text x="562.7" y="752.4" font-size="28" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.941">Riproduci</text>
+<path d="M723.9 743.5l7.5 7.5l13.5 -16.5" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<text x="816.4" y="752.4" font-size="28" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.000">Un altro</text>
+<rect x="1124.8" y="704.0" width="377.3" height="76.0" rx="38.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="1152.8" y="725.0" width="62.0" height="34.0" rx="17.0" fill="rgb(123,91,245)" fill-opacity="1.000"/>
+<circle cx="1197.8" cy="742.0" r="13.0" fill="rgb(255,255,255)" fill-opacity="1.000"/>
+<text x="1230.8" y="751.2" font-size="25" font-weight="650" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.824">Solo episodi già visti</text>
+</g>
+</g>
+</svg>

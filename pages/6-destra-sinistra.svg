@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" fill="rgb(12,11,17)" fill-opacity="0.965"/>
+<g transform="translate(0.0 0.0)">
+<text x="1824.0" y="146.6" font-size="52" font-weight="800" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="1.000">Cataloghi</text>
+<text x="96.0" y="141.6" font-size="32" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.471">120</text>
+<clipPath id="c222"><rect x="1412.0" y="184.0" width="424.0" height="808.0"/></clipPath><g clip-path="url(#c222)">
+<rect x="1424.0" y="196.0" width="400.0" height="66.0" rx="20.0" fill="rgb(255,255,255)" fill-opacity="0.118"/>
+<rect x="1424.8" y="196.8" width="398.5" height="64.5" rx="19.2" fill="none" stroke-width="1.5" stroke="rgb(255,255,255)" stroke-opacity="0.235"/>
+<text x="1800.0" y="239.4" font-size="27" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="1.000">Tutti i componenti</text>
+<text x="1448.0" y="237.6" font-size="22" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.431">120</text>
+<text x="1800.0" y="313.4" font-size="27" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.725">Cinemeta</text>
+<text x="1448.0" y="311.6" font-size="22" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.431">14</text>
+<text x="1800.0" y="387.4" font-size="27" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.725">AIOMetadata | Netflix,…</text>
+<text x="1448.0" y="385.6" font-size="22" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.431">13</text>
+<text x="1800.0" y="461.4" font-size="27" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.725">Streaming Catalogs</text>
+<text x="1448.0" y="459.6" font-size="22" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.431">13</text>
+<text x="1800.0" y="535.3" font-size="27" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.725">Anime Kitsu</text>
+<text x="1448.0" y="533.6" font-size="22" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.431">14</text>
+<text x="1800.0" y="609.3" font-size="27" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.725">TMDB Collections</text>
+<text x="1448.0" y="607.6" font-size="22" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.431">13</text>
+<text x="1800.0" y="683.3" font-size="27" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.725">Trakt Lists</text>
+<text x="1448.0" y="681.6" font-size="22" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.431">13</text>
+<text x="1800.0" y="757.3" font-size="27" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.725">Torrentio</text>
+<text x="1448.0" y="755.6" font-size="22" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.431">14</text>
+<text x="1800.0" y="831.3" font-size="27" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.725">MDBList</text>
+<text x="1448.0" y="829.6" font-size="22" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.431">13</text>
+<text x="1800.0" y="905.3" font-size="27" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.725">Italian Catalogs</text>
+<text x="1448.0" y="903.6" font-size="22" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.431">13</text>
+</g>
+<clipPath id="c223"><rect x="82.0" y="182.0" width="1300.0" height="812.0"/></clipPath><g clip-path="url(#c223)">
+<rect x="956.0" y="196.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="956.5" y="196.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="1344.0" y="241.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Popular</text>
+<text x="1344.0" y="276.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="526.0" y="196.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="526.5" y="196.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="914.0" y="241.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">New</text>
+<text x="914.0" y="276.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="96.0" y="196.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="96.5" y="196.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="484.0" y="241.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Featured</text>
+<text x="484.0" y="276.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="956.0" y="318.0" width="412.0" height="104.0" rx="22.0" fill="rgb(123,91,245)" fill-opacity="1.000"/>
+<text x="1344.0" y="363.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="1.000">Netflix · Top 10</text>
+<text x="1344.0" y="398.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.780">Cinemeta · Film, Serie</text>
+<path d="M980.2 371.4l7.0 7.0l12.6 -15.4" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<rect x="526.0" y="318.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="526.5" y="318.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="914.0" y="363.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Prime Video</text>
+<text x="914.0" y="398.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="96.0" y="318.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="96.5" y="318.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="484.0" y="363.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Disney+</text>
+<text x="484.0" y="398.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="956.0" y="440.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="956.5" y="440.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="1344.0" y="485.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Apple TV+</text>
+<text x="1344.0" y="520.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="526.0" y="440.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="526.5" y="440.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="914.0" y="485.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Azione</text>
+<text x="914.0" y="520.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="96.0" y="440.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="96.5" y="440.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="484.0" y="485.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">I film più visti della setti…</text>
+<text x="484.0" y="520.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="956.0" y="562.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="956.5" y="562.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="1344.0" y="607.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Horror</text>
+<text x="1344.0" y="642.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="526.0" y="562.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="526.5" y="562.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="914.0" y="607.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Documentari</text>
+<text x="914.0" y="642.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="96.0" y="562.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="96.5" y="562.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="484.0" y="607.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Top Rated</text>
+<text x="484.0" y="642.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="956.0" y="684.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="956.5" y="684.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="1344.0" y="729.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Popular</text>
+<text x="1344.0" y="764.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="526.0" y="684.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="526.5" y="684.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="914.0" y="729.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">New</text>
+<text x="914.0" y="764.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">Cinemeta · Film, Serie</text>
+<rect x="96.0" y="684.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="96.5" y="684.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="484.0" y="729.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Featured</text>
+<text x="484.0" y="764.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">AIOMetadata | Netflix, Prime Video…</text>
+<rect x="956.0" y="806.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="956.5" y="806.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="1344.0" y="851.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Netflix · Top 10</text>
+<text x="1344.0" y="886.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">AIOMetadata | Netflix, Prime Video…</text>
+<rect x="526.0" y="806.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="526.5" y="806.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="914.0" y="851.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Prime Video</text>
+<text x="914.0" y="886.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">AIOMetadata | Netflix, Prime Video…</text>
+<rect x="96.0" y="806.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="96.5" y="806.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="484.0" y="851.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Disney+</text>
+<text x="484.0" y="886.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">AIOMetadata | Netflix, Prime Video…</text>
+<rect x="956.0" y="928.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="956.5" y="928.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="1344.0" y="973.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Apple TV+</text>
+<text x="1344.0" y="1008.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">AIOMetadata | Netflix, Prime Video…</text>
+<rect x="526.0" y="928.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="526.5" y="928.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="914.0" y="973.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">Azione</text>
+<text x="914.0" y="1008.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">AIOMetadata | Netflix, Prime Video…</text>
+<rect x="96.0" y="928.0" width="412.0" height="104.0" rx="22.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="96.5" y="928.5" width="411.0" height="103.0" rx="21.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.102"/>
+<text x="484.0" y="973.4" font-size="28" font-weight="700" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.961">I film più visti della setti…</text>
+<text x="484.0" y="1008.0" font-size="21" font-weight="500" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.529">AIOMetadata | Netflix, Prime Video…</text>
+</g>
+<circle cx="1807.0" cy="1032.0" r="17.0" fill="rgb(255,255,255)" fill-opacity="0.157"/>
+<text x="1807.0" y="1037.8" font-size="15" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.902">OK</text>
+<text x="1715.5" y="1040.1" font-size="22" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.667">Scegli</text>
+<circle cx="1654.5" cy="1032.0" r="17.0" fill="rgb(255,255,255)" fill-opacity="0.157"/>
+<text x="1654.5" y="1037.8" font-size="15" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.902">↩</text>
+<text x="1563.1" y="1040.1" font-size="22" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.667">Chiudi</text>
+<circle cx="1502.1" cy="1032.0" r="17.0" fill="rgb(255,255,255)" fill-opacity="0.157"/>
+<text x="1502.1" y="1037.8" font-size="15" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.902">CH</text>
+<text x="1009.6" y="1040.1" font-size="22" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.667">In Scopri: catalogo successivo o precedente</text>
+</g>
+</g>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<clipPath id="c2552"><rect x="0.0" y="102.0" width="1920.0" height="978.0"/></clipPath><g clip-path="url(#c2552)">
+<g transform="translate(0.0 -226.3)">
+<text x="62.0" y="327.7" font-size="32" font-weight="750" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.941">Per tutti</text>
+<text x="62.0" y="621.7" font-size="32" font-weight="750" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.941">Generi</text>
+<text x="62.0" y="1055.8" font-size="32" font-weight="750" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.941">I tuoi addon</text>
+<rect x="1625.5" y="-6.0" width="232.5" height="48.0" rx="24.0" fill="rgb(255,255,255)" fill-opacity="0.078"/>
+<rect x="1626.0" y="-5.5" width="231.5" height="47.0" rx="23.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.133"/>
+<text x="1741.8" y="27.2" font-size="24" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.882">Tutti i cataloghi</text>
+<rect x="1400.8" y="-6.0" width="208.7" height="48.0" rx="24.0" fill="rgb(255,255,255)" fill-opacity="0.078"/>
+<rect x="1401.3" y="-5.5" width="207.7" height="47.0" rx="23.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.133"/>
+<text x="1505.2" y="27.2" font-size="24" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.882">Scegli per me</text>
+<rect x="62.0" y="348.1" width="281.0" height="158.1" rx="14.0" fill="rgb(255,255,255)" fill-opacity="0.071"/>
+<rect x="365.0" y="348.1" width="281.0" height="158.1" rx="14.0" fill="rgb(255,255,255)" fill-opacity="0.071"/>
+<rect x="668.0" y="348.1" width="281.0" height="158.1" rx="14.0" fill="rgb(255,255,255)" fill-opacity="0.071"/>
+<rect x="971.0" y="348.1" width="281.0" height="158.1" rx="14.0" fill="rgb(255,255,255)" fill-opacity="0.071"/>
+<rect x="1274.0" y="348.1" width="281.0" height="158.1" rx="14.0" fill="rgb(255,255,255)" fill-opacity="0.071"/>
+<rect x="1577.0" y="348.1" width="281.0" height="158.1" rx="14.0" fill="rgb(255,255,255)" fill-opacity="0.071"/>
+<linearGradient id="g6558" x2="0" y2="1"><stop offset="0" stop-color="rgb(164,121,40)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(69,48,7)" stop-opacity="1.000"/></linearGradient>
+<rect x="365.0" y="642.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6558)"/>
+<rect x="365.5" y="642.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="383.0" y="781.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Commedia</text>
+<linearGradient id="g6559" x2="0" y2="1"><stop offset="0" stop-color="rgb(110,39,49)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(42,7,12)" stop-opacity="1.000"/></linearGradient>
+<rect x="668.0" y="642.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6559)"/>
+<rect x="668.5" y="642.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="686.0" y="781.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Horror</text>
+<linearGradient id="g6560" x2="0" y2="1"><stop offset="0" stop-color="rgb(44,107,153)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(9,41,64)" stop-opacity="1.000"/></linearGradient>
+<rect x="971.0" y="642.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6560)"/>
+<rect x="971.5" y="642.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="989.0" y="781.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Fantascienza</text>
+<linearGradient id="g6561" x2="0" y2="1"><stop offset="0" stop-color="rgb(121,68,110)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(48,21,42)" stop-opacity="1.000"/></linearGradient>
+<rect x="1274.0" y="642.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6561)"/>
+<rect x="1274.5" y="642.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="1292.0" y="781.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Drammatico</text>
+<linearGradient id="g6562" x2="0" y2="1"><stop offset="0" stop-color="rgb(102,98,63)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(38,36,19)" stop-opacity="1.000"/></linearGradient>
+<rect x="1577.0" y="642.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6562)"/>
+<rect x="1577.5" y="642.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="1595.0" y="781.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Guerra</text>
+<linearGradient id="g6563" x2="0" y2="1"><stop offset="0" stop-color="rgb(63,111,96)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(19,43,35)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="822.2" width="281.0" height="158.1" rx="14.0" fill="url(#g6563)"/>
+<rect x="62.5" y="822.7" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="80.0" y="961.6" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Documentario</text>
+<linearGradient id="g6564" x2="0" y2="1"><stop offset="0" stop-color="rgb(164,63,105)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(69,19,40)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="1076.2" width="281.0" height="158.1" rx="14.0" fill="url(#g6564)"/>
+<rect x="62.5" y="1076.8" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="80.0" y="1215.7" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Cinemeta</text>
+<linearGradient id="g6565" x2="0" y2="1"><stop offset="0" stop-color="rgb(164,63,105)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(69,19,40)" stop-opacity="1.000"/></linearGradient>
+<rect x="365.0" y="1076.2" width="281.0" height="158.1" rx="14.0" fill="url(#g6565)"/>
+<rect x="365.5" y="1076.8" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="383.0" y="1215.7" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">AIOMetadata</text>
+<rect x="59.5" y="639.6" width="286.0" height="163.1" rx="16.5" fill="none" stroke-width="5.0" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<linearGradient id="g6566" x2="0" y2="1"><stop offset="0" stop-color="rgb(168,63,49)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(71,19,12)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="642.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6566)"/>
+<rect x="62.5" y="642.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="80.0" y="781.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Azione</text>
+</g>
+</g>
+</g>
+</svg>

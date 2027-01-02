@@ -1,0 +1,23 @@
+[discord] not running; trying again now and then
+[discord] connected
+[discord] goodbye
+[discord] connected
+[discord] goodbye
+[discord] connected
+[discord] gone; trying again now and then
+[discord] connected
+[discord] connected
+[discord] connected
+[discord] an update refused (code 4000)
+[discord] an update refused (code 4000)
+[discord] closed by Discord (code 4000)
+[discord] the application id is not one Discord knows: off
+[discord] gone; trying again now and then
+[discord] gone; trying again now and then
+[discord] connected
+[discord] goodbye
+216 checks, 0 failed
+== Discord: off (no application id)
+== Discord: on (application 12345678901234567)
+== Discord: on (application 12345678901234567890)
+145 checks of words and id, 0 failed

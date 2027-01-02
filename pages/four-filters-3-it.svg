@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" fill="rgb(20,18,30)" fill-opacity="1.000"/>
+<clipPath id="c3275"><rect x="596.0" y="270.0" width="708.0" height="54.0"/></clipPath><g clip-path="url(#c3275)">
+<rect x="350.7" y="274.0" width="139.4" height="46.0" rx="23.0" fill="rgb(123,91,245)" fill-opacity="0.400"/>
+<rect x="351.2" y="274.5" width="138.4" height="45.0" rx="22.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.235"/>
+<path d="M369.7 298.0l5.0 5.0l9.0 -11.0" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<text x="394.7" y="305.0" font-size="21" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Italiano</text>
+<rect x="498.1" y="274.0" width="194.3" height="46.0" rx="23.0" fill="rgb(255,255,255)" fill-opacity="0.063"/>
+<rect x="498.6" y="274.5" width="193.3" height="45.0" rx="22.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.133"/>
+<text x="514.1" y="305.0" font-size="21" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.784">Qualsiasi qualità</text>
+<rect x="700.4" y="274.0" width="185.8" height="46.0" rx="23.0" fill="rgb(123,91,245)" fill-opacity="0.400"/>
+<rect x="700.9" y="274.5" width="184.8" height="45.0" rx="22.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.235"/>
+<path d="M719.4 298.0l5.0 5.0l9.0 -11.0" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<text x="744.4" y="305.0" font-size="21" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Fino a 20 GB</text>
+<rect x="894.2" y="274.0" width="169.8" height="46.0" rx="23.0" fill="rgb(123,91,245)" fill-opacity="0.400"/>
+<rect x="894.7" y="274.5" width="168.8" height="45.0" rx="22.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.235"/>
+<path d="M913.2 298.0l5.0 5.0l9.0 -11.0" fill="none" stroke-width="3" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<text x="938.2" y="305.0" font-size="21" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Fonti pulite</text>
+<rect x="1072.1" y="274.0" width="227.9" height="46.0" rx="23.0" fill="rgb(123,91,245)" fill-opacity="0.969"/>
+<text x="1088.1" y="305.0" font-size="21" font-weight="600" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Nascondile di nuovo</text>
+</g>
+</svg>

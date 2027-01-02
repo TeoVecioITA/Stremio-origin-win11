@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<g opacity="1.000">
+<clipPath id="c2513"><rect x="0.0" y="102.0" width="1920.0" height="978.0"/></clipPath><g clip-path="url(#c2513)">
+<g transform="translate(0.0 128.0)">
+<text x="62.0" y="33.6" font-size="32" font-weight="750" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.941">Piattaforme</text>
+<text x="62.0" y="287.7" font-size="32" font-weight="750" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.941">Anime</text>
+<text x="62.0" y="541.7" font-size="32" font-weight="750" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.941">Generi</text>
+<text x="62.0" y="975.8" font-size="32" font-weight="750" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.941">I tuoi addon</text>
+<rect x="1625.5" y="-6.0" width="232.5" height="48.0" rx="24.0" fill="rgb(255,255,255)" fill-opacity="0.078"/>
+<rect x="1626.0" y="-5.5" width="231.5" height="47.0" rx="23.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.133"/>
+<text x="1741.8" y="27.2" font-size="24" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.882">Tutti i cataloghi</text>
+<rect x="1400.8" y="-6.0" width="208.7" height="48.0" rx="24.0" fill="rgb(255,255,255)" fill-opacity="0.078"/>
+<rect x="1401.3" y="-5.5" width="207.7" height="47.0" rx="23.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.133"/>
+<text x="1505.2" y="27.2" font-size="24" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.882">Scegli per me</text>
+<linearGradient id="g5996" x2="0" y2="1"><stop offset="0" stop-color="rgb(35,125,191)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(5,50,83)" stop-opacity="1.000"/></linearGradient>
+<rect x="365.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g5996)"/>
+<linearGradient id="g5997" x2="0" y2="1"><stop offset="0" stop-color="rgb(99,32,1)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(31,29,37)" stop-opacity="1.000"/></linearGradient>
+<rect x="365.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g5997)"/>
+<linearGradient id="g5998" x2="0" y2="1"><stop offset="0" stop-color="rgb(11,111,184)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(4,42,70)" stop-opacity="0.929"/></linearGradient>
+<rect x="365.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g5998)"/>
+<rect x="365.5" y="54.5" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="383.0" y="193.4" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Prime Video</text>
+<linearGradient id="g5999" x2="0" y2="1"><stop offset="0" stop-color="rgb(42,78,166)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(8,26,70)" stop-opacity="1.000"/></linearGradient>
+<rect x="668.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g5999)"/>
+<linearGradient id="g6000" x2="0" y2="1"><stop offset="0" stop-color="rgb(65,49,59)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(1,8,18)" stop-opacity="1.000"/></linearGradient>
+<rect x="668.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6000)"/>
+<linearGradient id="g6001" x2="0" y2="1"><stop offset="0" stop-color="rgb(18,58,156)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(7,22,59)" stop-opacity="0.929"/></linearGradient>
+<rect x="668.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6001)"/>
+<rect x="668.5" y="54.5" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="686.0" y="193.4" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Disney+</text>
+<linearGradient id="g6002" x2="0" y2="1"><stop offset="0" stop-color="rgb(92,53,184)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(33,14,79)" stop-opacity="1.000"/></linearGradient>
+<rect x="971.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6002)"/>
+<linearGradient id="g6003" x2="0" y2="1"><stop offset="0" stop-color="rgb(63,22,20)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(50,49,48)" stop-opacity="1.000"/></linearGradient>
+<rect x="971.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6003)"/>
+<linearGradient id="g6004" x2="0" y2="1"><stop offset="0" stop-color="rgb(74,31,176)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(28,12,67)" stop-opacity="0.929"/></linearGradient>
+<rect x="971.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6004)"/>
+<rect x="971.5" y="54.5" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="989.0" y="193.4" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">HBO Max</text>
+<linearGradient id="g6005" x2="0" y2="1"><stop offset="0" stop-color="rgb(184,42,63)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(79,8,19)" stop-opacity="1.000"/></linearGradient>
+<rect x="1274.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6005)"/>
+<linearGradient id="g6006" x2="0" y2="1"><stop offset="0" stop-color="rgb(30,66,116)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(35,51,0)" stop-opacity="1.000"/></linearGradient>
+<rect x="1274.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6006)"/>
+<linearGradient id="g6007" x2="0" y2="1"><stop offset="0" stop-color="rgb(176,18,42)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(67,7,16)" stop-opacity="0.929"/></linearGradient>
+<rect x="1274.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6007)"/>
+<rect x="1274.5" y="54.5" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="1292.0" y="193.4" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix Kids</text>
+<linearGradient id="g6008" x2="0" y2="1"><stop offset="0" stop-color="rgb(164,107,42)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(69,41,8)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="308.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6008)"/>
+<linearGradient id="g6009" x2="0" y2="1"><stop offset="0" stop-color="rgb(28,39,77)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(20,28,30)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="308.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6009)"/>
+<linearGradient id="g6010" x2="0" y2="1"><stop offset="0" stop-color="rgb(154,90,18)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(59,34,7)" stop-opacity="0.929"/></linearGradient>
+<rect x="62.0" y="308.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6010)"/>
+<rect x="62.5" y="308.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="80.0" y="447.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">In corso</text>
+<linearGradient id="g6011" x2="0" y2="1"><stop offset="0" stop-color="rgb(68,121,63)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(21,48,19)" stop-opacity="1.000"/></linearGradient>
+<rect x="365.0" y="308.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6011)"/>
+<linearGradient id="g6012" x2="0" y2="1"><stop offset="0" stop-color="rgb(124,84,45)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(5,29,46)" stop-opacity="1.000"/></linearGradient>
+<rect x="365.0" y="308.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6012)"/>
+<linearGradient id="g6013" x2="0" y2="1"><stop offset="0" stop-color="rgb(47,106,42)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(18,40,16)" stop-opacity="0.929"/></linearGradient>
+<rect x="365.0" y="308.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6013)"/>
+<rect x="365.5" y="308.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="383.0" y="447.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">In arrivo</text>
+<linearGradient id="g6014" x2="0" y2="1"><stop offset="0" stop-color="rgb(42,135,125)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(8,55,50)" stop-opacity="1.000"/></linearGradient>
+<rect x="668.0" y="308.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6014)"/>
+<linearGradient id="g6015" x2="0" y2="1"><stop offset="0" stop-color="rgb(86,56,3)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(4,37,55)" stop-opacity="1.000"/></linearGradient>
+<rect x="668.0" y="308.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6015)"/>
+<linearGradient id="g6016" x2="0" y2="1"><stop offset="0" stop-color="rgb(18,122,110)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(7,46,42)" stop-opacity="0.929"/></linearGradient>
+<rect x="668.0" y="308.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6016)"/>
+<rect x="668.5" y="308.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="686.0" y="410.3" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Anime della</text>
+<text x="686.0" y="447.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">stagione</text>
+<linearGradient id="g6017" x2="0" y2="1"><stop offset="0" stop-color="rgb(168,63,49)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(71,19,12)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6017)"/>
+<linearGradient id="g6018" x2="0" y2="1"><stop offset="0" stop-color="rgb(84,28,92)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(53,15,21)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6018)"/>
+<linearGradient id="g6019" x2="0" y2="1"><stop offset="0" stop-color="rgb(158,42,26)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(60,16,10)" stop-opacity="0.929"/></linearGradient>
+<rect x="62.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6019)"/>
+<rect x="62.5" y="562.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="80.0" y="701.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Azione</text>
+<linearGradient id="g6020" x2="0" y2="1"><stop offset="0" stop-color="rgb(164,121,40)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(69,48,7)" stop-opacity="1.000"/></linearGradient>
+<rect x="365.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6020)"/>
+<linearGradient id="g6021" x2="0" y2="1"><stop offset="0" stop-color="rgb(51,73,60)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(38,16,37)" stop-opacity="1.000"/></linearGradient>
+<rect x="365.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6021)"/>
+<linearGradient id="g6022" x2="0" y2="1"><stop offset="0" stop-color="rgb(154,106,16)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(59,40,6)" stop-opacity="0.929"/></linearGradient>
+<rect x="365.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6022)"/>
+<rect x="365.5" y="562.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="383.0" y="701.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Commedia</text>
+<linearGradient id="g6023" x2="0" y2="1"><stop offset="0" stop-color="rgb(110,39,49)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(42,7,12)" stop-opacity="1.000"/></linearGradient>
+<rect x="668.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6023)"/>
+<linearGradient id="g6024" x2="0" y2="1"><stop offset="0" stop-color="rgb(49,46,22)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(23,57,3)" stop-opacity="1.000"/></linearGradient>
+<rect x="668.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6024)"/>
+<linearGradient id="g6025" x2="0" y2="1"><stop offset="0" stop-color="rgb(94,15,26)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(36,6,10)" stop-opacity="0.929"/></linearGradient>
+<rect x="668.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6025)"/>
+<rect x="668.5" y="562.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="686.0" y="701.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Horror</text>
+<linearGradient id="g6026" x2="0" y2="1"><stop offset="0" stop-color="rgb(44,107,153)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(9,41,64)" stop-opacity="1.000"/></linearGradient>
+<rect x="971.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6026)"/>
+<linearGradient id="g6027" x2="0" y2="1"><stop offset="0" stop-color="rgb(17,90,117)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(8,59,19)" stop-opacity="1.000"/></linearGradient>
+<rect x="971.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6027)"/>
+<linearGradient id="g6028" x2="0" y2="1"><stop offset="0" stop-color="rgb(20,90,142)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(8,34,54)" stop-opacity="0.929"/></linearGradient>
+<rect x="971.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6028)"/>
+<rect x="971.5" y="562.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="989.0" y="701.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Fantascienza</text>
+<linearGradient id="g6029" x2="0" y2="1"><stop offset="0" stop-color="rgb(121,68,110)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(48,21,42)" stop-opacity="1.000"/></linearGradient>
+<rect x="1274.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6029)"/>
+<linearGradient id="g6030" x2="0" y2="1"><stop offset="0" stop-color="rgb(15,63,79)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(57,36,49)" stop-opacity="1.000"/></linearGradient>
+<rect x="1274.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6030)"/>
+<linearGradient id="g6031" x2="0" y2="1"><stop offset="0" stop-color="rgb(106,47,94)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(40,18,36)" stop-opacity="0.929"/></linearGradient>
+<rect x="1274.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6031)"/>
+<rect x="1274.5" y="562.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="1292.0" y="701.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Drammatico</text>
+<linearGradient id="g6032" x2="0" y2="1"><stop offset="0" stop-color="rgb(102,98,63)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(38,36,19)" stop-opacity="1.000"/></linearGradient>
+<rect x="1577.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6032)"/>
+<linearGradient id="g6033" x2="0" y2="1"><stop offset="0" stop-color="rgb(110,108,47)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(42,38,1)" stop-opacity="1.000"/></linearGradient>
+<rect x="1577.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6033)"/>
+<linearGradient id="g6034" x2="0" y2="1"><stop offset="0" stop-color="rgb(85,80,42)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(32,30,16)" stop-opacity="0.929"/></linearGradient>
+<rect x="1577.0" y="562.1" width="281.0" height="158.1" rx="14.0" fill="url(#g6034)"/>
+<rect x="1577.5" y="562.6" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="1595.0" y="701.5" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Guerra</text>
+<linearGradient id="g6035" x2="0" y2="1"><stop offset="0" stop-color="rgb(63,111,96)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(19,43,35)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="742.2" width="281.0" height="158.1" rx="14.0" fill="url(#g6035)"/>
+<linearGradient id="g6036" x2="0" y2="1"><stop offset="0" stop-color="rgb(3,115,34)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(46,28,21)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="742.2" width="281.0" height="158.1" rx="14.0" fill="url(#g6036)"/>
+<linearGradient id="g6037" x2="0" y2="1"><stop offset="0" stop-color="rgb(42,95,78)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(16,36,30)" stop-opacity="0.929"/></linearGradient>
+<rect x="62.0" y="742.2" width="281.0" height="158.1" rx="14.0" fill="url(#g6037)"/>
+<rect x="62.5" y="742.7" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="80.0" y="881.6" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Documentario</text>
+<rect x="59.5" y="51.5" width="286.0" height="163.1" rx="16.5" fill="none" stroke-width="5.0" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<linearGradient id="g6038" x2="0" y2="1"><stop offset="0" stop-color="rgb(184,31,40)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(79,3,7)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6038)"/>
+<linearGradient id="g6039" x2="0" y2="1"><stop offset="0" stop-color="rgb(3,115,34)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(46,28,21)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6039)"/>
+<linearGradient id="g6040" x2="0" y2="1"><stop offset="0" stop-color="rgb(176,6,16)" stop-opacity="0.302"/><stop offset="1" stop-color="rgb(67,2,6)" stop-opacity="0.929"/></linearGradient>
+<rect x="62.0" y="54.0" width="281.0" height="158.1" rx="14.0" fill="url(#g6040)"/>
+<rect x="62.5" y="54.5" width="280.0" height="157.1" rx="13.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.094"/>
+<text x="80.0" y="193.4" font-size="31" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.980">Netflix</text>
+</g>
+</g>
+</g>
+</svg>

@@ -1,0 +1,37 @@
+[lib] marked watched: the show waits at tt9:1:2
+[lib] marked watched: the show waits at tt9:2:1
+[again] from the beginning, the marks kept
+[lib] marked watched: the show waits at tt9:1:2
+[again] stopped: back to where it was
+[lib] marked watched: the show waits at tt9:2:2
+[lib] marked watched: nothing next out, out of Continue Watching
+[again] from the beginning, the marks kept
+[lib] marked watched: the show waits at tt9:2:1
+[lib] marked watched: the show waits at tt9:2:2
+[lib] marked watched: nothing next out, out of Continue Watching
+[again] over: seen from beginning to end
+[again] from the beginning, the marks kept
+48 checks, 0 failed
+[player] next episode: its source is ready (A)
+[player] next episode's previews: made ahead from A (0.0 GB)
+[player] next episode: the source made ready
+[player] next episode: its source is ready (A)
+[player] next episode's previews: made ahead from A (0.0 GB)
+[player] next episode: the source made ready
+[player] next episode: its source is ready (A)
+[player] next episode's previews: made ahead from A (0.0 GB)
+[player] next episode: the source made ready
+[player] next episode: its source is ready (A)
+[player] next episode's previews: made ahead from A (0.0 GB)
+[player] next episode: its source is ready (A)
+[player] next episode's previews: made ahead from A (0.0 GB)
+[player] next episode's previews: no direct or debrid stream for it
+[player] next episode: its source is ready (A)
+21 checks, 0 failed
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/linecard.c:24:158: runtime error: left shift of 226 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/linecard.c:27:58: runtime error: left shift of 170 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/linecard.c:28:123: runtime error: left shift of 190 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/tests/svg/svg.h:46:376: runtime error: left shift of 230 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/linecard.c:28:230: runtime error: left shift of 190 by 24 places cannot be represented in type 'int'
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/screens/linecard.c:26:169: runtime error: left shift of 140 by 24 places cannot be represented in type 'int'
+1120 checks, 0 failed

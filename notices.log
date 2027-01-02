@@ -1,0 +1,103 @@
+     , na, 
+     , store_get(
+     Added to favorites
+     Added to {list}
+     Addons already match your account
+     Addons updated
+     Addons updated: {a} added
+     Addons updated: {a} added, {r} removed
+     Addons updated: {r} removed
+     Already downloaded
+     Already downloading
+     Asking the addons: up to 12 seconds
+     Back to where you were
+     Cerco. Il riquadro arriva solo se ci sono fonti buone
+     Checking for updates…
+     Chiedo agli addon: fino a 12 secondi
+     Cleared finished items (files kept)
+     Converting the sound for this TV…
+RED  Could not check for updates
+RED  Could not check the connection. Try again in a moment
+RED  Could not create download folder
+RED  Could not load title
+RED  Could not play
+RED  Couldn’t load these subtitles
+RED  Couldn’t load these subtitles
+RED  Couldn’t reach Trakt. Try again in a moment
+RED  Couldn’t reach your account: addons not synced
+RED  Couldn’t start the torrent engine
+     Download link copied to clipboard
+RED  Downloaded file not found — check its folder
+RED  Downloaded file not found on disk
+     Downloads will be saved in your Videos folder
+RED  File not found — opened its saved folder
+     Filler episodes skipped: {n}
+     Finding stream to download…
+     From the first episode. What you had watched stays marked
+     Getting a code from Trakt…
+RED  Give the main profile a lock, or anyone can change this
+RED  Give the main profile a lock: its code will be asked to leave this one
+     Install it from the Homebrew Channel
+     La riga è tornata com'era
+     Looking. The card comes if there are good sources
+     Marked as unwatched
+     Marked as watched
+     Minutes left for today: {n}
+     Moving the sound…
+RED  No episode of this series is watched yet
+RED  No films found for this person
+RED  No link to copy
+     No longer waited for
+RED  No reviews for this title
+RED  No stream URL to download
+RED  No stream suits this TV. Pick one from the list
+RED  No subtitles found for this one
+RED  No trailer available
+RED  Not on a Kids profile
+RED  Nothing left to watch of it
+     Phone connected
+     Phone disconnected
+     Playing from disk
+     Press again to exit
+     Ratings and comments now come from Trakt too
+     Removed from favorites
+     Seen again from beginning to end
+     Settings updated from your phone
+     Sign in to sync addons
+     Signing in with your phone’s account
+     Signing in…
+     Signing out…
+     Speed test stopped
+     Stats for nerds off
+     Stats for nerds on
+RED  Styled subtitles are too heavy here: shown plain
+RED  Subtitle extraction failed
+     Subtitles for this bit only
+     Subtitles synced {n} s
+     Syncing…
+     The Trakt id is gone
+RED  The main profile needs a lock first: without it anyone could add time
+     The row is back as it was
+RED  The update failed
+RED  There is no more room tonight
+RED  This TV can’t change the speed of this video
+RED  This TV can’t play this video’s sound (DTS or TrueHD)
+RED  This channel isn't broadcasting right now
+     This magnet link names no torrent
+RED  This stream can't be downloaded
+RED  This stream doesn't support downloading (HLS) — please choose another source
+RED  This video’s sound can’t be moved
+     Titles and descriptions in English
+     Titles and descriptions in your language
+RED  Too many downloads: remove some first
+RED  Too many films waited for
+RED  Torrent server not reachable: playing here
+     Torrent stream — open Sources and long-press to copy its magnet link
+     Trakt is disconnected
+     You have the latest version
+     You will find it on Home when there is a good source. The app looks now and then, while it is open
+RED  Your Stremio sign-in ended on another device. Sign in again
+     Your connection: {n} Mbps. Play now starts the best stream
+     back
+     {n} more minutes, for today
+0 failed

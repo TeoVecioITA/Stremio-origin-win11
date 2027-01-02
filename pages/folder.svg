@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<text x="62.0" y="170.3" font-size="46" font-weight="800" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.000">Netflix</text>
+<clipPath id="c2520"><rect x="0.0" y="188.0" width="1920.0" height="892.0"/></clipPath><g clip-path="url(#c2520)">
+<g opacity="1.000">
+<g transform="translate(0.0 214.0)">
+<text x="62.0" y="31.5" font-size="30" font-weight="700" text-anchor="start" fill="rgb(233,233,238)" fill-opacity="1.000">Film</text>
+<linearGradient id="g6180" x2="0" y2="1"><stop offset="0" stop-color="rgb(33,13,75)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(43,61,3)" stop-opacity="1.000"/></linearGradient>
+<rect x="306.0" y="52.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6180)"/>
+<linearGradient id="g6181" x2="0" y2="1"><stop offset="0" stop-color="rgb(63,68,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(43,36,17)" stop-opacity="1.000"/></linearGradient>
+<rect x="550.0" y="52.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6181)"/>
+<linearGradient id="g6182" x2="0" y2="1"><stop offset="0" stop-color="rgb(93,124,62)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,12,31)" stop-opacity="1.000"/></linearGradient>
+<rect x="794.0" y="52.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6182)"/>
+<linearGradient id="g6183" x2="0" y2="1"><stop offset="0" stop-color="rgb(93,124,62)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,12,31)" stop-opacity="1.000"/></linearGradient>
+<rect x="1038.0" y="52.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6183)"/>
+<linearGradient id="g6184" x2="0" y2="1"><stop offset="0" stop-color="rgb(124,51,56)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,51,44)" stop-opacity="1.000"/></linearGradient>
+<rect x="1282.0" y="52.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6184)"/>
+<linearGradient id="g6185" x2="0" y2="1"><stop offset="0" stop-color="rgb(124,51,56)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,51,44)" stop-opacity="1.000"/></linearGradient>
+<rect x="1526.0" y="52.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6185)"/>
+<linearGradient id="g6186" x2="0" y2="1"><stop offset="0" stop-color="rgb(26,107,50)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,27,58)" stop-opacity="1.000"/></linearGradient>
+<rect x="1770.0" y="52.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6186)"/>
+<text x="62.0" y="453.5" font-size="30" font-weight="700" text-anchor="start" fill="rgb(233,233,238)" fill-opacity="1.000">Serie TV</text>
+<linearGradient id="g6187" x2="0" y2="1"><stop offset="0" stop-color="rgb(33,13,75)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(43,61,3)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="474.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6187)"/>
+<linearGradient id="g6188" x2="0" y2="1"><stop offset="0" stop-color="rgb(33,13,75)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(43,61,3)" stop-opacity="1.000"/></linearGradient>
+<rect x="306.0" y="474.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6188)"/>
+<linearGradient id="g6189" x2="0" y2="1"><stop offset="0" stop-color="rgb(63,68,69)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(43,36,17)" stop-opacity="1.000"/></linearGradient>
+<rect x="550.0" y="474.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6189)"/>
+<linearGradient id="g6190" x2="0" y2="1"><stop offset="0" stop-color="rgb(93,124,62)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,12,31)" stop-opacity="1.000"/></linearGradient>
+<rect x="794.0" y="474.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6190)"/>
+<linearGradient id="g6191" x2="0" y2="1"><stop offset="0" stop-color="rgb(93,124,62)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,12,31)" stop-opacity="1.000"/></linearGradient>
+<rect x="1038.0" y="474.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6191)"/>
+<linearGradient id="g6192" x2="0" y2="1"><stop offset="0" stop-color="rgb(124,51,56)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,51,44)" stop-opacity="1.000"/></linearGradient>
+<rect x="1282.0" y="474.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6192)"/>
+<linearGradient id="g6193" x2="0" y2="1"><stop offset="0" stop-color="rgb(124,51,56)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,51,44)" stop-opacity="1.000"/></linearGradient>
+<rect x="1526.0" y="474.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6193)"/>
+<linearGradient id="g6194" x2="0" y2="1"><stop offset="0" stop-color="rgb(26,107,50)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(44,27,58)" stop-opacity="1.000"/></linearGradient>
+<rect x="1770.0" y="474.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6194)"/>
+<rect x="59.5" y="49.5" width="225.0" height="335.0" rx="16.5" fill="none" stroke-width="5.0" stroke="rgb(255,255,255)" stroke-opacity="1.000"/>
+<linearGradient id="g6195" x2="0" y2="1"><stop offset="0" stop-color="rgb(33,13,75)" stop-opacity="1.000"/><stop offset="1" stop-color="rgb(43,61,3)" stop-opacity="1.000"/></linearGradient>
+<rect x="62.0" y="52.0" width="220.0" height="330.0" rx="14.0" fill="url(#g6195)"/>
+</g>
+</g>
+</g>
+</svg>

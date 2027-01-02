@@ -1,0 +1,17 @@
+82 PC words, 754 phrases looked at, 0 wrong
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/core/i18n.c: In function ‘i18n_key_of’:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/core/i18n.c:101:3: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  101 |   if (!dict || !tr) return NULL; const cJSON *it;
+      |   ^~
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/core/i18n.c:101:34: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  101 |   if (!dict || !tr) return NULL; const cJSON *it;
+      |                                  ^~~~~
+3 checks, 0 failed
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/core/i18n.c: In function ‘i18n_key_of’:
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/core/i18n.c:101:3: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  101 |   if (!dict || !tr) return NULL; const cJSON *it;
+      |   ^~
+/home/runner/work/Stremio-origin-win11/Stremio-origin-win11/src/core/i18n.c:101:34: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  101 |   if (!dict || !tr) return NULL; const cJSON *it;
+      |                                  ^~~~~
+7 checks, 0 failed

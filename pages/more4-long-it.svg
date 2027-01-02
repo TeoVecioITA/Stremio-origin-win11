@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Segoe UI,Arial,sans-serif"><rect width="1920" height="1080" fill="#241d38"/>
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" fill="rgb(48,56,64)" fill-opacity="1.000"/>
+<g opacity="1.000">
+<g transform="translate(0.0 0.0)">
+<rect x="340.0" y="54.0" width="1240.0" height="300.0" rx="32.0" fill="rgb(18,16,28)" fill-opacity="0.886"/>
+<rect x="340.5" y="54.5" width="1239.0" height="299.0" rx="31.5" fill="none" stroke-width="1.0" stroke="rgb(255,255,255)" stroke-opacity="0.133"/>
+<text x="380.0" y="107.2" font-size="24" font-weight="700" text-anchor="start" fill="rgb(164,139,255)" fill-opacity="1.000">Frase per frase</text>
+<text x="1540.0" y="107.2" font-size="24" font-weight="600" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="0.549">1204 / 1204</text>
+<text x="960.0" y="167.7" font-size="34" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.980">Se mi avessi ascoltato quando ti ho detto di non aprire quella porta,</text>
+<text x="960.0" y="213.7" font-size="34" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.980">adesso non saremmo qui a parlarne con la polizia che ci aspetta in fondo</text>
+<text x="960.0" y="259.7" font-size="34" font-weight="650" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.980">alle scale.</text>
+<circle cx="397.0" cy="312.0" r="17.0" fill="rgb(255,255,255)" fill-opacity="0.157"/>
+<text x="397.0" y="317.8" font-size="15" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.902">◆</text>
+<text x="424.0" y="320.1" font-size="22" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.745">La frase appena detta</text>
+<circle cx="1523.0" cy="312.0" r="17.0" fill="rgb(255,255,255)" fill-opacity="0.157"/>
+<text x="1523.0" y="317.8" font-size="15" font-weight="700" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="0.902">◆</text>
+<text x="1346.8" y="320.1" font-size="22" font-weight="500" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="0.745">La frase dopo</text>
+</g>
+</g>
+</svg>
