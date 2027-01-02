@@ -82,6 +82,7 @@ static VidTrack g_audios[MAX_TRACKS], g_subs[MAX_TRACKS];
 static int g_n_audio, g_n_sub, g_audio_cur, g_sub_cur = -1;
 static int g_audio_ids[MAX_TRACKS], g_sub_ids[MAX_TRACKS];
 static double g_sub_delay;
+static double g_aud_delay; /* the sound moved against the picture, seconds (+ later) */
 
 /* ---- Property observation reply_userdata IDs ---- */
 enum {
@@ -371,6 +372,17 @@ static double sub_pos(void) { int pct = atoi(store_get("subsPosPct", "8")); if (
 void video_win_sub_lift(double pct) {
   double was = sub_pos(); g_sub_up = pct; double pos = sub_pos();
   if (g_mpv && g_sub_cur >= 0 && pos != was) mpv_set_property_async(g_mpv, 0, "sub-pos", MPV_FORMAT_DOUBLE, &pos);
+}
+
+/* the audio menu's Delay: libmpv moves the sound itself (the TV has to send the file through its converter). It does so by
+   moving the picture to it: a frozen picture for a sound made earlier, a rush of frames for a later one, as long as the
+   change is. again: the film taken up from where it is instead, both right at once */
+void video_win_audio_delay(double s, int again) {
+  if (s == g_aud_delay) return;
+  g_aud_delay = s;
+  if (g_mpv) mpv_set_property_async(g_mpv, 0, "audio-delay", MPV_FORMAT_DOUBLE, &g_aud_delay);
+  if (g_mpv && again) { const char *cmd[] = { "seek", "0", "relative+exact", NULL }; mpv_command_async(g_mpv, 0, cmd); }
+  fprintf(stderr, "[audio] delay %+.2f s%s\n", s, again ? ", taken up from here" : "");
 }
 
 void video_win_sub_style(double delaySec) {
@@ -842,6 +854,7 @@ static int init_mpv_backend_ex(int use_gpu_next, int force_gpu_api) {
 
   if (!g_vo_gpu_next) ensure_render_ctx();
   video_win_sub_style(g_sub_delay);
+  mpv_set_property_async(g_mpv, 0, "audio-delay", MPV_FORMAT_DOUBLE, &g_aud_delay);
   fprintf(stderr, "[video] libmpv initialized (vo=%s api=%s hwdec=%s hdr_display=%d)\n",
           g_vo_gpu_next ? "gpu-next" : "libmpv",
           g_vo_gpu_next ? (g_vo_gpu_api_active == HDRPIPE_GPU_VULKAN ? "vulkan" : "d3d11") : "angle",
