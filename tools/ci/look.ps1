@@ -46,7 +46,7 @@ if (!$env:LOOK_ONLY -or $env:LOOK_ONLY -notmatch 'look: ' -or $env:LOOK_ONLY -ma
   # the TMDB key for some of them only (a made-up key, gone afterwards)
   $nk = 'import json,sys; p=sys.argv[1]; d=json.load(open(p,encoding=~utf-8~)); d.update({~tmdbAll~:~false~,~tmdbNot~:~aaaaaaa2~}) if sys.argv[2]==~1~ else [d.pop(k,None) for k in (~tmdbAll~,~tmdbNot~)]; json.dump(d,open(p,~w~,encoding=~utf-8~),ensure_ascii=False)'.Replace('~', "'")
   python -I -c $nk $ns 1; [IO.File]::WriteAllText("$data\StremioOrigin\tmdb.key", '0123456789abcdef0123456789abcdef')
-  Look 'names-keys' @(500) @{ SB_OPEN = 'settings:Keys' }
+  Look 'names-keys' @(500) @{ SB_OPEN = 'settings:Keys'; SB_SCRIPT = '330:down,350:down,370:down,390:down' }
   Remove-Item "$data\StremioOrigin\tmdb.key" -ErrorAction SilentlyContinue; python -I -c $nk $ns 0
   python -I -c $names $ns 0
 }
