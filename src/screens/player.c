@@ -59,6 +59,7 @@
 #include "screens/pstudio.h"
 #define EMB_MAX MKV_TRACKS /* the subtitle tracks listed from inside a file: every one core/mkvsubs.c reads (16 cut off the later languages of releases with 20-40 of them) */
 #include "core/stinger.h"
+#include "core/said.h"
 
 /* ---- the stream's text, read for the info chips: resolution, HDR, audio ---- */
 static void lower(const char *s, char *out, size_t cap) { size_t i = 0; for (; s[i] && i + 1 < cap; i++) out[i] = (char)tolower((unsigned char)s[i]); out[i] = 0; }
@@ -567,7 +568,8 @@ static void sub_tag_url_(const char *u, char *tag, size_t cap) {
   if (!d) return; size_t l = (size_t)(u + n - d); if (l >= sizeof e) return; for (size_t k = 0; k < l; k++) e[k] = (char)tolower((unsigned char)d[k]); e[l] = 0;
   snprintf(tag, cap, "%s", !strcmp(e, "ass") || !strcmp(e, "ssa") ? "ASS" : !strcmp(e, "sup") ? "PGS" : !strcmp(e, "idx") || !strcmp(e, "sub") ? "VobSub" : ""); }
 static void sub_begin(void) { SL.tok++; SL.at = SL.waitAt = now_(); SL.checkAt = 0; SL.wait = 1; SL.tv = SL.mkv = SL.failed = SL.shown = SL.retry = SL.ready = 0; }
-static void sub_reset(void) { probesFilm = 0; unsigned t = SL.tok + 1; memset(&SL, 0, sizeof SL); SL.tok = t; memset(embKind, 0, sizeof embKind); memset(embTag, 0, sizeof embTag); }
+static struct { int hold; double holdAt; char sub[SB_SUB_URL + 8]; } SD; /* "What did they say?" (core/said.h): the subtitles it put on; the film held until their lines are in */
+static void sub_reset(void) { said_drop(); memset(&SD, 0, sizeof SD); probesFilm = 0; unsigned t = SL.tok + 1; memset(&SL, 0, sizeof SL); SL.tok = t; memset(embKind, 0, sizeof embKind); memset(embTag, 0, sizeof embTag); }
 static void tv_text_again(void) { P.txtAgainAt = 0; P.txtAgain = SL.tv && !strncmp(P.curSub, "emb:", 4) ? atoi(P.curSub + 4) + 1 : 0; } /* the same file loaded again in the film (the torrent again, the fallback URL): a new stream starts with no subtitle track of its own */
 static int tv_has_text(int n) { VidTrack t[24]; int k = video_text_tracks(t, 24); for (int i = 0; i < k; i++) if (t[i].idx == n) return 1; return 0; }
 static const char *play_url(void); /* (the address the TV loads: the app's relay or the file's own; below) */
@@ -711,6 +713,7 @@ static void show_pref_put(const char *k, const char *v) { /* v NULL: that one fo
   cJSON *a = store_node("showPrefs"); cJSON *n = cJSON_IsObject(a) ? cJSON_Duplicate(a, 1) : cJSON_CreateObject(); cJSON *o = cJSON_GetObjectItemCaseSensitive(n, P.id); if (!o) { o = cJSON_CreateObject(); cJSON_AddItemToObject(n, P.id, o); }
   cJSON_DeleteItemFromObjectCaseSensitive(o, k); if (v) cJSON_AddStringToObject(o, k, v); if (!cJSON_GetArraySize(o)) cJSON_DeleteItemFromObjectCaseSensitive(n, P.id); store_set_node("showPrefs", n); }
 static void show_pref_sub(void) { /* the subtitle on now, chosen by hand */
+  said_drop(); /* (theirs from now on, not for a bit) */
   P.autoSubDone = 1; /* (a list arriving later never overrides it: Off picked while they load stays off) */
   if (!show_prefs_on()) return; const char *w = want_sub(); char kind[8] = "", lang[24] = "", name[96] = "";
   if (!strcmp(P.curSub, "off")) snprintf(kind, sizeof kind, "off");
@@ -1333,6 +1336,7 @@ static void build_btns(void) {
   if (!P.isTrailer && !live_title()) B("dl", "download", T("Download"), 0);
   if (P.isTrailer) { if (trSubsN) B("cc", "p_subs", T("Subtitles"), 0); } /* a trailer's captions: one press on, one off */
   else if (!live_title()) B("subs", "p_subs", T("Subtitles"), 0); /* (a live channel: none to choose) */
+  if (!P.isTrailer && !live_title()) B("said", "p_said", T("What did they say?"), 0);
   if (!P.isTrailer) B("aud", "p_aud", T("Audio"), 0);
   if (!P.isTrailer && !live_title()) B("spd", "", T("Speed"), 0); /* (its face: the speed, as a number) */
   const char *am = !strcmp(P.aspect, "fill") ? "Fill the screen" : !strcmp(P.aspect, "zoom") ? "Zoom" : "Original"; B("asp", "p_asp", T(am), 0);
@@ -2091,10 +2095,28 @@ static void dl_current_stream(void) {
   }
   dl_add_stream(&it, P.vid, epLbl, &st);
 }
+/* ---- "What did they say?" (core/said.h): the CH key's lower half, or its button: 10 s back, and with the subtitles off
+   they come on for that bit alone, the film held until their lines are in; past the place it was asked at they go ---- */
+static int said_choose(void) { /* the subtitles for it, on; 0 none in this film */
+  static SaidSub l[600]; int n = 0; static VidTrack ts[16]; int nt = video_audio_tracks(ts, 16), sel = P.curAud >= 0 ? P.curAud : video_audio_current(); const char *spoken = ""; for (int i = 0; i < nt; i++) if (ts[i].idx == sel) spoken = ts[i].lang;
+  for (int i = 0; i < P.nEmb && i < 16 && n < 600; i++) { int pic = embKind[i] == 3; if (pic ? !pics_ours(i) : !P.mkvTracksOk && !tv_has_text(P.emb[i].idx)) continue; l[n++] = (SaidSub){ i, P.emb[i].lang, emb_forced(&P.emb[i]), emb_comm(&P.emb[i]), pic, 0, strcasestr(P.emb[i].name, "sdh") != NULL }; }
+  for (int li = 1; li <= 2; li++) { const SubEntry *x = li == 1 ? P.ext : P.adx; int m = li == 1 ? P.nExt : P.nAdx; for (int i = 0; i < m && n < 600; i++) l[n++] = (SaidSub){ li * 100000 + i, x[i].lang, x[i].forced, 0, 0, 1, 0 }; }
+  const char *want[4] = { js_str(show_pref(), "sl", ""), want_sub(), i18n_lang(), spoken }; int r = said_pick(l, n, want, 4, lang_match); if (r < 0) return 0;
+  if (r < 100000) set_emb_sub(P.emb[r].idx); else set_ext_sub(r / 100000, &(r < 200000 ? P.ext : P.adx)[r % 100000]); return strcmp(P.curSub, "off") != 0; }
+static void said_go(void) {
+  if (!P.live || P.closing || P.ended || P.pw.on || P.isTrailer || live_title() || dur() <= 0) return; if (P.seekT >= 0) cancel_seek(); double t = video_time(), from = t > SAID_BACK ? t - SAID_BACK : 0;
+  if (!said_again(t, from) && !strcmp(P.curSub, "off")) { if (said_choose()) { said_begin(t, from); snprintf(SD.sub, sizeof SD.sub, "%s", P.curSub); toast(T("Subtitles for this bit only"), 2500, NULL); } else toast(T("No subtitles found for this one"), 2500, NULL); }
+  int was = paused(); if (P.mode == 1 || P.mode == 3) hide_osd(); video_seek(from); if (said_on() && SL.wait) { SD.hold = 1; SD.holdAt = now_(); if (!paused()) video_pause(); } else if (was) play_on();
+  fprintf(stderr, "[said] back to %.0f s (%s)\n", from, said_on() ? "subtitles for this bit" : "the subtitles as they are"); }
+static void said_run(void) {
+  if (said_on() && strcmp(P.curSub, SD.sub)) said_drop(); /* (not to be read, or another choice since) */
+  if (SD.hold) { double h = now_() - SD.holdAt; if (!said_on() || !SL.wait || h > 6) { SD.hold = 0; if (video_state() != VID_PLAYING) play_on(); } else if (h > 1 && video_state() == VID_PLAYING) SD.hold = 0; return; }
+  if (said_on() && P.seekT < 0 && !video_settling() && said_over(video_time())) { subs_off(); fprintf(stderr, "[said] over: the subtitles off again\n"); } }
 static void act(const char *id) {
   if (!strcmp(id, "pp")) toggle(); else if (!strcmp(id, "beg")) from_start(); else if (!strcmp(id, "asp")) next_aspect(); else if (!strcmp(id, "spd")) next_speed(); else if (!strcmp(id, "nxt")) next_auto(); else if (!strcmp(id, "cc")) cc_toggle();
   else if (!strcmp(id, "dl")) { dl_current_stream(); }
   else if (!strcmp(id, "chn")) { hub_from_player(); return; }
+  else if (!strcmp(id, "said")) { said_go(); return; }
   else open_tray(!strcmp(id, "eps") ? 1 : !strcmp(id, "src") ? 2 : !strcmp(id, "aud") ? 3 : 4);
   arm_hide();
 }
@@ -2128,6 +2150,7 @@ void player_key(int k, int down) {
   if (k == K_PAUSE) { if (!paused()) { video_pause(); save_progress(1); } show_osd(1); return; }
   if (k == K_PLAYPAUSE) { toggle(); show_osd(1); return; }
   if (k == K_STOP || k == K_EXIT) { close_player(0, 0); return; }
+  if (k == K_CH_DOWN && (P.mode == 0 || P.mode == 1 || P.mode == 3) && !P.isTrailer && !live_title()) { said_go(); return; } /* what did they say? */
   if (k == K_REW) { seek_by(-1); return; } if (k == K_FF) { seek_by(1); return; }
   if (k == K_BACK) { back(); return; }
   if (P.mode == 2) { tray_key(k); return; }
@@ -2804,6 +2827,7 @@ void player_tick(float dt) {
   if (P.open && !P.closing && mkv) { extern void video_win_dv_compat(int id); video_win_dv_compat(mkv_dovi_compat(mkv)); } /* (Profile 8.4 by its name) */
 #endif
   speed_tick(); taste_watch_tick(dt);
+  if (P.open && !P.closing && P.live) said_run();
   if (awayHold && (!P.open || P.closing)) awayHold = 0;
   if (awayHold && video_state() == VID_PLAYING) { extern int app_behind(void); if (app_behind()) { video_pause(); save_progress(1); fprintf(stderr, "[player] behind another app: held as it started\n"); } }
   status_tick(); pw_tick(); ps_tick(); if (getenv("SB_PREV_LOG")) sp_dev_log(); { static double npAt; if (now_() - npAt > 1) { npAt = now_(); np_tick(); } }
@@ -2904,7 +2928,7 @@ void player_tick(float dt) {
     if (P.ssOn && !paused()) ss_exit();
     /* (the player has no screensaver of its own any more: the app's one comes over a paused film) */
     if (paused()) { if (!P.pzSince) P.pzSince = now_(); } else P.pzSince = 0; /* (how long it has been paused, any way) */
-    int pz = paused() && P.mode != 2 && P.mode != 7 && !P.pw.on; if (pz && !P.pausedShown) { if (!P.pausedAt) P.pausedAt = now_(); if (now_() - P.pausedAt > 0.35) { P.pausedShown = 1; show_osd(1); } }
+    int pz = paused() && P.mode != 2 && P.mode != 7 && !SD.hold && !P.pw.on; if (pz && !P.pausedShown) { if (!P.pausedAt) P.pausedAt = now_(); if (now_() - P.pausedAt > 0.35) { P.pausedShown = 1; show_osd(1); } }
     else if (!pz) { P.pausedAt = 0; P.pausedShown = 0; }
     if (P.seekT >= 0 && now_() >= P.seekCommitAt) commit_seek();
     if (P.seekSnapAt) { static int stalled; double tn = now_(); /* (SB_SEEKSNAP: a committed seek's time to playing again, its picture there) */
