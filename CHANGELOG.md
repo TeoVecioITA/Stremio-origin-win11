@@ -14,6 +14,7 @@
 - The gold badge comes when the film is seen, for HDR10 shown in SDR by `gpu-next` too
 - When `gpu-next` fails, Vulkan and then libmpv are tried at once, for a film with sound too, from where the film was
 - Dolby Vision Profile 8.4 is told from 8.1 by the file's own header
+- **Discord**: what you watch on your Discord profile (title, episode, poster, progress bar), from Settings > Discord: off until a profile turns it on, never on a Kids profile, told only to the Discord on the same PC. Only in builds made with a `DISCORD_APP_ID`
 - Every push builds the app and runs both sides' tests on GitHub
 
 ## v2.2.2 — Direct3D 11 HDR Fix, Dolby Vision Profile 5 Fix & Safe Fallback
