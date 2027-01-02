@@ -14,7 +14,7 @@ jobs:
       - { uses: actions/upload-artifact@v4, with: { name: films, path: f, retention-days: 1, compression-level: 0 } }
   shots:
     needs: films
-    strategy: { fail-fast: false, matrix: { group: [film, pages, window, hdr] } }
+    strategy: { fail-fast: false, matrix: { group: [hdr] } }
     runs-on: windows-latest
     timeout-minutes: 30
     env: { GH_TOKEN: "${{ github.token }}", PUSH: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
