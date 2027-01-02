@@ -101,7 +101,8 @@ enum {
   OBS_AUDIO_CODEC_NAME = 19,
   OBS_AUDIO_PARAMS = 20,
   OBS_AUDIO_OUT_PARAMS = 21,
-  OBS_CURRENT_AO = 22
+  OBS_CURRENT_AO = 22,
+  OBS_EOF = 23
 };
 
 static FormatRawInput g_hud_in;
@@ -788,7 +789,8 @@ static int init_mpv_backend_ex(int use_gpu_next, int force_gpu_api) {
   mpv_set_option_string(g_mpv, "dscale", "mitchell");
   mpv_set_option_string(g_mpv, "dither-depth", "auto");
   mpv_set_option_string(g_mpv, "demuxer-readahead-secs", "20");
-  mpv_set_option_string(g_mpv, "keep-open", "yes");
+  mpv_set_option_string(g_mpv, "keep-open", "yes"); /* the last frame stays, and no END_FILE comes: the end is told by eof-reached */
+  mpv_set_option_string(g_mpv, "keep-open-pause", "no");
   mpv_set_option_string(g_mpv, "idle", "yes");
   mpv_set_option_string(g_mpv, "input-default-bindings", "no");
   mpv_set_option_string(g_mpv, "input-vo-keyboard", "no");
@@ -808,6 +810,7 @@ static int init_mpv_backend_ex(int use_gpu_next, int force_gpu_api) {
   mpv_observe_property(g_mpv, OBS_DURATION, "duration", MPV_FORMAT_DOUBLE);
   mpv_observe_property(g_mpv, OBS_CACHE_DUR, "demuxer-cache-duration", MPV_FORMAT_DOUBLE);
   mpv_observe_property(g_mpv, OBS_PAUSE, "pause", MPV_FORMAT_FLAG);
+  mpv_observe_property(g_mpv, OBS_EOF, "eof-reached", MPV_FORMAT_FLAG);
   mpv_observe_property(g_mpv, OBS_PAUSED_CACHE, "paused-for-cache", MPV_FORMAT_FLAG);
   mpv_observe_property(g_mpv, OBS_DWIDTH, "dwidth", MPV_FORMAT_INT64);
   mpv_observe_property(g_mpv, OBS_DHEIGHT, "dheight", MPV_FORMAT_INT64);
@@ -1168,6 +1171,11 @@ void video_load(const char *url) {
     volTo = 0.0f;
     volStep = 0.0f;
     mpv_set_property_async(g_mpv, 0, "volume", MPV_FORMAT_DOUBLE, &z);
+  } else { /* (the same mpv goes on: a film after a Home trailer had the trailer's faded volume, none) */
+    double full = 100.0;
+    vol = volTo = 100.0f;
+    volStep = 0.0f;
+    mpv_set_property_async(g_mpv, 0, "volume", MPV_FORMAT_DOUBLE, &full);
   }
   int flag = 0;
   mpv_set_property(g_mpv, "pause", MPV_FORMAT_FLAG, &flag);
@@ -1247,8 +1255,8 @@ VidState video_state(void) {
   if (g_error) return VID_ERROR;
   if (g_ended) return VID_ENDED;
   if (g_loading) return VID_LOADING;
+  if (g_paused) return VID_PAUSED; /* (paused while it loads: paused, as on the TV; OK asked for a pause again) */
   if (g_buffering) return VID_BUFFERING;
-  if (g_paused) return VID_PAUSED;
   if (g_playing) return VID_PLAYING;
   return VID_LOADING;
 }
@@ -1478,6 +1486,17 @@ void video_pump(void) {
             break;
           case OBS_PAUSE:
             if (p->format == MPV_FORMAT_FLAG) g_paused = *(int *)p->data;
+            break;
+          case OBS_EOF:
+            if (p->format != MPV_FORMAT_FLAG) break;
+            if (!*(int *)p->data) { g_ended = 0; break; } /* (gone back from the end) */
+            if (g_dur > 0 && g_pos < g_dur - 20) { /* the source stopped sending well before the end: never "watched", held there */
+              fprintf(stderr, "[video] the file ended at %.0f of %.0f s: paused\n", g_pos, g_dur);
+              video_pause();
+            } else if (!g_ended) {
+              g_ended = 1;
+              fprintf(stderr, "[video] the end, at %.0f of %.0f s\n", g_pos, g_dur);
+            }
             break;
           case OBS_PAUSED_CACHE:
             if (p->format == MPV_FORMAT_FLAG) g_buffering = *(int *)p->data;
