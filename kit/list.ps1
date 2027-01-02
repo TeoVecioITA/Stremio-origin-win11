@@ -34,11 +34,11 @@ switch ($group) {
   }
   'hdr' {
     function Send { try { $t = "$root\send"; Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue; New-Item -ItemType Directory $t | Out-Null; Copy-Item "$root\out\*" $t; git -C $t init -q; git -C $t checkout -q -b shots-prs-hdr; git -C $t add -A; git -C $t -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm 'so far'; git -C $t push -qf $env:PUSH shots-prs-hdr } catch { "$_" } }
-    Copy-Item "$root\seed.json" $st; $env:LOCALAPPDATA = $data; $env:SB_SKIP_LOGIN = '1'; $env:SB_LANG = 'en'; $env:SB_RENDER_MODE = 'gpu-next'; $env:SB_PLAY = 'http://127.0.0.1:8765/hdr.mkv'; $env:SB_PLAY_TYPE = 'movie'; $env:SB_PLAY_ID = 'tt1254207'; $env:SB_PLAY_VID = 'tt1254207'; $env:SB_PLAY_TITLE = 'Big Buck Bunny 1080p HDR10'
+    Copy-Item "$root\seed.json" $st; $env:LOCALAPPDATA = $data; $env:SB_SKIP_LOGIN = '1'; $env:SB_LANG = 'en'; $env:SB_RENDER_MODE = 'gpu-next'; $env:SB_PLAY_FROM = 'Example'; $env:SB_PLAY_TYPE = 'movie'; $env:SB_PLAY_ID = 'tt1254207'; $env:SB_PLAY_VID = 'tt1254207'
     $p = Start-Process "$app\stremioorigin.exe" -PassThru -WorkingDirectory $app -RedirectStandardError "$root\out\hdr.log" -RedirectStandardOutput "$root\out\hdr.txt"; try { $p.PriorityClass = 'Idle'; $p.ProcessorAffinity = 7 } catch { }
     Start-Sleep 30; $p.Refresh(); $h = $p.MainWindowHandle; "hdr: after 30 s, ended $($p.HasExited)" | Out-File "$root\out\list-hdr.txt"; Screen "$root\out\hdr-0.png"; Send
-    [K]::SetForegroundWindow($h) | Out-Null; [K]::Key($h, 0x28, 0x50, $true); foreach ($i in 1..4) { Start-Sleep -Milliseconds 700; Screen "$root\out\hdr-$i.png" }; Send
-    [K]::Key($h, 0x20, 0x39, $false); foreach ($i in 5..7) { Start-Sleep 1; Screen "$root\out\hdr-$i.png" }; Send
+    [K]::SetForegroundWindow($h) | Out-Null; [K]::Key($h, 0x0D, 0x1C, $false); foreach ($i in 1..3) { Start-Sleep 1; Screen "$root\out\hdr-$i.png" }; Send
+    [K]::Key($h, 0x28, 0x50, $true); Start-Sleep 1; foreach ($i in 1..3) { [K]::Key($h, 0x27, 0x4D, $true); Start-Sleep -Milliseconds 400 }; [K]::Key($h, 0x0D, 0x1C, $false); foreach ($i in 4..6) { Start-Sleep 1; Screen "$root\out\hdr-$i.png" }; Send
     if (!$p.HasExited) { Stop-Process -Id $p.Id -Force }
   }
 }
