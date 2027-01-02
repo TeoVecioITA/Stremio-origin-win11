@@ -52,6 +52,9 @@
 #include "core/rating.h"
 #include "core/yearlog.h"
 #include "core/kids.h"
+#include "core/kidstime.h"
+#include "core/profiles.h"
+#include "screens/limitcard.h"
 #include "core/hproxy.h"
 #include "core/crashrep.h"
 #include "core/mp4chap.h"
@@ -3216,6 +3219,16 @@ static void kids_check(void) { kidsSess++; kidsBlock = 0; kidsR = kidsG = -2; if
   parental_get(P.id, kids_on_pg, (void *)(uintptr_t)kidsSess); rating_get(P.type, P.id, kids_on_age, (void *)(uintptr_t)kidsSess); }
 static void kids_tick(void) { if (!kidsBlock || !P.open || P.closing) return; kidsBlock = 0; kidsSess++; video_pause(); close_player(0, 0);
   char a[8]; snprintf(a, sizeof a, "%d", kidsAge); toast(T1("Not for a Kids profile: {age}+", "age", a), 3500, NULL); }
+/* ---- a Kids profile's minutes of the day (core/kidstime.h). Only while the picture moves; trailers never ---- */
+static struct { double s, last; int warned; } WT; static int limitMin;
+static void time_keep(void) { if (WT.s < 1) return; kidstime_add(profiles_active(), time(NULL), WT.s); WT.s = 0; }
+static void time_tick(void) {
+  double now = now_(), dt = now - WT.last; WT.last = now; if (!P.open || P.closing || P.isTrailer || no_lib()) { time_keep(); return; }
+  if (P.live && !paused() && video_state() == VID_PLAYING && dt > 0 && dt < 2) { WT.s += dt; if (WT.s >= 30) time_keep(); }
+  int lim = kids_on() ? kidstime_limit(profiles_active()) : 0; if (!lim) return; double left = kidstime_left(profiles_active(), time(NULL)) - WT.s;
+  if (left > KT_WARN + 5) WT.warned = 0; else if (left > 0 && !WT.warned) { WT.warned = 1; char m[8]; snprintf(m, sizeof m, "%d", (int)((left + 59) / 60)); toast(T1("Minutes left for today: {n}", "n", m), 5000, NULL); }
+  if (left <= 0) { fprintf(stderr, "[kids] the day's %d minutes are over\n", lim); WT.warned = 0; limitMin = lim; video_pause(); time_keep(); close_player(0, 0); } }
+void player_limit_tick(void) { if (!limitMin || P.open) return; int m = limitMin; limitMin = 0; limitcard_open(m); }
 void player_tick(float dt) {
 #ifdef SB_WIN
   if (P.open && !P.closing && mkv) { extern void video_win_dv_compat(int id); video_win_dv_compat(mkv_dovi_compat(mkv)); } /* (Profile 8.4 by its name) */
